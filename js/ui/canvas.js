@@ -4,7 +4,7 @@ import { state, spawnFloat, spawnShock } from '../core/state.js';
 import { starStr } from '../data/monsters.js';
 import { MUTATIONS } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
-import { drawSkeletalMonster, hasPngSkeleton } from './skeleton.js';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale } from './skeleton.js';
 
 let canvasEl = null;
 let ctx = null;
@@ -42,6 +42,9 @@ export function initCanvas(canvas, stageWrap) {
   };
 
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(stageWrap);
+  }
   resize();
 }
 
@@ -60,8 +63,8 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.25);
-  placeRow(state.myUnits, H * 0.77);
+  placeRow(state.enemyUnits, H * 0.27);
+  placeRow(state.myUnits, H * 0.72);
 }
 
 /** 戰前點擊畫布：點我方兩隻怪交換站位（1 號位當主坦）；點敵方怪標記「🎯 集火目標」 */
@@ -133,7 +136,7 @@ export function handleCanvasTap(clientX, clientY) {
   return null;
 }
 
-function drawStatusBadges(u, by) {
+function drawStatusBadges(u, topY) {
   const badges = [];
   if (u.madness) badges.push('👁️瘋狂');
   if (u.overkill) badges.push('🩸貫穿');
@@ -146,70 +149,91 @@ function drawStatusBadges(u, by) {
   ctx.save();
   ctx.font = '800 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   const txt = badges.join(' ');
   const tw = ctx.measureText(txt).width + 10;
-  ctx.fillStyle = 'rgba(15, 10, 26, 0.9)';
-  ctx.strokeStyle = 'rgba(216, 180, 254, 0.7)';
+  const pillY = Math.max(9, topY);
+  ctx.fillStyle = 'rgba(15, 10, 26, 0.92)';
+  ctx.strokeStyle = 'rgba(216, 180, 254, 0.72)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(u.x - tw / 2, by - 26, tw, 15, 6);
+  ctx.roundRect(u.x - tw / 2, pillY - 7.5, tw, 15, 6);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#f5d0fe';
-  ctx.fillText(txt, u.x, by - 15.5);
+  ctx.fillText(txt, u.x, pillY);
   ctx.restore();
 }
 
 function drawUnitHUD(u, idx) {
+  const { H } = viewport;
   const isPng = hasPngSkeleton(u.monId);
-  const starScale = 1 + Math.min(4, Math.max(0, (u.star || 1) - 1)) * 0.075;
-  const bw = isPng ? 56 : 44;
-  const bh = 5;
-  const bx = u.x - bw / 2;
-  const by = u.y - (isPng ? Math.round(56 * starScale) : 34);
-  const textY = u.y + (isPng ? Math.round(46 * starScale) : 34);
+  const rigScale = getRigScale(H, u.star);
+
+  // 血條整合到怪獸腳下銘牌，絕不遮擋頭部／臉部！
+  const footY = u.y + (isPng ? Math.round(35 * rigScale) : 25);
+  const label = `⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 12, 21, 0.92)';
-  ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
-  ctx.fillStyle = u.side === 'mine' ? '#22c55e' : '#ef4444';
-  ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, u.hp / u.maxHp)), bh);
-  if (u.shield > 0) {
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(bx, by, bw * Math.min(1, u.shield / u.maxHp), 2.5);
-  }
-
-  const label = `⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
-  ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(label).width + 10;
-  ctx.fillStyle = 'rgba(8, 12, 21, 0.86)';
+
+  const tw = Math.max(isPng ? 58 : 48, ctx.measureText(label).width + 10);
+  const bh = 4.5;
+  const plateTop = Math.min(H - 28, footY);
+  const bx = u.x - (tw - 6) / 2;
+  const bw = tw - 6;
+
+  // 腳下深色一體化血條＋數值銘牌
+  ctx.fillStyle = 'rgba(8, 12, 21, 0.9)';
+  ctx.strokeStyle = u.side === 'mine' ? 'rgba(52, 211, 153, 0.35)' : 'rgba(248, 113, 113, 0.35)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(u.x - tw / 2, textY - 8, tw, 15, 6);
+  ctx.roundRect(u.x - tw / 2, plateTop, tw, 21, 6);
   ctx.fill();
+  ctx.stroke();
+
+  // 血條本體（銘牌頂部）
+  const barY = plateTop + 3;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(bx, barY, bw, bh);
+  ctx.fillStyle = u.side === 'mine' ? '#22c55e' : '#ef4444';
+  ctx.fillRect(bx, barY, bw * Math.max(0, Math.min(1, u.hp / u.maxHp)), bh);
+  if (u.shield > 0) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(bx, barY, bw * Math.min(1, u.shield / u.maxHp), 2.2);
+  }
+
+  // 攻血數值文字（銘牌下半）
+  const textY = plateTop + 14.5;
   ctx.fillStyle = '#f8fafc';
   ctx.fillText(label, u.x, textY);
 
+  // 頭頂上方乾淨空間：僅放星級／異變圖示／狀態標籤（絕不壓臉）
+  let topCursor = u.y - (isPng ? Math.round(70 * rigScale) : 32);
   if (u.star && u.star > 1) {
     const crown = u.star >= 3 ? '👑' : '';
     ctx.fillStyle = u.star >= 3 ? '#fbbf24' : '#fde047';
-    ctx.font = '900 11px sans-serif';
-    ctx.fillText(`${crown}${u.star <= 3 ? starStr(u.star) : `★${u.star}`}`, u.x, by - 8);
+    ctx.font = '900 10.5px sans-serif';
+    ctx.fillText(`${crown}${u.star <= 3 ? starStr(u.star) : `★${u.star}`}`, u.x, Math.max(10, topCursor));
+    topCursor -= 13;
   }
   if (u.mutations && u.mutations.length > 0) {
     const mIcons = u.mutations.map(id => MUTATIONS[id]?.icon || '').join('');
     if (mIcons) {
       ctx.font = '10px sans-serif';
-      ctx.fillText(mIcons, u.x, by - (u.star > 1 ? 20 : 9));
+      ctx.fillText(mIcons, u.x, Math.max(10, topCursor));
+      topCursor -= 13;
     }
   }
 
-  // 我方 1 號位標記「🛡️坦」
+  // 我方 1 號位標記「🛡️1號坦」
+  const tagY = Math.min(H - 6, plateTop + 28);
   if (u.side === 'mine' && idx === 0 && (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')) {
     ctx.font = '900 9px sans-serif';
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
-    ctx.fillText('🛡️1號坦', u.x, textY + 13);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.95)';
+    ctx.fillText('🛡️1號坦', u.x, tagY);
   }
 
   // 換位選取金環
@@ -218,7 +242,7 @@ function drawUnitHUD(u, idx) {
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.ellipse(u.x, u.y + 32, 36, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(u.x, u.y + Math.round(28 * rigScale), 34, 10, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -232,22 +256,22 @@ function drawUnitHUD(u, idx) {
     ctx.strokeStyle = 'rgba(248, 113, 113, 0.92)';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.arc(0, 0, 30, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(-42, 0); ctx.lineTo(-26, 0);
-    ctx.moveTo(26, 0); ctx.lineTo(42, 0);
-    ctx.moveTo(0, -42); ctx.lineTo(0, -26);
-    ctx.moveTo(0, 26); ctx.lineTo(0, 42);
+    ctx.moveTo(-38, 0); ctx.lineTo(-22, 0);
+    ctx.moveTo(22, 0); ctx.lineTo(38, 0);
+    ctx.moveTo(0, -38); ctx.lineTo(0, -22);
+    ctx.moveTo(0, 22); ctx.lineTo(0, 38);
     ctx.stroke();
     ctx.restore();
-    ctx.font = '900 10px sans-serif';
+    ctx.font = '900 9.5px sans-serif';
     ctx.fillStyle = '#fca5a5';
-    ctx.fillText('🎯 集火', u.x, textY + 13);
+    ctx.fillText('🎯 集火', u.x, tagY);
   }
 
   ctx.restore();
-  drawStatusBadges(u, by);
+  drawStatusBadges(u, topCursor - 2);
 }
 
 function drawArenaSlots(W, H) {
@@ -268,8 +292,8 @@ function drawArenaSlots(W, H) {
       ctx.restore();
     }
   };
-  drawRowSlots(H * 0.25, false);
-  drawRowSlots(H * 0.77, true);
+  drawRowSlots(H * 0.27, false);
+  drawRowSlots(H * 0.72, true);
 }
 
 function drawCylinder(cx, cy, R) {
@@ -699,10 +723,10 @@ export function drawCanvas() {
 
   if (inAction) {
     state.enemyUnits.forEach((u, i) => {
-      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle'); drawUnitHUD(u, i); }
+      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); }
     });
     state.myUnits.forEach((u, i) => {
-      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle'); drawUnitHUD(u, i); }
+      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); }
     });
     ctx.fillStyle = 'rgba(4, 7, 15, 0.48)';
     ctx.fillRect(0, 0, W, H);
@@ -716,12 +740,12 @@ export function drawCanvas() {
       ctx.ellipse(anim.targetUnit.x, anim.targetUnit.y + 34, 38, 12, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      drawSkeletalMonster(ctx, anim.targetUnit, 'idle');
+      drawSkeletalMonster(ctx, anim.targetUnit, 'idle', H);
       drawUnitHUD(anim.targetUnit, -1);
     }
 
     if (anim.unit) {
-      drawSkeletalMonster(ctx, anim.unit, getAnimState(anim.unit));
+      drawSkeletalMonster(ctx, anim.unit, getAnimState(anim.unit), H);
       drawUnitHUD(anim.unit, -1);
       if (anim.stage === 'windup' && anim.skillName) {
         ctx.save();
@@ -744,8 +768,8 @@ export function drawCanvas() {
       }
     }
   } else {
-    state.enemyUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle'); drawUnitHUD(u, i); });
-    state.myUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle'); drawUnitHUD(u, i); });
+    state.enemyUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); });
+    state.myUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); });
   }
 
   drawDebris();
@@ -753,7 +777,7 @@ export function drawCanvas() {
   drawSlashes();
 
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
-    drawCylinder(W / 2, H / 2, Math.min(W, H) * 0.13);
+    drawCylinder(W / 2, H / 2, Math.min(W, H) * 0.112);
   }
 
   if (state.shotSeq) {

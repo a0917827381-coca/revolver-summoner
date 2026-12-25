@@ -94,7 +94,13 @@ function drawPartFitted(ctx, img, targetH, anchorX = 0.5, anchorY = 0.5) {
   ctx.drawImage(img, -drawW * anchorX, -drawH * anchorY, drawW, drawH);
 }
 
-export function drawSkeletalMonster(ctx, u, animState = 'idle') {
+export function getRigScale(viewportH, star = 1) {
+  const base = Math.min(0.84, Math.max(0.66, (viewportH || 280) / 335));
+  const starMul = 1 + Math.min(3, Math.max(0, (star || 1) - 1)) * 0.055;
+  return base * starMul;
+}
+
+export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280) {
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const t = u.wobble || 0;
   const hit = u.hitFlash || 0;
@@ -110,7 +116,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   const imgWeapon = getPartImage(parts.weapon);
   const hasPngRig = !!(imgBody || imgHead || imgArmL || imgArmR);
 
-  const starScale = 1 + Math.min(4, Math.max(0, (u.star || 1) - 1)) * 0.085;
+  const starScale = getRigScale(viewportH, u.star);
 
   const speed = 2.6;
   const breathY = animState === 'idle' ? Math.sin(t * speed) * (hasPngRig ? 3.8 : 2.4) : 0;
