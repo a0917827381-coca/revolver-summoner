@@ -76,6 +76,16 @@ export function beginBattle() {
     spawnFloat(viewport.W / 2, viewport.H * 0.68, `🛡️ 噬魂護盾 全員 +${shieldAmt} 盾！`, '#6ee7b7', 16);
   }
 
+  // ⚙️ 第 2 章異變「鍋爐核心」：開戰獲得 +18 護盾
+  state.myUnits.forEach(u => {
+    if (u.mutations?.includes('boiler_core')) {
+      u.shield = (u.shield || 0) + 18;
+      u.powerFlash = 0.9;
+      spawnShock(u.homeX, u.homeY, '#fb923c', 60);
+      spawnFloat(u.homeX, u.homeY - 54, '⚙️ 鍋爐核心 +18 盾', '#fdba74', 15);
+    }
+  });
+
   // 重置本回合連殺計數並建立出招佇列（支援 ⚡ 雙重殘影）
   const q = [];
   const maxLen = Math.max(state.myUnits.length, state.enemyUnits.length);
@@ -366,7 +376,12 @@ export function stepBattle(dt) {
 function resolveMonsterStrike(u, anim) {
   const { W, H } = viewport;
   const isMine = u.side === 'mine';
-  const dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
+  let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
+  if (u.mutations?.includes('boiler_core') && (u.shield || 0) > 0) {
+    const boilerBonus = Math.max(2, Math.round(u.shield * 0.5));
+    dmg += boilerBonus;
+    spawnFloat(u.homeX, u.homeY - 66, `⚙️ 鍋爐灼熱 +${boilerBonus}`, '#fb923c', 15);
+  }
   const target = anim.targetUnit && anim.targetUnit.hp > 0 ? anim.targetUnit : null;
 
   SFX.hit();
@@ -375,12 +390,37 @@ function resolveMonsterStrike(u, anim) {
 
   if (target) {
     let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
-    if (u.special === 'shatter' && target.shield > 0) {
+    const hadShieldBefore = (target.shield || 0) > 0;
+    if (u.special === 'shatter' && hadShieldBefore) {
       effectiveDmg = Math.round(effectiveDmg * 2);
       spawnFloat(target.homeX, target.homeY - 64, '❄️ 破盾雙倍冰傷！', '#7dd3fc', 16);
     }
+    // 💎 第 2 章異變「碎冰共振」：攻擊護盾或凍傷目標傷害 +45%
+    if (u.mutations?.includes('ice_shatter') && (hadShieldBefore || target.chilled || target.frostbite)) {
+      effectiveDmg = Math.round(effectiveDmg * 1.45);
+      spawnFloat(target.homeX, target.homeY - 76, '💎 碎冰共振 +45%！', '#67e8f9', 15);
+    }
+    // ❄️ 第 2 章異變「永霜血脈」：對護盾目標額外 +25% 冰傷
+    if (u.mutations?.includes('frost_vein') && hadShieldBefore) {
+      effectiveDmg = Math.round(effectiveDmg * 1.25);
+    }
     const totalPool = target.hp + (target.shield || 0);
     damageUnit(target, effectiveDmg);
+
+    // 💎 碎冰共振：擊碎護盾瞬間直擊敵方召喚師 10 傷
+    if (hadShieldBefore && target.shield <= 0 && isMine && u.mutations?.includes('ice_shatter')) {
+      state.enemyHp = Math.max(0, state.enemyHp - 10);
+      spawnBurst(W / 2, 26, '#22d3ee', 22);
+      spawnFloat(W / 2, 34, '💎 碎冰貫穿 -10！', '#67e8f9', 18);
+    }
+    // ❄️ 永霜血脈：命中敵怪使其凍傷（永久 -20% 攻）
+    if (u.mutations?.includes('frost_vein') && target.hp > 0) {
+      const fDrop = Math.max(2, Math.round(target.atk * 0.2));
+      target.atk = Math.max(2, target.atk - fDrop);
+      target.chilled = true;
+      spawnBurst(target.homeX, target.homeY, '#7dd3fc', 14);
+      spawnFloat(target.homeX, target.homeY - 58, `❄️ 永霜凍傷 -${fDrop}攻`, '#7dd3fc', 14);
+    }
     if (target.special === 'chill' && u.hp > 0) {
       const drop = Math.max(2, Math.round(u.atk * 0.2));
       u.atk = Math.max(2, u.atk - drop);

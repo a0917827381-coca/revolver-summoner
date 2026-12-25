@@ -1,4 +1,4 @@
-// 養成系統核心資料：6 種古神異變器官、3★ 古神化稱號、4 條召喚師血脈天賦、怪獸解鎖與永久升級表
+// 養成系統核心資料：9 種古神異變器官（含第 2 章專屬 3 種）、3★ 古神化稱號與第 3 格解鎖、4 條召喚師血脈天賦、怪獸解鎖與永久升級表
 
 export const MUTATIONS = {
   thorns: {
@@ -48,12 +48,50 @@ export const MUTATIONS = {
     name: '賭徒血契',
     tag: '孤注一擲連動',
     desc: '本輪只要開過「孤注一擲」，登場攻血額外 +35%'
+  },
+  // ===== 第二章《極寒列車・雙彈清算》專屬異變器官 =====
+  frost_vein: {
+    id: 'frost_vein',
+    icon: '❄️',
+    img: 'assets/mutations/frost_vein.jpg',
+    name: '永霜血脈',
+    tag: '極寒減攻',
+    chapterOnly: 2,
+    desc: '攻擊命中敵怪使其凍傷（永久 -20% 攻），並對護盾目標額外 +25% 冰傷'
+  },
+  boiler_core: {
+    id: 'boiler_core',
+    icon: '⚙️',
+    img: 'assets/mutations/boiler_core.jpg',
+    name: '鍋爐核心',
+    tag: '護盾轉攻',
+    chapterOnly: 2,
+    desc: '開戰獲得 +18 護盾；攻擊時額外附加「自身當前護盾 50%」的灼熱傷害'
+  },
+  ice_shatter: {
+    id: 'ice_shatter',
+    icon: '💎',
+    img: 'assets/mutations/ice_shatter.jpg',
+    name: '碎冰共振',
+    tag: '破盾貫穿',
+    chapterOnly: 2,
+    desc: '攻擊護盾或凍傷目標傷害 +45%；擊碎護盾瞬間直擊敵方召喚師 10 傷'
   }
 };
 
 export const MUTATION_LIST = Object.values(MUTATIONS);
 
-/** 3★ 古神化專屬加冕稱號 */
+/** 取得當前章節可用的古神異變池 */
+export function getMutationsForChapter(chapter = 1) {
+  return MUTATION_LIST.filter(m => !m.chapterOnly || m.chapterOnly === chapter);
+}
+
+/** 異變器官槽上限：預設 2 格，升至 3★ 古神化覺醒後解鎖第 3 格！ */
+export function getMaxMutationSlots(star = 1) {
+  return star >= 3 ? 3 : 2;
+}
+
+/** 3★ 古神化專屬加冕稱號（含第 2 章 3 隻極寒怪獸） */
 export const EVOLVED_TITLES = {
   golem: '👑 滅世石魔',
   slime: '👑 腐化古神',
@@ -64,7 +102,10 @@ export const EVOLVED_TITLES = {
   dragon: '👑 終焉古龍',
   titan: '👑 星穹主宰',
   reaper: '👑 血月死神',
-  blood: '👑 血祭邪神'
+  blood: '👑 血祭邪神',
+  frost_guard: '👑 永霜壁壘',
+  ice_inquisitor: '👑 絕對冰判',
+  permafrost_mech: '👑 冰原泰坦'
 };
 
 /** 4 條召喚師永久血脈天賦 */
@@ -107,7 +148,7 @@ export const TALENTS = [
   }
 ];
 
-/** 9 隻可出戰怪獸的解鎖費用（0 = 初始解鎖）與所屬梯隊 */
+/** 可出戰怪獸的解鎖費用（0 = 初始解鎖） */
 export const MONSTER_UNLOCK_COSTS = {
   golem: 0,
   slime: 35,
@@ -117,7 +158,10 @@ export const MONSTER_UNLOCK_COSTS = {
   vampire: 65,
   dragon: 0,
   titan: 80,
-  reaper: 90
+  reaper: 90,
+  frost_guard: 35,
+  ice_inquisitor: 50,
+  permafrost_mech: 75
 };
 
 export function getMonsterLevelMult(lv = 1) {

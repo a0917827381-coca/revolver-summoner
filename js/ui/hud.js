@@ -2,7 +2,7 @@
 
 import { state } from '../core/state.js';
 import { MONSTERS, starMult, starStr } from '../data/monsters.js';
-import { MUTATIONS, MUTATION_LIST, EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
 
 export const el = {
@@ -231,20 +231,47 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
 
   const tierLabels = ['第 1 槍', '第 2 槍', '第 3 槍'];
 
-  // 依序為 3 個梯隊各生成 1 個超有感的養成選項（優先給未滿 2 格的「🧬 古神異變器官」，否則給「👑 進化升星」）
+  // 依序為 3 個梯隊各生成 1 個養成選項（預設 2 格異變槽；升至 3★ 古神化自動解鎖第 3 格！）
+  const chapterMuts = getMutationsForChapter(state.chapter);
   const usedMutIds = new Set();
+  let offeredCh2Mut = false;
   state.roster.forEach((cur, tIdx) => {
     const def = MONSTERS[cur.id];
     cur.mutations = cur.mutations || [];
-    const availMuts = MUTATION_LIST.filter(m => !cur.mutations.includes(m.id) && !usedMutIds.has(m.id));
-    const offerMutation = cur.mutations.length < 2 && availMuts.length > 0 && (tIdx < 2 || cur.star >= 3 || Math.random() < 0.65);
+    const maxSlots = getMaxMutationSlots(cur.star);
+    const availMuts = chapterMuts.filter(m => !cur.mutations.includes(m.id) && !usedMutIds.has(m.id));
+    const offerMutation = cur.mutations.length < maxSlots && availMuts.length > 0 && (cur.star >= 3 || tIdx < 2 || Math.random() < 0.65);
+
+    // 建立目前槽位狀態列（顯示已裝器官＋空槽＋3★解鎖鎖頭）
+    const slotChips = [];
+    for (let s = 0; s < 3; s++) {
+      if (s < cur.mutations.length) {
+        const mu = MUTATIONS[cur.mutations[s]];
+        slotChips.push(`<span class="rc-slot-chip filled">${mu ? `${mu.icon} ${mu.name}` : '已裝'}</span>`);
+      } else if (s < maxSlots) {
+        slotChips.push(`<span class="rc-slot-chip empty">空槽</span>`);
+      } else {
+        slotChips.push(`<span class="rc-slot-chip locked">🔒 3★解鎖</span>`);
+      }
+    }
+    const slotsHtml = `<div class="rc-slots"><span class="rc-slot-count">槽位 ${cur.mutations.length}/${maxSlots}</span>${slotChips.join('')}</div>`;
 
     const btn = document.createElement('button');
     btn.className = `reward-card ${offerMutation ? 'mut-offer' : 'star-offer'}`;
 
     if (offerMutation) {
-      const mut = availMuts[Math.floor(Math.random() * availMuts.length)];
+      let pool = availMuts;
+      if (state.chapter === 2 && !offeredCh2Mut) {
+        const ch2Avail = availMuts.filter(m => m.chapterOnly === 2);
+        if (ch2Avail.length > 0 && Math.random() < 0.72) {
+          pool = ch2Avail;
+          offeredCh2Mut = true;
+        }
+      }
+      const mut = pool[Math.floor(Math.random() * pool.length)];
+      if (mut.chapterOnly === 2) offeredCh2Mut = true;
       usedMutIds.add(mut.id);
+      const isCh2Mut = mut.chapterOnly === 2;
       btn.innerHTML = `
         <div class="rc-left">
           <div class="rc-icon-stack">
@@ -254,9 +281,10 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
           <div>
             <div class="rc-title">🧬 ${tierLabels[tIdx]}【${def.name}】裝配「${mut.name}」</div>
             <div class="rc-desc">${mut.desc}</div>
+            ${slotsHtml}
           </div>
         </div>
-        <span class="rc-badge mut">${mut.tag}</span>
+        <span class="rc-badge mut ${isCh2Mut ? 'ch2-mut' : ''}">${isCh2Mut ? `❄️ ${mut.tag}` : mut.tag}</span>
       `;
       btn.addEventListener('click', () => {
         cur.mutations.push(mut.id);
@@ -274,10 +302,11 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
           <img class="reward-thumb" src="${def.parts.head}" alt="${def.name}" />
           <div>
             <div class="rc-title">${isCrown ? '👑 古神化！' : '★ 升階！'}${tierLabels[tIdx]} ${nextName} ${starStr(nextStar)}</div>
-            <div class="rc-desc">攻 ${Math.round(def.atk * m)} · 血 ${Math.round(def.hp * m)}${isCrown ? ' · 解鎖古神金環與強化斬擊！' : ` · ${def.trait}`}</div>
+            <div class="rc-desc">攻 ${Math.round(def.atk * m)} · 血 ${Math.round(def.hp * m)}${isCrown ? ' · 解鎖第 3 異變槽、古神金環與強化斬擊！' : ` · ${def.trait}`}</div>
+            ${slotsHtml}
           </div>
         </div>
-        <span class="rc-badge star">${isCrown ? '古神化' : `升 ${nextStar}★`}</span>
+        <span class="rc-badge star">${isCrown ? '古神化+開槽' : `升 ${nextStar}★`}</span>
       `;
       btn.addEventListener('click', () => {
         cur.star = nextStar;
@@ -416,15 +445,24 @@ export function updateUI() {
     const thumbHtml = def.parts?.head
       ? `<img class="tier-thumb" src="${def.parts.head}" alt="${def.name}" />`
       : `<span style="font-size:22px;">${def.icon}</span>`;
-    const mutHtml = (r.mutations && r.mutations.length > 0)
-      ? `<div class="tier-muts">${r.mutations.map(mid => {
-          const mu = MUTATIONS[mid];
-          return mu ? `<img class="tier-mut-ico" src="${mu.img}" title="${mu.name}" />` : '';
-        }).join('')}</div>`
-      : '';
+    const maxSlots = getMaxMutationSlots(r.star);
+    const equipped = r.mutations || [];
+    const slotElems = [];
+    for (let s = 0; s < 3; s++) {
+      if (s < equipped.length) {
+        const mu = MUTATIONS[equipped[s]];
+        slotElems.push(mu ? `<img class="tier-mut-ico" src="${mu.img}" title="${mu.name}：${mu.desc}" />` : '');
+      } else if (s < maxSlots) {
+        slotElems.push(`<span class="tier-mut-slot empty" title="空異變槽（${equipped.length}/${maxSlots}）"></span>`);
+      } else {
+        slotElems.push(`<span class="tier-mut-slot locked" title="升至 3★ 古神化即可解鎖第 3 格">🔒</span>`);
+      }
+    }
+    const mutHtml = `<div class="tier-muts">${slotElems.join('')}</div>`;
 
     const card = document.createElement('div');
     card.className = `tier-card ${myTurn && i === nextTierIdx ? 'next-up' : ''} ${isCrown ? 'crowned' : ''}`;
+    card.title = '點擊查看已裝配異變器官';
     card.innerHTML = `
       <span class="tier-tag">${tNames[i]}</span>
       <span class="tier-star">${isCrown ? '👑' : ''}${starStr(r.star)}</span>
@@ -433,6 +471,13 @@ export function updateUI() {
       <div class="tier-stat">攻${Math.round(def.atk * m)} 血${Math.round(def.hp * m)}</div>
       ${mutHtml}
     `;
+    card.addEventListener('click', () => {
+      const mutSummary = equipped.length > 0
+        ? equipped.map(mid => MUTATIONS[mid] ? `${MUTATIONS[mid].icon}${MUTATIONS[mid].name}（${MUTATIONS[mid].desc}）` : '').join('｜')
+        : '尚未裝配異變器官';
+      const unlockHint = maxSlots < 3 ? '（升至 3★ 解鎖第 3 格）' : '（已解鎖 3 格上限）';
+      setLog(`🧬 ${tNames[i]}【${dispName}】異變槽 ${equipped.length}/${maxSlots}${unlockHint}：${mutSummary}`);
+    });
     el.rosterGrid.appendChild(card);
   });
 
