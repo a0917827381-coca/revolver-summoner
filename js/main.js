@@ -1,12 +1,13 @@
-// 主程式入口：串接事件、劇情序幕與主迴圈
+// 主程式入口：克蘇魯儀式圖檔預載、事件串接、劇情序幕與主迴圈
 
 import { state, loadBestStage } from './core/state.js';
 import { STAGES } from './data/stages.js';
 import { STORY_SCENES } from './data/story.js';
-import { toggleSound } from './core/audio.js';
+import { toggleSound, unlockAudio } from './core/audio.js';
 import { initCanvas, drawCanvas } from './ui/canvas.js';
+import { preloadAllMonsterAssets } from './ui/skeleton.js';
 import { el, hideOverlay, showStoryCard, updateUI } from './ui/hud.js';
-import { setBattleStarter, startRouletteRound, pullSelfTrigger, passGun, runAiRoulette } from './core/roulette.js';
+import { setBattleStarter, startRouletteRound, pullSelfTrigger, stepShotSequence, passGun, runAiRoulette } from './core/roulette.js';
 import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
 
 let animId = null;
@@ -29,6 +30,9 @@ function startStage() {
   state.enemyHp = state.stageSpec.hp;
   state.myUnits = [];
   state.enemyUnits = [];
+  state.slashes = [];
+  state.projectiles = [];
+  state.debris = [];
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
   startRouletteRound();
@@ -59,11 +63,14 @@ function loop(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
 
-  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
-  if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.8);
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.4);
+  if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
+  if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - dt * 0.75);
   state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, dt * 11);
 
-  if (state.phase === 'ROULETTE' && state.turn === 'enemy' && !state.busy && state.aiTimer > 0) {
+  if (state.shotSeq) {
+    stepShotSequence(dt);
+  } else if (state.phase === 'ROULETTE' && state.turn === 'enemy' && !state.busy && state.aiTimer > 0) {
     state.aiTimer -= dt;
     if (state.aiTimer <= 0) runAiRoulette();
   } else if (state.phase === 'BATTLE') {
@@ -72,10 +79,27 @@ function loop(ts) {
     [...state.myUnits, ...state.enemyUnits].forEach(u => {
       u.wobble += dt * 3.5;
       u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 3);
+      u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.2);
     });
   }
 
   state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
+  state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
+  state.projectiles = state.projectiles.filter(pr => {
+    pr.t += dt;
+    const p = Math.min(1, pr.t / pr.dur);
+    pr.x = pr.x0 + (pr.x1 - pr.x0) * p;
+    pr.y = pr.y0 + (pr.y1 - pr.y0) * p;
+    return pr.t < pr.dur;
+  });
+  state.debris = state.debris.filter(d => {
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.vy += 320 * dt;
+    d.rot += d.vrot * dt;
+    d.life -= dt;
+    return d.life > 0;
+  });
   state.particles = state.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.life -= dt; return p.life > 0; });
   state.floats = state.floats.filter(f => { f.y += f.vy * dt; f.life -= dt * 0.95; return f.life > 0; });
 
@@ -99,18 +123,44 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') el.helpModal.classList.remove('open');
     return;
   }
-  if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy) {
+  if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy && !state.shotSeq) {
     if (e.code === 'Space' || e.key === 'a' || e.key === 'A') { e.preventDefault(); pullSelfTrigger('mine'); }
     else if (e.key === 'd' || e.key === 'D') passGun('mine');
   }
 });
 
+// ===== Ritual Preloader Bootstrap =====
 window.onload = function () {
   loadBestStage();
   initCanvas(el.canvas, el.stageWrap);
   setBattleStarter(beginBattle);
   setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true));
-  initGame(false);
+
+  const preloader = document.getElementById('preloader');
+  const loaderStatus = document.getElementById('loaderStatus');
+  const loaderBarFill = document.getElementById('loaderBarFill');
+  const btnEnter = document.getElementById('btnEnterGame');
+  const dots = Array.from(document.querySelectorAll('.loader-dot'));
+
+  preloadAllMonsterAssets((loaded, total) => {
+    const pct = Math.round((loaded / Math.max(1, total)) * 100);
+    if (loaderBarFill) loaderBarFill.style.width = `${pct}%`;
+    if (loaderStatus) loaderStatus.textContent = `正在喚醒深淵古神… ${loaded} / ${total} (${pct}%)`;
+    const litCount = Math.floor((loaded / Math.max(1, total)) * 6);
+    dots.forEach((d, idx) => d.classList.toggle('lit', idx < litCount));
+  }).then(() => {
+    dots.forEach(d => d.classList.add('lit'));
+    if (loaderStatus) loaderStatus.textContent = '古神骨骼已全數覺醒，準備扣下扳機。';
+    if (btnEnter) {
+      btnEnter.classList.remove('hidden');
+      btnEnter.onclick = () => {
+        unlockAudio();
+        if (preloader) preloader.classList.add('done');
+        initGame(false);
+      };
+    }
+  });
+
   if (animId) cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 };

@@ -1,6 +1,5 @@
 // 純 JS 2D 骨骼關節動畫引擎（Cut-out / Skeletal Rig Renderer）
-// 1) 若在 monsters.js 填入透明底 PNG 零件路徑，會自動載入、保持原圖長寬比、加上陣營背光輪廓並綁在對應關節上。
-// 2) 若尚未提供 PNG，會使用內建多關節向量骨架繪製（呼吸起伏、左右臂/翅膀揮動、攻擊舉臂劈砍、受擊後仰）。
+// 支援預載全部 50 張透明底骨骼零件、升星體型放大、蓄力前搖／大揮砍動作、受擊白閃與陣營背光。
 
 import { MONSTERS } from '../data/monsters.js';
 
@@ -15,6 +14,47 @@ function getPartImage(url) {
   }
   const img = imageCache.get(url);
   return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/** 預載全部怪獸的骨骼 PNG 零件，回報 (loaded, total) 進度 */
+export function preloadAllMonsterAssets(onProgress) {
+  const urls = [];
+  Object.values(MONSTERS).forEach(def => {
+    if (!def.parts) return;
+    Object.values(def.parts).forEach(u => {
+      if (u && !urls.includes(u)) urls.push(u);
+    });
+  });
+
+  const total = urls.length;
+  if (total === 0) {
+    if (onProgress) onProgress(1, 1);
+    return Promise.resolve();
+  }
+
+  let loaded = 0;
+  return new Promise(resolve => {
+    const step = () => {
+      loaded += 1;
+      if (onProgress) onProgress(loaded, total);
+      if (loaded >= total) resolve();
+    };
+    urls.forEach(url => {
+      const img = new Image();
+      img.onload = step;
+      img.onerror = step;
+      img.src = url;
+      imageCache.set(url, img);
+    });
+  });
+}
+
+export function getMonsterPartImages(monId) {
+  const def = MONSTERS[monId];
+  if (!def || !def.parts) return [];
+  return ['head', 'body', 'armL', 'armR', 'weapon']
+    .map(k => getPartImage(def.parts[k]))
+    .filter(Boolean);
 }
 
 export function hasPngSkeleton(monId) {
@@ -35,12 +75,13 @@ function drawPartFitted(ctx, img, targetH, anchorX = 0.5, anchorY = 0.5) {
  * 繪製一隻具有 2D 骨骼動畫的怪獸
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} u - 戰場上的怪獸實例
- * @param {boolean} isAttacking - 是否正在衝刺攻擊
+ * @param {'idle'|'windup'|'strike'} animState - 當前動作階段
  */
-export function drawSkeletalMonster(ctx, u, isAttacking = false) {
+export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const t = u.wobble || 0;
   const hit = u.hitFlash || 0;
+  const pwr = u.powerFlash || 0;
   const dir = u.side === 'mine' ? -1 : 1; // 我方朝上(-1)，敵方朝下(+1)
 
   const parts = def.parts || {};
@@ -51,53 +92,92 @@ export function drawSkeletalMonster(ctx, u, isAttacking = false) {
   const imgWeapon = getPartImage(parts.weapon);
   const hasPngRig = !!(imgBody || imgHead || imgArmL || imgArmR);
 
-  // 骨骼動態參數（加大幅度讓待機呼吸、擺臂、點頭與衝刺揮砍一眼有感）
-  const speed = 2.6;
-  const breathY = Math.sin(t * speed) * (hasPngRig ? 3.8 : 2.4);
-  const breathScaleY = 1 + Math.sin(t * speed) * (hasPngRig ? 0.06 : 0.045);
-  const breathScaleX = 1 - Math.sin(t * speed) * (hasPngRig ? 0.04 : 0.03);
+  // 升星體型加成（每升 1 星放大 7.5%，上限 +30%）
+  const starScale = 1 + Math.min(4, Math.max(0, (u.star || 1) - 1)) * 0.075;
 
-  const headTilt = hit > 0.2 ? -0.35 : Math.sin(t * speed - 0.7) * (hasPngRig ? 0.16 : 0.09);
-  const armLRot = isAttacking ? -1.25 : Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) - 0.16;
-  const armRRot = isAttacking ? 1.32 : -Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) + 0.18;
+  // 骨骼動態參數：待機呼吸 / 蓄力後拉高舉 / 猛力劈砍
+  const speed = 2.6;
+  const breathY = animState === 'idle' ? Math.sin(t * speed) * (hasPngRig ? 3.8 : 2.4) : 0;
+  let scaleX = (1 - Math.sin(t * speed) * (hasPngRig ? 0.04 : 0.03)) * starScale;
+  let scaleY = (1 + Math.sin(t * speed) * (hasPngRig ? 0.06 : 0.045)) * starScale;
+
+  let headTilt = hit > 0.2 ? -0.38 : Math.sin(t * speed - 0.7) * (hasPngRig ? 0.16 : 0.09);
+  let armLRot = Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) - 0.16;
+  let armRRot = -Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) + 0.18;
+  let weaponRot = Math.sin(t * speed + 0.5) * 0.14;
+  let bodyLean = 0;
+
+  if (animState === 'windup') {
+    scaleX = 1.12 * starScale;
+    scaleY = 0.88 * starScale;
+    bodyLean = dir * -0.14;
+    headTilt = dir * -0.18;
+    armLRot = -1.35;
+    armRRot = -1.55; // 雙臂與武器高舉蓄力！
+    weaponRot = -0.65;
+  } else if (animState === 'strike') {
+    scaleX = 0.92 * starScale;
+    scaleY = 1.12 * starScale;
+    bodyLean = dir * 0.22;
+    headTilt = dir * 0.15;
+    armLRot = 0.85;
+    armRRot = 1.55; // 140° 大幅劈斬揮出！
+    weaponRot = 0.75;
+  }
+
   const wingFlap = Math.sin(t * 5.2) * 0.35;
 
   ctx.save();
   ctx.translate(u.x, u.y + breathY);
 
-  // 暗黑角色專屬背光光環（把暗色克蘇魯石魔從深色戰場清楚托出來）
+  // 暗黑角色背光光環（升星或蓄力時光環會擴張增亮）
   if (hasPngRig) {
-    const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, 52);
-    if (u.side === 'mine') {
-      aura.addColorStop(0, 'rgba(110, 231, 183, 0.38)');
+    const auraR = (52 + (u.star > 1 ? 8 : 0) + (animState === 'windup' ? 14 : 0) + pwr * 22) * starScale;
+    const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, auraR);
+    if (pwr > 0.15 || animState === 'windup') {
+      aura.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+      aura.addColorStop(0.55, 'rgba(110, 231, 183, 0.22)');
+      aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    } else if (u.side === 'mine') {
+      aura.addColorStop(0, 'rgba(110, 231, 183, 0.42)');
       aura.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
       aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
     } else {
-      aura.addColorStop(0, 'rgba(248, 113, 113, 0.38)');
+      aura.addColorStop(0, 'rgba(248, 113, 113, 0.42)');
       aura.addColorStop(0.55, 'rgba(192, 132, 252, 0.16)');
       aura.addColorStop(1, 'rgba(248, 113, 113, 0)');
     }
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, -4, 52, 0, Math.PI * 2);
+    ctx.arc(0, -4, auraR, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // 腳底陰影
   ctx.fillStyle = 'rgba(0,0,0,0.52)';
   ctx.beginPath();
-  ctx.ellipse(0, (hasPngRig ? 36 : 24) - breathY, hasPngRig ? 32 : 19, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, (hasPngRig ? 36 * starScale : 24) - breathY, (hasPngRig ? 32 : 19) * starScale, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 受擊傾斜與呼吸擠壓
-  if (hit > 0.2) ctx.rotate(dir * -0.2);
-  ctx.scale(breathScaleX, breathScaleY);
+  // 受擊傾斜、攻擊前傾與呼吸擠壓
+  if (hit > 0.2) ctx.rotate(dir * -0.24);
+  else if (bodyLean !== 0) ctx.rotate(bodyLean);
+  ctx.scale(scaleX, scaleY);
 
-  // PNG 零件提亮＋陣營發光描邊（在深色背景中超清晰）
+  // PNG 零件提亮＋陣營發光描邊
   if (hasPngRig) {
-    ctx.shadowColor = u.side === 'mine' ? 'rgba(110, 231, 183, 0.85)' : 'rgba(248, 113, 113, 0.85)';
-    ctx.shadowBlur = hit > 0.25 ? 16 : 9;
-    ctx.filter = hit > 0.25 ? 'brightness(2.5) contrast(1.1)' : 'brightness(1.25) contrast(1.08)';
+    if (pwr > 0.15 || animState === 'windup') {
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
+      ctx.shadowBlur = 16;
+    } else {
+      ctx.shadowColor = u.side === 'mine' ? 'rgba(110, 231, 183, 0.85)' : 'rgba(248, 113, 113, 0.85)';
+      ctx.shadowBlur = hit > 0.25 ? 18 : 9;
+    }
+    ctx.filter = hit > 0.25
+      ? 'brightness(2.8) contrast(1.1)'
+      : (pwr > 0.2 || animState === 'windup')
+        ? 'brightness(1.55) contrast(1.12)'
+        : 'brightness(1.25) contrast(1.08)';
   }
 
   const mainCol = hit > 0.25 ? '#ffffff' : def.color;
@@ -146,13 +226,9 @@ export function drawSkeletalMonster(ctx, u, isAttacking = false) {
     ctx.strokeStyle = u.side === 'mine' ? '#e0f2fe' : '#1e293b';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    if (def.rigStyle === 'heavy') {
-      ctx.roundRect(-16, -13, 32, 30, 8);
-    } else if (def.rigStyle === 'blob') {
-      ctx.ellipse(0, 4, 18, 15, 0, 0, Math.PI * 2);
-    } else {
-      ctx.roundRect(-13, -11, 26, 27, 10);
-    }
+    if (def.rigStyle === 'heavy') ctx.roundRect(-16, -13, 32, 30, 8);
+    else if (def.rigStyle === 'blob') ctx.ellipse(0, 4, 18, 15, 0, 0, Math.PI * 2);
+    else ctx.roundRect(-13, -11, 26, 27, 10);
     ctx.fill();
     ctx.stroke();
   }
@@ -164,9 +240,8 @@ export function drawSkeletalMonster(ctx, u, isAttacking = false) {
     ctx.translate(24, -13);
     ctx.rotate(armRRot);
     drawPartFitted(ctx, imgArmR, 70, 0.42, 0.16);
-    // 子關節：盾牌／武器掛在右手前腕
     ctx.translate(10, 34);
-    ctx.rotate(isAttacking ? -0.45 : Math.sin(t * speed + 0.5) * 0.14);
+    ctx.rotate(weaponRot);
     if (imgWeapon) {
       drawPartFitted(ctx, imgWeapon, 56, 0.5, 0.5);
     }
@@ -178,9 +253,8 @@ export function drawSkeletalMonster(ctx, u, isAttacking = false) {
     ctx.roundRect(-4, -3, 9, 15, 4);
     ctx.fill();
     ctx.translate(2, 10);
-    if (imgWeapon) {
-      drawPartFitted(ctx, imgWeapon, 34, 0.5, 0.5);
-    } else if (def.rigStyle === 'ranger' || def.rigStyle === 'heavy') {
+    if (imgWeapon) drawPartFitted(ctx, imgWeapon, 34, 0.5, 0.5);
+    else if (def.rigStyle === 'ranger' || def.rigStyle === 'heavy') {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
@@ -205,7 +279,6 @@ export function drawSkeletalMonster(ctx, u, isAttacking = false) {
     ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.font = '15px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

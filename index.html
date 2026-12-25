@@ -8,6 +8,25 @@
 </head>
 <body>
   <div class="phone">
+    <!-- Ritual Asset Preloader -->
+    <div class="preloader" id="preloader">
+      <div class="loader-ring" id="loaderRing">
+        <div class="loader-dot" data-i="0"></div>
+        <div class="loader-dot" data-i="1"></div>
+        <div class="loader-dot" data-i="2"></div>
+        <div class="loader-dot" data-i="3"></div>
+        <div class="loader-dot" data-i="4"></div>
+        <div class="loader-dot" data-i="5"></div>
+        <div class="loader-core">🔫</div>
+      </div>
+      <div class="loader-title">六膛鎮魂場</div>
+      <div class="loader-sub" id="loaderStatus">正在喚醒深淵古神… 0 / 50 (0%)</div>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar-fill" id="loaderBarFill" style="width:0%;"></div>
+      </div>
+      <button class="primary-btn loader-enter hidden" id="btnEnterGame">🩸 踏入鎮魂場</button>
+    </div>
+
     <!-- Top HUD -->
     <header class="hud">
       <div class="brand">🔫 六膛鎮魂場</div>
@@ -62,7 +81,7 @@
     <!-- 3-Tier Courage Summon Roster -->
     <section class="roster-sec">
       <div class="roster-head">
-        <span>🔥 勇氣召喚梯隊（對自己開空槍越多發，叫出越強的怪！）</span>
+        <span>🔥 勇氣召喚梯隊（最多 4 種怪，重複即升星強化！）</span>
         <span id="streakTxt" style="color:#fde047;">本輪已開 0 槍</span>
       </div>
       <div class="roster-grid" id="rosterGrid"></div>
@@ -100,9 +119,9 @@
       <h2>🔫 六膛鎮魂場 · 正面對決規則</h2>
       <ul>
         <li><strong>只能對自己開槍（零作弊）：</strong>你與對手共用一把 <strong>1 實彈、5 空彈</strong> 的魔導左輪，槍口永遠只能對準自己。</li>
-        <li><strong>空彈（⚪ 咔噠！）＝ 勇氣召喚：</strong>每安全開出 1 槍，依序召喚<strong>第 1 槍先鋒 → 第 2 槍菁英 → 第 3 槍王牌神獸</strong>！你可以繼續賭下一槍，或把槍遞給對手。</li>
-        <li><strong>實彈（💥 砰！）＝ 血祭並立刻開打：</strong>中實彈者扣 15 HP，鮮血凝結成<strong>🩸 狂暴血靈</strong>衝上戰場，雙方怪獸立刻正面衝刺互打！</li>
-        <li><strong>誰先開槍：</strong>第 1 回合固定你先手；第 2 回合起由<strong>上一輪中實彈的人先開槍</strong>（補償最安全的 1/6 起手）。</li>
+        <li><strong>空彈（⚪ 咔噠！）＝ 勇氣召喚：</strong>每安全開出 1 槍，依序召喚<strong>第 1 槍先鋒 → 第 2 槍菁英 → 第 3 槍王牌神獸</strong>！場上最多 <strong>4 隻不同怪</strong>，開到同種怪會直接<strong>升星強化</strong>；若已滿 4 隻則<strong>自動獻祭強化最弱的怪</strong>！</li>
+        <li><strong>實彈（💥 砰！）＝ 血祭並立刻開打：</strong>中實彈者扣 15 HP，鮮血凝結成<strong>🩸 狂暴血靈</strong>衝上戰場，雙方怪獸立刻交鋒！</li>
+        <li><strong>誰先開槍：</strong>第 1 回合固定你先手；第 2 回合起由<strong>上一輪中實彈的人先開槍</strong>。</li>
         <li><strong>最終勝負：</strong>雙方怪獸正面交鋒，存活怪獸直擊敵方召喚師血量，先打歸零者勝出！</li>
       </ul>
       <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>

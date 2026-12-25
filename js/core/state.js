@@ -1,9 +1,9 @@
-// 全域狀態管理 + localStorage 存檔
+// 全域狀態管理 + 特效池 + localStorage 存檔
 
 const SAVE_KEY = 'revolver_summoner_save_v1';
 
 export const state = {
-  phase: 'PROLOGUE', // PROLOGUE | ROULETTE | BATTLE | REWARD | STORY | GAMEOVER
+  phase: 'LOADING', // LOADING | PROLOGUE | ROULETTE | BATTLE | REWARD | STORY | GAMEOVER
   stage: 1,
   roundNum: 1,
   clearedMain: false,
@@ -27,13 +27,20 @@ export const state = {
   enemyUnits: [],
   battleQueue: [],
   activeAnim: null,
-  // Visual FX
+  // Dramatic Self-Shot Cinematic Sequence
+  shotSeq: null, // { shooter, bullet, t, resolved, ticksDone, cockPlayed }
+  // Visual FX & Combat Juice
   cylAngle: 0,
   cylTargetAngle: 0,
   flashColor: null,
   flashAlpha: 0,
+  bloodVignette: 0,
   shake: 0,
+  hitstop: 0,
   shockwaves: [],
+  slashes: [],
+  projectiles: [],
+  debris: [],
   particles: [],
   floats: [],
   // Run stats
@@ -63,23 +70,42 @@ export function saveBestStage() {
 export function spawnBurst(x, y, color, count = 20) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 40 + Math.random() * 160;
+    const sp = 55 + Math.random() * 190;
     state.particles.push({
       x, y,
       vx: Math.cos(a) * sp,
       vy: Math.sin(a) * sp,
-      life: 0.4 + Math.random() * 0.3,
-      maxLife: 0.7,
-      size: 2.5 + Math.random() * 3,
+      life: 0.38 + Math.random() * 0.34,
+      maxLife: 0.72,
+      size: 2.5 + Math.random() * 3.5,
       color
     });
   }
 }
 
 export function spawnShock(x, y, color, maxR = 85) {
-  state.shockwaves.push({ x, y, r: 12, maxR, color, life: 0.45, maxLife: 0.45 });
+  state.shockwaves.push({ x, y, r: 10, maxR, color, life: 0.42, maxLife: 0.42 });
+}
+
+export function spawnSlash(x, y, color, dir = -1, scale = 1) {
+  state.slashes.push({
+    x, y, color,
+    angle: dir < 0 ? -0.65 : 2.45,
+    scale,
+    life: 0.28,
+    maxLife: 0.28
+  });
+}
+
+export function spawnProjectile(x0, y0, x1, y1, color, style = 'orb', dur = 0.2) {
+  state.projectiles.push({
+    x0, y0, x1, y1,
+    x: x0, y: y0,
+    color, style,
+    t: 0, dur
+  });
 }
 
 export function spawnFloat(x, y, text, color, size = 16) {
-  state.floats.push({ x, y, text, color, size, life: 1.2, vy: -32 });
+  state.floats.push({ x, y, text, color, size, life: 1.25, vy: -34 });
 }
