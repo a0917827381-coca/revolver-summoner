@@ -92,8 +92,8 @@ export function spawnSlash(x, y, color, dir = -1, scale = 1) {
     x, y, color,
     angle: dir < 0 ? -0.65 : 2.45,
     scale,
-    life: 0.28,
-    maxLife: 0.28
+    life: 0.44,
+    maxLife: 0.44
   });
 }
 
@@ -107,5 +107,5 @@ export function spawnProjectile(x0, y0, x1, y1, color, style = 'orb', dur = 0.2)
 }
 
 export function spawnFloat(x, y, text, color, size = 16) {
-  state.floats.push({ x, y, text, color, size, life: 1.25, vy: -34 });
+  state.floats.push({ x, y, text, color, size, life: 1.55, vy: -28 });
 }

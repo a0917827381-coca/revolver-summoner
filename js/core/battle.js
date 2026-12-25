@@ -1,4 +1,4 @@
-// 怪獸四拍打擊感對決（蓄力前搖 → 近戰斬擊/遠程彈道 → 頓幀擊退 → 骨骼解體飛散）
+// 怪獸清晰四拍戰鬥演出（聚光燈鎖定 → 0.34s蓄力前搖 → 0.28s近戰斬擊/0.38s遠程彈道 → 0.14s打擊頓幀 → 骨骼解體 → 換手停頓）
 
 import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnFloat, saveBestStage } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
@@ -15,6 +15,19 @@ const RANGED_STYLES = {
   slime: 'orb',
   dragon: 'beam',
   vampire: 'lance'
+};
+
+const SKILL_LABELS = {
+  golem: '深淵重盾猛擊',
+  slime: '腐蝕黏液轟擊',
+  wolf: '裂隙利爪突襲',
+  archer: '古神穿透骨箭',
+  bomber: '熔岩法球爆破',
+  vampire: '血觸手吸魂槍',
+  dragon: '星海古龍吐息',
+  titan: '星穹古戟裁決',
+  reaper: '血月巨鐮處決',
+  blood: '血祭狂刃斬擊'
 };
 
 let onNextStageCb = null;
@@ -35,24 +48,24 @@ export function beginBattle() {
   }
   state.battleQueue = q;
   state.activeAnim = null;
-  setLog('⚔️ 深淵怪獸正面交鋒！斬擊與古神術式爆發！');
+  setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
   updateUI();
 }
 
 export function stepBattle(dt) {
   const { W, H } = viewport;
 
-  // 打擊頓幀（Hitstop）：短暫定格 70ms 營造拳拳到肉的重量感
+  // 打擊頓幀（140ms 明顯定格，讓玩家清楚看見刀光切中與受擊白閃！）
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
     return;
   }
 
   [...state.myUnits, ...state.enemyUnits].forEach(u => {
-    u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 4.5);
-    u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.4);
-    u.recoilY = (u.recoilY || 0) * Math.pow(0.001, dt);
-    u.wobble += dt * 4.5;
+    u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 3.0);
+    u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.0);
+    u.recoilY = (u.recoilY || 0) * Math.pow(0.002, dt);
+    u.wobble += dt * 4.2;
     if (!state.activeAnim || state.activeAnim.unit !== u) {
       u.x = u.homeX;
       u.y = u.homeY + (u.recoilY || 0);
@@ -73,18 +86,24 @@ export function stepBattle(dt) {
 
     const isMine = next.side === 'mine';
     const oppList = isMine ? state.enemyUnits : state.myUnits;
+    const targetUnit = oppList.length > 0 ? oppList[0] : null;
     const isRanged = !!RANGED_STYLES[next.monId];
-    const targetX = oppList.length > 0 ? oppList[0].homeX : W / 2;
-    const targetY = oppList.length > 0 ? oppList[0].homeY : (isMine ? 26 : H - 26);
-    const meleeStopY = oppList.length > 0 ? oppList[0].homeY + (isMine ? 42 : -42) : (isMine ? 34 : H - 34);
+    const targetX = targetUnit ? targetUnit.homeX : W / 2;
+    const targetY = targetUnit ? targetUnit.homeY : (isMine ? 28 : H - 28);
+    const meleeStopY = targetUnit ? targetUnit.homeY + (isMine ? 48 : -48) : (isMine ? 40 : H - 40);
+    const skillName = SKILL_LABELS[next.monId] || '古神襲擊';
 
-    // 第 1 拍：蓄力前搖（Wind-up）
+    setLog(`${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
+
+    // 第 1 拍：清晰蓄力前搖（0.34 秒，讓視線完全鎖定攻擊者與目標！）
     state.activeAnim = {
       unit: next,
+      targetUnit,
+      skillName,
       isRanged,
       stage: 'windup',
-      timer: 0.14,
-      dur: 0.14,
+      timer: 0.34,
+      dur: 0.34,
       tx: targetX,
       ty: isRanged ? targetY : meleeStopY,
       hitX: targetX,
@@ -99,58 +118,57 @@ export function stepBattle(dt) {
 
   if (a.stage === 'windup') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
-    // 蓄力往後微縮
+    // 蓄力後拉蓄勁
     u.x = u.homeX;
-    u.y = u.homeY - dir * (11 * p);
+    u.y = u.homeY - dir * (14 * p);
     if (a.timer <= 0) {
+      const def = MONSTERS[u.monId] || MONSTERS.blood;
       if (a.isRanged) {
-        // 第 2 拍（遠程）：原地舉武施放專屬彈道！
-        const def = MONSTERS[u.monId] || MONSTERS.blood;
+        // 第 2 拍（遠程）：0.38 秒清晰可見的能量彈道飛越戰場！
         SFX.cast();
-        spawnProjectile(u.homeX, u.homeY + dir * 18, a.hitX, a.hitY, def.accent || def.color, RANGED_STYLES[u.monId], 0.2);
-        spawnShock(u.homeX, u.homeY, def.accent || def.color, 44);
+        spawnProjectile(u.homeX, u.homeY + dir * 20, a.hitX, a.hitY, def.accent || def.color, RANGED_STYLES[u.monId], 0.38);
+        spawnShock(u.homeX, u.homeY, def.accent || def.color, 54);
         a.stage = 'cast';
-        a.timer = 0.2;
-        a.dur = 0.2;
+        a.timer = 0.38;
+        a.dur = 0.38;
       } else {
-        // 第 2 拍（近戰）：高速貼臉突進
+        // 第 2 拍（近戰）：0.26 秒清晰突進揮斬
         SFX.slash();
         a.stage = 'lunge';
-        a.timer = 0.14;
-        a.dur = 0.14;
+        a.timer = 0.26;
+        a.dur = 0.26;
       }
     }
   } else if (a.stage === 'lunge') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
-    const ease = 1 - Math.pow(1 - p, 3);
+    const ease = 1 - Math.pow(1 - p, 2.6);
     u.x = u.homeX + (a.tx - u.homeX) * ease;
     u.y = u.homeY + (a.ty - u.homeY) * ease;
     if (a.timer <= 0) {
       u.x = a.tx;
       u.y = a.ty;
       const def = MONSTERS[u.monId] || MONSTERS.blood;
-      spawnSlash(a.hitX, a.hitY, def.accent || def.color, dir, 1 + Math.min(0.4, ((u.star || 1) - 1) * 0.12));
+      spawnSlash(a.hitX, a.hitY, def.accent || def.color, dir, 1.25 + Math.min(0.4, ((u.star || 1) - 1) * 0.12));
       resolveMonsterStrike(u);
       cleanupDead();
       if (checkStageEnd()) return;
       a.stage = 'return';
-      a.timer = 0.16;
-      a.dur = 0.16;
+      a.timer = 0.26;
+      a.dur = 0.26;
     }
   } else if (a.stage === 'cast') {
-    // 遠程施法後座力微震
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
     u.x = u.homeX;
-    u.y = u.homeY + dir * (10 * (1 - p));
+    u.y = u.homeY + dir * (12 * (1 - p));
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
-      spawnShock(a.hitX, a.hitY, def.accent || def.color, 64);
+      spawnShock(a.hitX, a.hitY, def.accent || def.color, 76);
       resolveMonsterStrike(u);
       cleanupDead();
       if (checkStageEnd()) return;
       a.stage = 'return';
-      a.timer = 0.12;
-      a.dur = 0.12;
+      a.timer = 0.22;
+      a.dur = 0.22;
     }
   } else if (a.stage === 'return') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
@@ -161,6 +179,13 @@ export function stepBattle(dt) {
     if (a.timer <= 0) {
       u.x = u.homeX;
       u.y = u.homeY;
+      // 第 4 拍：換手前留 0.22 秒喘息空間，讓玩家看清傷害與死亡解體
+      a.stage = 'pause';
+      a.timer = 0.22;
+      a.dur = 0.22;
+    }
+  } else if (a.stage === 'pause') {
+    if (a.timer <= 0) {
       state.activeAnim = null;
     }
   }
@@ -173,43 +198,43 @@ function resolveMonsterStrike(u) {
   const dmg = u.atk;
 
   SFX.hit();
-  state.hitstop = 0.07; // 70ms 打擊頓幀
-  state.shake = Math.max(state.shake, 0.28);
+  state.hitstop = 0.14; // 140ms 清晰打擊頓幀！
+  state.shake = Math.max(state.shake, 0.36);
 
   if (oppList.length > 0) {
     const def = oppList[0];
     damageUnit(def, dmg);
-    def.recoilY = isMine ? -24 : 24;
+    def.recoilY = isMine ? -28 : 28;
 
     if (u.special === 'pierce') {
       const pDmg = Math.round(8 * starMult(u.star || 1));
       if (isMine) state.enemyHp = Math.max(0, state.enemyHp - pDmg);
       else state.playerHp = Math.max(0, state.playerHp - pDmg);
-      spawnFloat(W / 2, isMine ? 28 : H - 24, `🏹 穿透直傷 -${pDmg}`, '#fde047', 15);
+      spawnFloat(W / 2, isMine ? 30 : H - 26, `🏹 穿透直傷 -${pDmg}`, '#fde047', 17);
     }
     if (u.special === 'cleave') {
       const cDmg = Math.round(dmg * 0.55);
       if (isMine) state.enemyHp = Math.max(0, state.enemyHp - cDmg);
       else state.playerHp = Math.max(0, state.playerHp - cDmg);
-      spawnBurst(W / 2, isMine ? 26 : H - 26, '#fbbf24', 18);
-      spawnFloat(W / 2, isMine ? 32 : H - 28, `🐉 古龍焚燒 -${cDmg}`, '#fbbf24', 16);
+      spawnBurst(W / 2, isMine ? 28 : H - 28, '#fbbf24', 22);
+      spawnFloat(W / 2, isMine ? 34 : H - 30, `🐉 古龍焚燒 -${cDmg}`, '#fbbf24', 18);
     }
   } else {
     SFX.crit();
-    state.shake = Math.max(state.shake, 0.42);
+    state.shake = Math.max(state.shake, 0.48);
     state.flashColor = isMine ? '#f59e0b' : '#ef4444';
-    state.flashAlpha = 0.24;
+    state.flashAlpha = 0.28;
     if (isMine) {
       state.enemyHp = Math.max(0, state.enemyHp - dmg);
-      spawnBurst(W / 2, 24, '#f59e0b', 28);
-      spawnShock(W / 2, 24, '#fde047', 85);
-      spawnFloat(W / 2, 36, `⚔️ 直擊敵方 -${dmg}!`, '#fde047', 20);
+      spawnBurst(W / 2, 26, '#f59e0b', 32);
+      spawnShock(W / 2, 26, '#fde047', 96);
+      spawnFloat(W / 2, 42, `⚔️ 直擊敵方 -${dmg}!`, '#fde047', 23);
     } else {
       state.playerHp = Math.max(0, state.playerHp - dmg);
-      state.bloodVignette = Math.max(state.bloodVignette, 0.55);
-      spawnBurst(W / 2, H - 24, '#ef4444', 28);
-      spawnShock(W / 2, H - 24, '#ef4444', 85);
-      spawnFloat(W / 2, H - 36, `🩸 遭受直擊 -${dmg}!`, '#fca5a5', 20);
+      state.bloodVignette = Math.max(state.bloodVignette, 0.65);
+      spawnBurst(W / 2, H - 26, '#ef4444', 32);
+      spawnShock(W / 2, H - 26, '#ef4444', 96);
+      spawnFloat(W / 2, H - 42, `🩸 遭受直擊 -${dmg}!`, '#fca5a5', 23);
     }
   }
 
@@ -217,8 +242,8 @@ function resolveMonsterStrike(u) {
     const heal = Math.max(3, Math.round(dmg * 0.5));
     if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
     else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + heal);
-    spawnBurst(u.homeX, u.homeY, '#c084fc', 12);
-    spawnFloat(u.homeX, u.homeY - 40, `🦇 吸血 +${heal}`, '#4ade80', 14);
+    spawnBurst(u.homeX, u.homeY, '#c084fc', 16);
+    spawnFloat(u.homeX, u.homeY - 46, `🦇 吸血 +${heal}`, '#4ade80', 16);
   }
   updateUI();
 }
@@ -232,32 +257,30 @@ function damageUnit(u, amount) {
   }
   u.hp = Math.max(0, u.hp - dmg);
   u.hitFlash = 1;
-  // 克蘇魯暗黑墨汁＋火花飛濺
-  spawnBurst(u.homeX, u.homeY, u.color, 14);
-  spawnBurst(u.homeX, u.homeY, '#1e1b4b', 8);
-  spawnFloat(u.homeX, u.homeY - 44, `-${amount}`, '#ffffff', 18);
+  spawnBurst(u.homeX, u.homeY, u.color, 18);
+  spawnBurst(u.homeX, u.homeY, '#1e1b4b', 10);
+  spawnFloat(u.homeX, u.homeY - 48, `-${amount}`, '#ffffff', 24);
 }
 
-/** 怪獸陣亡時，把 5 塊透明底骨骼零件往四周震飛解體！ */
 function spawnSkeletalDebris(u) {
   const imgs = getMonsterPartImages(u.monId);
   SFX.shatter();
-  spawnBurst(u.homeX, u.homeY, u.color, 26);
-  spawnShock(u.homeX, u.homeY, '#ef4444', 68);
+  spawnBurst(u.homeX, u.homeY, u.color, 30);
+  spawnShock(u.homeX, u.homeY, '#ef4444', 78);
   imgs.forEach((img, idx) => {
     const ang = -Math.PI * 0.85 + (idx / Math.max(1, imgs.length - 1)) * Math.PI * 0.7 + (Math.random() - 0.5) * 0.4;
-    const spd = 90 + Math.random() * 140;
+    const spd = 85 + Math.random() * 130;
     state.debris.push({
       img,
       x: u.homeX + (Math.random() - 0.5) * 20,
       y: u.homeY + (Math.random() - 0.5) * 20,
       vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 65,
+      vy: Math.sin(ang) * spd - 70,
       rot: (Math.random() - 0.5) * 0.8,
-      vrot: (Math.random() - 0.5) * 11,
-      size: 38 + Math.random() * 14,
-      life: 0.72,
-      maxLife: 0.72
+      vrot: (Math.random() - 0.5) * 10,
+      size: 42 + Math.random() * 14,
+      life: 0.9,
+      maxLife: 0.9
     });
   });
 }
@@ -272,12 +295,12 @@ function cleanupDead() {
         const bDmg = Math.round(22 * starMult(u.star || 1));
         SFX.bang();
         state.shake = Math.max(state.shake, 0.55);
-        spawnShock(u.homeX, u.homeY, '#f97316', 95);
-        spawnBurst(u.homeX, u.homeY, '#fb923c', 32);
+        spawnShock(u.homeX, u.homeY, '#f97316', 105);
+        spawnBurst(u.homeX, u.homeY, '#fb923c', 36);
         if (oppList.length > 0) damageUnit(oppList[0], bDmg);
         if (isMineSide) state.enemyHp = Math.max(0, state.enemyHp - bDmg);
         else state.playerHp = Math.max(0, state.playerHp - bDmg);
-        spawnFloat(u.homeX, u.homeY - 12, `💣 深淵爆破 -${bDmg}!`, '#fb923c', 18);
+        spawnFloat(u.homeX, u.homeY - 12, `💣 深淵爆破 -${bDmg}!`, '#fb923c', 20);
       } else if (u.special === 'split' && alive.length < 4 && !alive.some(x => x.monId === 'slime')) {
         alive.push({
           uid: Math.random().toString(36).slice(2),

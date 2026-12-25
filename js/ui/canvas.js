@@ -1,4 +1,4 @@
-// 戰場畫布、電影級「對自己開槍」特寫、斬擊刀光、遠程彈道與骨骼解體渲染
+// 戰場畫布：第一人稱黑洞槍口逼近特寫、聚光燈焦點戰鬥、巨幅刀光與碎屏血霧渲染
 
 import { state } from '../core/state.js';
 import { starStr } from '../data/monsters.js';
@@ -76,7 +76,7 @@ function drawUnitHUD(u) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const tw = ctx.measureText(label).width + 10;
-  ctx.fillStyle = 'rgba(8, 12, 21, 0.8)';
+  ctx.fillStyle = 'rgba(8, 12, 21, 0.84)';
   ctx.beginPath();
   ctx.roundRect(u.x - tw / 2, textY - 8, tw, 15, 6);
   ctx.fill();
@@ -152,134 +152,218 @@ function drawCylinder(cx, cy, R) {
   ctx.restore();
 }
 
-/** 電影級「對自己開槍」4 階段特寫演出 */
+/** 第一人稱「黑洞洞左輪槍口直逼眼前」窒息特寫演出 */
 function drawShotCinematic() {
   const seq = state.shotSeq;
   if (!seq) return;
   const { W, H } = viewport;
   const t = seq.t;
   const isMine = seq.shooter === 'mine';
-  const dir = isMine ? 1 : -1; // 1 = 槍口朝下對準玩家自己；-1 = 槍口朝上對準敵人
-
-  ctx.save();
-
-  // 1. 壓迫暗場遮罩（在扣板機前收緊，開槍瞬間爆散）
-  const darkAlpha = t < 0.76
-    ? Math.min(0.8, (t / 0.3) * 0.8)
-    : Math.max(0, 0.8 - (t - 0.76) * 2.2);
-  ctx.fillStyle = `rgba(3, 5, 11, ${darkAlpha})`;
-  ctx.fillRect(0, 0, W, H);
-
-  // 2. 對準玩家的壓迫準星（下方或上方邊緣）
-  const aimY = isMine ? H - 22 : 22;
-  if (t < 0.76) {
-    const lockP = Math.min(1, t / 0.45);
-    const pulse = 1 + Math.sin(t * 24) * 0.06;
-    const rad = (52 - lockP * 24) * pulse;
-    ctx.save();
-    ctx.translate(W / 2, aimY);
-    ctx.strokeStyle = isMine ? 'rgba(248, 113, 113, 0.85)' : 'rgba(56, 189, 248, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, rad, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-rad - 8, 0); ctx.lineTo(-rad + 8, 0);
-    ctx.moveTo(rad - 8, 0); ctx.lineTo(rad + 8, 0);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 3. 中央暗鐵左輪槍管＋轉輪特寫（朝向開槍者自己）
   const cx = W / 2;
   const cy = H / 2;
-  const tremor = (t >= 0.48 && t < 0.76) ? (Math.random() - 0.5) * 4.5 : 0; // 拉滿擊錘的微抖
-  const recoil = (t >= 0.76 && seq.bullet === 'live') ? -dir * Math.max(0, 26 - (t - 0.76) * 65) : 0;
-  const zoom = 1 + Math.min(0.28, (t / 0.5) * 0.28);
 
   ctx.save();
-  ctx.translate(cx + tremor, cy + tremor + recoil);
-  ctx.scale(zoom, zoom);
 
-  // 雷射／紅光瞄準線直指自己
-  if (t < 0.76) {
-    const beamGrad = ctx.createLinearGradient(0, dir * 32, 0, dir * (H * 0.46));
-    beamGrad.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
-    beamGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
-    ctx.strokeStyle = beamGrad;
-    ctx.lineWidth = t >= 0.48 ? 2.5 : 1.5;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, dir * 32);
-    ctx.lineTo(0, dir * (H * 0.46));
-    ctx.stroke();
-    ctx.setLineDash([]);
+  // 1. 隧道視野極致壓迫暗場（開槍前一路收緊到 0.92 黑度）
+  const darkAlpha = t < 1.30
+    ? Math.min(0.9, (t / 0.55) * 0.9)
+    : Math.max(0, 0.9 - (t - 1.30) * 1.9);
+  ctx.fillStyle = `rgba(2, 4, 9, ${darkAlpha})`;
+  ctx.fillRect(0, 0, W, H);
+
+  // 心跳紅光脈動（僅在對自己開槍時）
+  if (isMine && t < 1.30) {
+    const beat = Math.pow(Math.abs(Math.sin(t * 5.2)), 4) * 0.34;
+    const vg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * 0.7);
+    vg.addColorStop(0, 'rgba(185, 28, 28, 0)');
+    vg.addColorStop(1, `rgba(185, 28, 28, ${beat})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  // 黑鐵槍管延伸（朝向開槍者）
+  // 2. 第一人稱正視黑鐵槍口（緩緩逼近眼前！）
+  const approach = Math.min(1, t / 0.85);
+  const easeApproach = 1 - Math.pow(1 - approach, 2.2);
+  const hbPulse = t < 1.30 ? Math.pow(Math.abs(Math.sin(t * 5.2)), 6) * 0.05 : 0;
+  // 空彈開槍後迅速移開；實彈中彈時劇烈後座上揚
+  const exitScale = t >= 1.30
+    ? (seq.bullet === 'blank' ? Math.max(0.4, 1 - (t - 1.30) * 1.4) : 1 + Math.max(0, 0.35 - (t - 1.30) * 0.6))
+    : 1;
+  const scale = (0.55 + easeApproach * 0.72 + hbPulse) * exitScale;
+
+  // 拉滿擊錘後的呼吸微抖（0.85s ~ 1.30s 極致緊張）
+  const shakeAmt = (t >= 0.85 && t < 1.30) ? 5.5 : (t >= 0.35 && t < 0.85 ? 1.8 : 0);
+  const jx = (Math.random() - 0.5) * shakeAmt;
+  const jy = (Math.random() - 0.5) * shakeAmt;
+  const gunY = isMine ? cy + 8 : cy - 8;
+
+  ctx.save();
+  ctx.translate(cx + jx, gunY + jy);
+  ctx.scale(scale, scale);
+
+  // 外層左輪轉輪輪廓（在槍管後方露出兩側六膛彈巢，一眼認出是左輪！）
+  ctx.save();
+  ctx.translate(0, 20);
+  const cylR = 64;
+  ctx.fillStyle = '#141b2d';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, cylR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 露出左右兩側的彈巢孔（隨轉輪轉動）
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI / 3) - state.cylAngle;
+    const hx = Math.cos(a) * 39;
+    const hy = Math.sin(a) * 39;
+    ctx.fillStyle = i < state.chamberIdx ? '#050810' : '#293548';
+    ctx.strokeStyle = i === state.chamberIdx ? '#f59e0b' : '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 還沒打掉的彈巢裡隱約可見金屬彈頭反光
+    if (i >= state.chamberIdx) {
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+      ctx.beginPath();
+      ctx.arc(hx - 3, hy - 3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 上方準星（Iron Sight）與拉起的擊錘（Hammer）
+  const hammerPulled = (t >= 0.85 && t < 1.30);
+  ctx.fillStyle = hammerPulled ? '#f59e0b' : '#334155';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-8, hammerPulled ? -82 : -62, 16, 28, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // 槍管頂部厚重金屬準星片
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-10, -42);
+  ctx.lineTo(-5, -62);
+  ctx.lineTo(5, -62);
+  ctx.lineTo(10, -42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 槍管外鋼殼（厚重八角暗鐵槍管，直對玩家鏡頭！）
+  const barrelGrad = ctx.createRadialGradient(-10, -14, 8, 0, 0, 48);
+  barrelGrad.addColorStop(0, '#475569');
+  barrelGrad.addColorStop(0.55, '#1e293b');
+  barrelGrad.addColorStop(1, '#090d16');
+  ctx.fillStyle = barrelGrad;
+  ctx.strokeStyle = hammerPulled ? '#f87171' : '#94a3b8';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 44, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 下方退殼桿套管
   ctx.fillStyle = '#0f172a';
   ctx.strokeStyle = '#64748b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(-13, dir > 0 ? 18 : -78, 26, 60, 5);
+  ctx.arc(0, 48, 15, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // 槍管金屬高光線
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.fillRect(-5, dir > 0 ? 22 : -74, 4, 52);
-
-  // 槍口黑洞（對準自己的視角壓迫感！）
-  const muzzleY = dir > 0 ? 78 : -78;
-  ctx.fillStyle = '#020617';
-  ctx.strokeStyle = t >= 0.48 ? '#ef4444' : '#94a3b8';
-  ctx.lineWidth = 2.5;
+  // 黑洞洞的槍膛深處（直視膛線！）
+  const boreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 29);
+  boreGrad.addColorStop(0, '#000000');
+  boreGrad.addColorStop(0.75, '#030712');
+  boreGrad.addColorStop(1, '#334155');
+  ctx.fillStyle = boreGrad;
   ctx.beginPath();
-  ctx.ellipse(0, muzzleY, 13, 6.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // 擊錘（在 0.48s 拉起，0.76s 猛然落下）
-  const hammerY = dir > 0 ? -36 : 36;
-  const hammerPulled = (t >= 0.48 && t < 0.76) ? -dir * 9 : 0;
-  ctx.fillStyle = t >= 0.48 && t < 0.76 ? '#f59e0b' : '#475569';
-  ctx.beginPath();
-  ctx.roundRect(-7, hammerY + hammerPulled - 5, 14, 10, 3);
+  ctx.arc(0, 0, 29, 0, Math.PI * 2);
   ctx.fill();
 
-  // 特寫左輪轉輪本體
-  drawCylinder(0, 0, 34);
-
-  // 開槍瞬間的槍口焰（實彈爆發）
-  if (t >= 0.76 && t < 1.0 && seq.bullet === 'live') {
-    const fp = 1 - (t - 0.76) / 0.24;
-    ctx.save();
-    ctx.translate(0, muzzleY + dir * 10);
-    ctx.fillStyle = `rgba(254, 240, 138, ${fp})`;
+  // 膛線旋轉刻痕
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 1.5;
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3 + t * 0.4;
     ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5;
-      const r = (i % 2 === 0 ? 48 : 18) * fp;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+    ctx.lineTo(Math.cos(a + 0.35) * 28, Math.sin(a + 0.35) * 28);
+    ctx.stroke();
+  }
+
+  // 開槍瞬間：空彈冷火花 vs 實彈毀滅級槍口焰！
+  if (t >= 1.30 && t < 1.65) {
+    const fp = 1 - (t - 1.30) / 0.35;
+    if (seq.bullet === 'blank') {
+      ctx.strokeStyle = `rgba(110, 231, 183, ${fp})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22 + (1 - fp) * 50, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = `rgba(254, 240, 138, ${fp})`;
+      ctx.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const a = (i * Math.PI) / 7;
+        const r = (i % 2 === 0 ? 125 : 42) * fp;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
   }
 
   ctx.restore();
 
-  // 4. 死寂台詞提示（0.48s ~ 0.76s）
-  if (t >= 0.46 && t < 0.76) {
-    ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fde68a';
-    ctx.shadowColor = '#000';
-    ctx.shadowBlur = 8;
-    ctx.fillText(isMine ? '……屏息，扣下扳機……' : '……對手扣下扳機……', W / 2, isMine ? H * 0.24 : H * 0.76);
-    ctx.shadowBlur = 0;
+  // 3. 實彈中彈後的螢幕碎裂裂痕（1.30s 之後）
+  if (t >= 1.30 && seq.bullet === 'live') {
+    const crackA = Math.max(0, 1 - (t - 1.30) / 0.95);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${crackA * 0.75})`;
+    ctx.lineWidth = 2;
+    const rays = [0.2, 0.9, 1.7, 2.4, 3.2, 4.1, 5.0, 5.8];
+    rays.forEach((ang, idx) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      const midR = 55 + (idx % 3) * 25;
+      const mx = cx + Math.cos(ang) * midR;
+      const my = cy + Math.sin(ang) * midR;
+      ctx.lineTo(mx, my);
+      ctx.lineTo(cx + Math.cos(ang + 0.14) * 220, cy + Math.sin(ang + 0.14) * 220);
+      ctx.stroke();
+    });
+    ctx.restore();
   }
+
+  // 4. 窒息字幕（跟隨階段變換）
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 10;
+  if (t < 0.85) {
+    ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(isMine ? '槍口正對準你自己……' : `${state.stageSpec?.name || '對手'}舉槍對準自己……`, cx, 36);
+  } else if (t < 1.30) {
+    ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(isMine ? '「喀啦……」屏息，扣下扳機' : '「喀啦……」對手扣下扳機', cx, 38);
+  } else {
+    ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = seq.bullet === 'blank' ? '#6ee7b7' : '#f87171';
+    ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 28);
+  }
+  ctx.shadowBlur = 0;
 
   ctx.restore();
 }
@@ -290,23 +374,22 @@ function drawSlashes() {
     const alpha = Math.max(0, s.life / s.maxLife);
     ctx.save();
     ctx.translate(s.x, s.y);
-    ctx.rotate(s.angle + p * 0.45);
+    ctx.rotate(s.angle + p * 0.55);
     ctx.scale(s.scale, s.scale);
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = s.color;
     ctx.shadowColor = s.color;
-    ctx.shadowBlur = 16;
-    ctx.lineWidth = 10 * alpha + 2;
+    ctx.shadowBlur = 22;
+    ctx.lineWidth = 14 * alpha + 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(0, 0, 36 + p * 14, -1.15, 0.95);
+    ctx.arc(0, 0, 42 + p * 18, -1.25, 1.05);
     ctx.stroke();
 
-    // 內層純白高光刀鋒
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3.5 * alpha;
+    ctx.lineWidth = 5 * alpha;
     ctx.beginPath();
-    ctx.arc(0, 0, 36 + p * 14, -0.95, 0.8);
+    ctx.arc(0, 0, 42 + p * 18, -1.05, 0.85);
     ctx.stroke();
     ctx.restore();
   });
@@ -317,43 +400,42 @@ function drawProjectiles() {
     const ang = Math.atan2(pr.y1 - pr.y0, pr.x1 - pr.x0);
     ctx.save();
     ctx.shadowColor = pr.color;
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 18;
 
-    if (pr.style === 'beam' || pr.style === 'lance') {
-      const grad = ctx.createLinearGradient(pr.x0, pr.y0, pr.x, pr.y);
-      grad.addColorStop(0, 'rgba(255,255,255,0)');
-      grad.addColorStop(0.65, pr.color);
-      grad.addColorStop(1, '#ffffff');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = pr.style === 'beam' ? 11 : 6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pr.x0 + (pr.x - pr.x0) * 0.25, pr.y0 + (pr.y - pr.y0) * 0.25);
-      ctx.lineTo(pr.x, pr.y);
-      ctx.stroke();
-    }
+    // 清晰能量拖尾光束
+    const grad = ctx.createLinearGradient(pr.x0, pr.y0, pr.x, pr.y);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.55, pr.color);
+    grad.addColorStop(1, '#ffffff');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = pr.style === 'beam' ? 16 : 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pr.x0 + (pr.x - pr.x0) * 0.15, pr.y0 + (pr.y - pr.y0) * 0.15);
+    ctx.lineTo(pr.x, pr.y);
+    ctx.stroke();
 
     ctx.translate(pr.x, pr.y);
     ctx.rotate(ang);
     if (pr.style === 'arrow') {
       ctx.strokeStyle = pr.color;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(-22, 0); ctx.lineTo(10, 0);
+      ctx.moveTo(-28, 0); ctx.lineTo(14, 0);
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(14, 0); ctx.lineTo(3, -6); ctx.lineTo(3, 6);
+      ctx.moveTo(20, 0); ctx.lineTo(4, -8); ctx.lineTo(4, 8);
       ctx.closePath();
       ctx.fill();
     } else {
       ctx.fillStyle = pr.color;
       ctx.beginPath();
-      ctx.arc(0, 0, pr.style === 'beam' ? 10 : 8.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, pr.style === 'beam' ? 14 : 11.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -380,7 +462,7 @@ export function drawCanvas() {
   const { W, H } = viewport;
   ctx.save();
   if (state.shake > 0) {
-    ctx.translate((Math.random() - 0.5) * state.shake * 16, (Math.random() - 0.5) * state.shake * 16);
+    ctx.translate((Math.random() - 0.5) * state.shake * 18, (Math.random() - 0.5) * state.shake * 18);
   }
 
   if (bgImg) {
@@ -404,13 +486,13 @@ export function drawCanvas() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 高實彈率（>= 50%）的壓迫紅光邊緣脈動
+  // 高實彈率（>= 50%）壓迫紅光脈動
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
     const rem = 6 - state.chamberIdx;
     const liveProb = rem > 0 ? 1 / rem : 0;
     if (liveProb >= 0.5) {
-      const pulse = 0.16 + Math.abs(Math.sin(performance.now() / 360)) * 0.22;
-      const danger = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
+      const pulse = 0.18 + Math.abs(Math.sin(performance.now() / 320)) * 0.24;
+      const danger = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
       danger.addColorStop(0, 'rgba(220, 38, 38, 0)');
       danger.addColorStop(1, `rgba(220, 38, 38, ${pulse})`);
       ctx.fillStyle = danger;
@@ -418,8 +500,8 @@ export function drawCanvas() {
     }
   }
 
-  // 判斷目前怪獸動作狀態（蓄力前搖 / 猛力揮砍 / 待機）
   const anim = state.activeAnim;
+  const inAction = anim && anim.stage !== 'pause';
   const getAnimState = u => {
     if (!anim || anim.unit !== u) return 'idle';
     if (anim.stage === 'windup') return 'windup';
@@ -427,8 +509,62 @@ export function drawCanvas() {
     return 'idle';
   };
 
-  state.enemyUnits.forEach(u => { drawSkeletalMonster(ctx, u, getAnimState(u)); drawUnitHUD(u); });
-  state.myUnits.forEach(u => { drawSkeletalMonster(ctx, u, getAnimState(u)); drawUnitHUD(u); });
+  // 非主角先畫，再加一層柔和聚光燈壓暗，最後畫出招者＋受擊者，讓 1v1 交鋒一眼鎖定！
+  const allUnits = [...state.enemyUnits, ...state.myUnits];
+  if (inAction) {
+    allUnits.forEach(u => {
+      if (u !== anim.unit && u !== anim.targetUnit) {
+        drawSkeletalMonster(ctx, u, 'idle');
+        drawUnitHUD(u);
+      }
+    });
+    ctx.fillStyle = 'rgba(4, 7, 15, 0.48)';
+    ctx.fillRect(0, 0, W, H);
+
+    // 目標鎖定紅圈
+    if (anim.targetUnit && anim.targetUnit.hp > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(anim.targetUnit.x, anim.targetUnit.y + 34, 38, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      drawSkeletalMonster(ctx, anim.targetUnit, 'idle');
+      drawUnitHUD(anim.targetUnit);
+    }
+
+    // 繪製主角攻擊者（最上層、帶蓄力招式名條）
+    if (anim.unit) {
+      drawSkeletalMonster(ctx, anim.unit, getAnimState(anim.unit));
+      drawUnitHUD(anim.unit);
+      if (anim.stage === 'windup' && anim.skillName) {
+        ctx.save();
+        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        const txt = `⚡ ${anim.skillName}`;
+        const tw = ctx.measureText(txt).width + 18;
+        const bx = Math.max(tw / 2 + 8, Math.min(W - tw / 2 - 8, anim.unit.x));
+        const by = anim.unit.side === 'mine' ? anim.unit.y - 78 : anim.unit.y + 68;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, by - 12, tw, 24, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(txt, bx, by + 4.5);
+        ctx.restore();
+      }
+    }
+  } else {
+    allUnits.forEach(u => {
+      drawSkeletalMonster(ctx, u, 'idle');
+      drawUnitHUD(u);
+    });
+  }
 
   drawDebris();
   drawProjectiles();
@@ -463,12 +599,11 @@ export function drawCanvas() {
   });
   ctx.globalAlpha = 1;
 
-  // 中彈深紅血霧＋裂痕濾鏡
   if (state.bloodVignette > 0) {
     const bv = state.bloodVignette;
     const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.72);
     grad.addColorStop(0, 'rgba(185, 28, 28, 0)');
-    grad.addColorStop(1, `rgba(185, 28, 28, ${bv * 0.72})`);
+    grad.addColorStop(1, `rgba(185, 28, 28, ${bv * 0.78})`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
   }
@@ -478,7 +613,7 @@ export function drawCanvas() {
     ctx.font = `900 ${ft.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
-    ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+    ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
   });
