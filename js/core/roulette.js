@@ -1,6 +1,6 @@
 // 正統 5 空 1 實彈左輪邏輯：
-// - 場上最多 4 隻不同類型怪獸；重複抽到自動升星強化；滿 4 隻抽到第 5 種自動獻祭強化最弱那隻
-// - 1.85 秒第一人稱「黑洞洞槍口抵近眼前」窒息開槍演出
+// - 場上最多 4 隻不同怪；重複自動升星；滿 4 隻自動獻祭強化最弱怪
+// - 整合「瀕死餘燼(+1/+2)」、「孤注一擲(-25血換+1★)」、「祭壇異變詞綴」與第一人稱槍口特寫
 
 import { state, spawnBurst, spawnShock, spawnFloat } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
@@ -13,17 +13,17 @@ export function setBattleStarter(fn) {
   onBeginBattleCb = fn;
 }
 
-export function spawnMonster(side, monId, star = 1, extraScale = 1) {
+export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0) {
   const { W, H } = viewport;
   const def = MONSTERS[monId];
   const m = starMult(star) * extraScale;
   const list = side === 'mine' ? state.myUnits : state.enemyUnits;
   const hp = Math.round(def.hp * m);
   const atk = Math.round(def.atk * m);
-  const shield = Math.round((def.shield || 0) * m);
+  const shield = Math.round((def.shield || 0) * m) + bonusShield;
 
   // 規則 1：同類型怪獸已存在 → 直接原地升星強化
-  const existing = list.find(u => u.monId === monId);
+  const existing = list.find(u => u.monId === monId && !u.phantom);
   if (existing) {
     const addHp = Math.round(hp * 0.48);
     const addAtk = Math.round(atk * 0.48);
@@ -93,6 +93,8 @@ export function startRouletteRound() {
   state.phase = 'ROULETTE';
   state.busy = false;
   state.shotSeq = null;
+  state.allIn = false;
+  state.selectedUnitUid = null;
   state.turn = state.nextFirstTurn;
   state.myShotsThisTurn = 0;
   state.enemyShotsThisTurn = 0;
@@ -125,13 +127,17 @@ export function pullSelfTrigger(shooter = 'mine') {
   if (state.chamberIdx >= 6) return;
 
   hideEnemyBubble();
+  state.selectedUnitUid = null;
   state.busy = true;
   const bullet = state.chambers[state.chamberIdx];
+  const remBefore = 6 - state.chamberIdx;
+  const wasAllIn = shooter === 'mine' && state.allIn;
 
-  // 第一人稱窒息特寫序列（總長 ~1.9s，完整呈現「槍口逼近 → 急轉上膛 → 擊錘拉滿死寂 → 扣板機生死瞬間」）
   state.shotSeq = {
     shooter,
     bullet,
+    wasAllIn,
+    liveProbBefore: remBefore > 0 ? 1 / remBefore : 1,
     t: 0,
     resolved: false,
     ticksDone: 0,
@@ -140,18 +146,16 @@ export function pullSelfTrigger(shooter = 'mine') {
   };
   SFX.heartbeat();
   setLog(shooter === 'mine'
-    ? '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……'
+    ? (wasAllIn ? '🔥【孤注一擲】你將槍口死死抵住太陽穴……' : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……')
     : `🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
   updateUI();
 }
 
-/** 每幀推進第一人稱「對自己開槍」特寫演出 */
 export function stepShotSequence(dt) {
   const seq = state.shotSeq;
   if (!seq) return;
   seq.t += dt;
 
-  // 0.35s ~ 0.68s：轉輪棘輪急轉音效
   if (seq.t >= 0.32 && seq.t < 0.72) {
     const targetTicks = Math.floor((seq.t - 0.32) / 0.08) + 1;
     if (targetTicks > seq.ticksDone && seq.ticksDone < 5) {
@@ -161,31 +165,28 @@ export function stepShotSequence(dt) {
     }
   }
 
-  // 0.62s：第二次加劇心跳
   if (!seq.hb2Played && seq.t >= 0.62) {
     seq.hb2Played = true;
     SFX.heartbeat();
   }
 
-  // 0.85s：擊錘拉滿「喀啦…」，接著刻意靜音死寂 0.45 秒直到 1.30s！
   if (!seq.cockPlayed && seq.t >= 0.85) {
     seq.cockPlayed = true;
     SFX.hammerCock();
   }
 
-  // 1.30s：扳機落下！生死揭曉！
   if (!seq.resolved && seq.t >= 1.30) {
     seq.resolved = true;
-    resolveTriggerPull(seq.shooter, seq.bullet);
+    resolveTriggerPull(seq.shooter, seq.bullet, seq.wasAllIn, seq.liveProbBefore);
   }
 
-  // 結尾停留讓玩家看清「存活鬆一口氣」或「中彈裂屏血霧」
   const endT = seq.bullet === 'live' ? 2.25 : 1.85;
   if (seq.t >= endT) {
     const shooter = seq.shooter;
     const bullet = seq.bullet;
     state.shotSeq = null;
     state.busy = false;
+    if (shooter === 'mine') state.allIn = false;
 
     if (bullet === 'live') {
       if (onBeginBattleCb) onBeginBattleCb();
@@ -205,8 +206,9 @@ export function stepShotSequence(dt) {
   }
 }
 
-function resolveTriggerPull(shooter, bullet) {
+function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
   const { W, H } = viewport;
+  const affix = state.altarAffix ? state.altarAffix.id : null;
   state.chamberIdx += 1;
   state.cylTargetAngle += Math.PI / 3;
 
@@ -217,32 +219,53 @@ function resolveTriggerPull(shooter, bullet) {
     state.flashAlpha = 0.3;
     spawnShock(W / 2, H / 2, '#6ee7b7', 120);
 
+    // 計算額外星等加成（孤注一擲 / 絕境恩賜詞綴）
+    let bonusStar = 0;
+    if (wasAllIn) bonusStar += 1;
+    if (affix === 'brink_grace' && liveProbBefore >= 0.5) bonusStar += 1;
+
     if (shooter === 'mine') {
       state.stats.blanks += 1;
+      state.embers = Math.min(3, state.embers + 1);
       const tierIdx = Math.min(2, state.myShotsThisTurn);
+      const isFirstBlank = state.myShotsThisTurn === 0;
       state.myShotsThisTurn += 1;
+
+      if (affix === 'abyss_echo' && isFirstBlank) {
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 8);
+        spawnFloat(W * 0.25, H * 0.85, '🕯️ 深淵回響 +8 HP', '#86efac', 14);
+      }
+
+      const bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
-      const res = spawnMonster('mine', entry.id, entry.star, 1);
+      const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield);
 
+      const extraTag = bonusStar > 0 ? `（🔥賭命加成 +${bonusStar}★！）` : '';
       if (res.action === 'upgrade') {
-        setLog(`⚪ 咔噠！活下來了！【${def.icon}${def.name}】共鳴升階至 ★${res.unit.star}！`);
+        setLog(`⚪ 咔噠！存活！【${def.icon}${def.name}】升階至 ★${res.unit.star}${extraTag}（餘燼 ${state.embers}/3）`);
       } else if (res.action === 'sacrifice') {
-        setLog(`⚪ 咔噠！活下來了！滿 4 隻自動獻祭，強化最弱的【${res.unit.icon}${res.unit.name} ★${res.unit.star}】！`);
+        setLog(`⚪ 咔噠！存活！滿 4 隻獻祭強化【${res.unit.icon}${res.unit.name} ★${res.unit.star}】！（餘燼 ${state.embers}/3）`);
       } else {
-        setLog(`⚪ 咔噠！呼……活下來了！深淵召喚【${def.icon} ${def.name}】！要再賭嗎？`);
+        setLog(`⚪ 咔噠！呼……活下來了！召喚【${def.icon} ${def.name}】${extraTag}（點我方怪可換位、點敵怪可集火）`);
       }
-      spawnFloat(W / 2, H * 0.56, '⚪ 咔噠！活下來了！', '#86efac', 22);
+      spawnFloat(W / 2, H * 0.56, wasAllIn ? '🔥 孤注一擲成功！+1★！' : '⚪ 咔噠！活下來了！', '#86efac', 22);
       if (tierIdx === 2 && state.stageSpec.quotes && state.stageSpec.quotes.onPlayerTier3) {
         showEnemyBubble(state.stageSpec.quotes.onPlayerTier3, 2500);
       }
     } else {
       const tierIdx = Math.min(2, state.enemyShotsThisTurn);
+      const isFirstBlank = state.enemyShotsThisTurn === 0;
       state.enemyShotsThisTurn += 1;
+
+      if (affix === 'abyss_echo' && isFirstBlank) {
+        state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 8);
+      }
+      const bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       const monId = state.stageSpec.roster[tierIdx];
       const def = MONSTERS[monId];
       const enemyScale = (0.85 + state.stage * 0.08) * (state.stageSpec.scale || 1);
-      const res = spawnMonster('enemy', monId, 1, enemyScale);
+      const res = spawnMonster('enemy', monId, 1 + bonusStar, enemyScale, bonusShield);
       spawnFloat(W / 2, H * 0.42, `⚪ 咔噠！敵叫出 ${def.name}`, '#fca5a5', 18);
       if (res.action === 'upgrade' || res.action === 'sacrifice') {
         setLog(`⚪ 咔噠！${state.stageSpec.name}存活並強化了【${res.unit.icon}${res.unit.name} ★${res.unit.star}】！`);
@@ -261,23 +284,26 @@ function resolveTriggerPull(shooter, bullet) {
     spawnBurst(W / 2, shooter === 'mine' ? H * 0.72 : H * 0.28, '#f43f5e', 56);
 
     state.nextFirstTurn = shooter;
+    const bloodMult = affix === 'blood_moon' ? 1.8 : 1;
 
     if (shooter === 'mine') {
-      state.playerHp = Math.max(1, state.playerHp - 15);
-      spawnMonster('mine', 'blood', 1, 1);
+      const selfDmg = wasAllIn ? 25 : 15;
+      state.playerHp = Math.max(1, state.playerHp - selfDmg);
+      state.embers = Math.min(3, state.embers + 2);
+      spawnMonster('mine', 'blood', 1, bloodMult);
       if (state.enemyUnits.length === 0) {
         const eScale = (0.85 + state.stage * 0.08) * (state.stageSpec.scale || 1);
         spawnMonster('enemy', state.stageSpec.roster[0], 1, eScale);
       }
-      spawnFloat(W / 2, H * 0.58, '💥 砰！！中彈 -15 HP！', '#fca5a5', 24);
-      setLog('💥 砰！！實彈擊發（-15 HP）！鮮血凝結成 🩸狂暴血靈，怪獸開戰！');
+      spawnFloat(W / 2, H * 0.58, `💥 砰！！中彈 -${selfDmg} HP！餘燼+2`, '#fca5a5', 22);
+      setLog(`💥 砰！！實彈擊發（-${selfDmg} HP，餘燼 +2）！鮮血凝結成 🩸狂暴血靈，怪獸開戰！`);
       if (state.stageSpec.quotes && state.stageSpec.quotes.onPlayerBang) {
         showEnemyBubble(state.stageSpec.quotes.onPlayerBang, 2400);
       }
     } else {
       state.enemyHp = Math.max(1, state.enemyHp - 15);
       const eScale = (0.85 + state.stage * 0.08) * (state.stageSpec.scale || 1);
-      spawnMonster('enemy', 'blood', 1, eScale);
+      spawnMonster('enemy', 'blood', 1, eScale * bloodMult);
       if (state.myUnits.length === 0) {
         spawnMonster('mine', state.roster[0].id, state.roster[0].star, 1);
       }
@@ -294,6 +320,7 @@ function resolveTriggerPull(shooter, bullet) {
 export function passGun(passer = 'mine') {
   if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq) return;
   if (passer === 'mine' && (state.turn !== 'mine' || state.myShotsThisTurn === 0)) return;
+  state.selectedUnitUid = null;
 
   if (passer === 'mine') {
     state.myPassed = true;

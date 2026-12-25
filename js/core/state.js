@@ -1,4 +1,4 @@
-// 全域狀態管理 + 特效池 + localStorage 存檔
+// 全域狀態管理 + 瀕死餘燼、孤注一擲、祭壇異變、站位集火與特效池
 
 const SAVE_KEY = 'revolver_summoner_save_v1';
 
@@ -12,6 +12,7 @@ export const state = {
   enemyHp: 75,
   enemyMaxHp: 75,
   stageSpec: null,
+  altarAffix: null,
   roster: [],
   chambers: [],
   chamberIdx: 0,
@@ -23,12 +24,17 @@ export const state = {
   enemyPassed: false,
   busy: false,
   aiTimer: 0,
+  // Tactical Depth Systems
+  embers: 0,             // 0..3 瀕死餘燼（滿 3 格發動 3 選 1 古神禁術）
+  allIn: false,          // 🔥 孤注一擲（中實彈 -25 HP，空彈額外 +1★）
+  selectedUnitUid: null, // 點擊我方怪獸交換站位
+  focusEnemyUid: null,   // 點擊敵方怪獸設為集火目標
+  // Units & Battle
   myUnits: [],
   enemyUnits: [],
   battleQueue: [],
   activeAnim: null,
-  // Dramatic Self-Shot Cinematic Sequence
-  shotSeq: null, // { shooter, bullet, t, resolved, ticksDone, cockPlayed }
+  shotSeq: null,
   // Visual FX & Combat Juice
   cylAngle: 0,
   cylTargetAngle: 0,

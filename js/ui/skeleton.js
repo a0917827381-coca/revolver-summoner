@@ -1,5 +1,5 @@
 // 純 JS 2D 骨骼關節動畫引擎（Cut-out / Skeletal Rig Renderer）
-// 支援預載全部 50 張透明底骨骼零件、升星體型放大、蓄力前搖／大揮砍動作、受擊白閃與陣營背光。
+// 支援預載全部 50 張透明底骨骼零件＋7 張肖像＋4 張場景背景、升星體型放大、古神禁術狀態光環、蓄力前搖／大揮砍動作。
 
 import { MONSTERS } from '../data/monsters.js';
 
@@ -16,12 +16,20 @@ function getPartImage(url) {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-/** 預載全部怪獸的骨骼 PNG 零件，回報 (loaded, total) 進度 */
+/** 預載全部怪獸骨骼 PNG、角色肖像與場景背景，回報 (loaded, total) 進度 */
 export function preloadAllMonsterAssets(onProgress) {
   const urls = [
+    'assets/bg/arena_bg.jpg',
     'assets/bg/story_prologue.jpg',
     'assets/bg/story_midAct.jpg',
-    'assets/bg/story_ending.jpg'
+    'assets/bg/story_ending.jpg',
+    'assets/avatars/player.jpg',
+    'assets/avatars/enemy_1.jpg',
+    'assets/avatars/enemy_2.jpg',
+    'assets/avatars/enemy_3.jpg',
+    'assets/avatars/enemy_4.jpg',
+    'assets/avatars/enemy_5.jpg',
+    'assets/avatars/enemy_6.jpg'
   ];
   Object.values(MONSTERS).forEach(def => {
     if (!def.parts) return;
@@ -117,7 +125,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     bodyLean = dir * -0.14;
     headTilt = dir * -0.18;
     armLRot = -1.35;
-    armRRot = -1.55; // 雙臂與武器高舉蓄力！
+    armRRot = -1.55;
     weaponRot = -0.65;
   } else if (animState === 'strike') {
     scaleX = 0.92 * starScale;
@@ -125,7 +133,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     bodyLean = dir * 0.22;
     headTilt = dir * 0.15;
     armLRot = 0.85;
-    armRRot = 1.55; // 140° 大幅劈斬揮出！
+    armRRot = 1.55;
     weaponRot = 0.75;
   }
 
@@ -133,12 +141,29 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
 
   ctx.save();
   ctx.translate(u.x, u.y + breathY);
+  if (u.phantom) ctx.globalAlpha = 0.78;
 
-  // 暗黑角色背光光環（升星或蓄力時光環會擴張增亮）
+  // 暗黑角色背光光環（依古神禁術狀態變色）
   if (hasPngRig) {
     const auraR = (52 + (u.star > 1 ? 8 : 0) + (animState === 'windup' ? 14 : 0) + pwr * 22) * starScale;
     const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, auraR);
-    if (pwr > 0.15 || animState === 'windup') {
+    if (u.madness || u.phantom) {
+      aura.addColorStop(0, 'rgba(192, 132, 252, 0.58)');
+      aura.addColorStop(0.55, 'rgba(139, 92, 246, 0.24)');
+      aura.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    } else if (u.overkill) {
+      aura.addColorStop(0, 'rgba(239, 68, 68, 0.62)');
+      aura.addColorStop(0.55, 'rgba(249, 115, 22, 0.25)');
+      aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else if (u.deathVengeance) {
+      aura.addColorStop(0, 'rgba(251, 191, 36, 0.52)');
+      aura.addColorStop(0.55, 'rgba(245, 158, 11, 0.22)');
+      aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    } else if (u.vuln) {
+      aura.addColorStop(0, 'rgba(52, 211, 153, 0.52)');
+      aura.addColorStop(0.55, 'rgba(16, 185, 129, 0.22)');
+      aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    } else if (pwr > 0.15 || animState === 'windup') {
       aura.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
       aura.addColorStop(0.55, 'rgba(110, 231, 183, 0.22)');
       aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
@@ -168,9 +193,18 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   else if (bodyLean !== 0) ctx.rotate(bodyLean);
   ctx.scale(scaleX, scaleY);
 
-  // PNG 零件提亮＋陣營發光描邊
+  // PNG 零件提亮＋陣營／禁術發光描邊
   if (hasPngRig) {
-    if (pwr > 0.15 || animState === 'windup') {
+    if (u.madness || u.phantom) {
+      ctx.shadowColor = 'rgba(216, 180, 254, 0.95)';
+      ctx.shadowBlur = 15;
+    } else if (u.overkill) {
+      ctx.shadowColor = 'rgba(248, 113, 113, 0.95)';
+      ctx.shadowBlur = 15;
+    } else if (u.deathVengeance) {
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
+      ctx.shadowBlur = 14;
+    } else if (pwr > 0.15 || animState === 'windup') {
       ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
       ctx.shadowBlur = 16;
     } else {
@@ -179,9 +213,11 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     }
     ctx.filter = hit > 0.25
       ? 'brightness(2.8) contrast(1.1)'
-      : (pwr > 0.2 || animState === 'windup')
-        ? 'brightness(1.55) contrast(1.12)'
-        : 'brightness(1.25) contrast(1.08)';
+      : u.phantom
+        ? 'hue-rotate(25deg) brightness(1.35) saturate(1.25)'
+        : (pwr > 0.2 || animState === 'windup')
+          ? 'brightness(1.55) contrast(1.12)'
+          : 'brightness(1.25) contrast(1.08)';
   }
 
   const mainCol = hit > 0.25 ? '#ffffff' : def.color;

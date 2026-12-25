@@ -1,4 +1,4 @@
-// HUD 更新、對手對話氣泡、過場背景逐字劇情演出與戰後梯隊升級
+// HUD 更新、怪獸實圖縮圖、祭壇異變、瀕死餘燼與古神禁術 3 選 1 視窗、逐字劇情演出
 
 import { state } from '../core/state.js';
 import { MONSTERS, TIER_POOLS, starMult, starStr } from '../data/monsters.js';
@@ -22,10 +22,14 @@ export const el = {
   stageWrap: document.getElementById('stageWrap'),
   canvas: document.getElementById('gameCanvas'),
   oddsPill: document.getElementById('oddsPill'),
+  affixBar: document.getElementById('affixBar'),
   ammoTxt: document.getElementById('ammoTxt'),
   pctTxt: document.getElementById('pctTxt'),
   rosterGrid: document.getElementById('rosterGrid'),
   streakTxt: document.getElementById('streakTxt'),
+  emberDots: document.getElementById('emberDots'),
+  btnCommand: document.getElementById('btnCommand'),
+  btnAllIn: document.getElementById('btnAllIn'),
   logBar: document.getElementById('logBar'),
   btnPull: document.getElementById('btnPull'),
   pullMain: document.getElementById('pullMain'),
@@ -39,6 +43,9 @@ export const el = {
   rewardList: document.getElementById('rewardList'),
   ovBtn: document.getElementById('ovBtn'),
   ovBtn2: document.getElementById('ovBtn2'),
+  cmdModal: document.getElementById('cmdModal'),
+  cmdList: document.getElementById('cmdList'),
+  btnCloseCmd: document.getElementById('btnCloseCmd'),
   helpModal: document.getElementById('helpModal'),
   btnCloseHelp: document.getElementById('btnCloseHelp')
 };
@@ -88,6 +95,33 @@ export function hideOverlay() {
   el.overlay.classList.remove('show');
 }
 
+export function showCommandPicker(commands, onPick) {
+  el.cmdList.innerHTML = '';
+  commands.forEach(cmd => {
+    const usable = cmd.canUse ? cmd.canUse() : true;
+    const btn = document.createElement('button');
+    btn.className = 'cmd-card';
+    btn.disabled = !usable;
+    btn.innerHTML = `
+      <div class="cmd-card-top">
+        <span class="cmd-card-title">${cmd.icon} ${cmd.name}</span>
+        <span class="cmd-card-tag">${usable ? cmd.tag : '場上條件未滿足'}</span>
+      </div>
+      <div class="cmd-card-desc">${cmd.desc}</div>
+    `;
+    btn.addEventListener('click', () => {
+      if (!usable) return;
+      onPick(cmd);
+    });
+    el.cmdList.appendChild(btn);
+  });
+  el.cmdModal.classList.add('open');
+}
+
+export function closeCommandPicker() {
+  el.cmdModal.classList.remove('open');
+}
+
 export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null) {
   stopTypewriter();
   clearStoryBg();
@@ -116,7 +150,6 @@ export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null)
     el.ovBtn2.onclick = e => { e.stopPropagation(); onBtn2(); };
   }
 
-  // 逐字打字機浮現效果（點擊畫面可立即顯示全文）
   const fullText = scene.body || '';
   const textNode = document.createTextNode('');
   const cursor = document.createElement('span');
@@ -188,12 +221,15 @@ export function showRosterUpgrade(onNextStage) {
     const def = MONSTERS[offerId];
     const nextStar = isUpgrade ? cur.star + 1 : 1;
     const m = starMult(nextStar);
+    const thumb = def.parts?.head
+      ? `<img class="reward-thumb" src="${def.parts.head}" alt="${def.name}" />`
+      : `<span style="font-size:28px;">${def.icon}</span>`;
 
     const btn = document.createElement('button');
     btn.className = 'reward-card';
     btn.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:28px;">${def.icon}</span>
+        ${thumb}
         <div>
           <div style="font-size:13.5px;font-weight:900;">${tierLabels[tIdx]}：${def.name} ${starStr(nextStar)}</div>
           <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">HP ${Math.round(def.hp * m)} · 攻 ${Math.round(def.atk * m)} · ${def.trait}</div>
@@ -271,6 +307,14 @@ export function updateUI() {
   el.pctTxt.textContent = `實彈率 ${pct}%`;
   el.pctTxt.className = `pct ${pct >= 50 ? 'high' : pct >= 25 ? 'mid' : 'low'}`;
 
+  if (state.altarAffix && state.phase !== 'BATTLE') {
+    el.affixBar.classList.remove('hidden');
+    el.affixBar.textContent = `${state.altarAffix.icon} ${state.altarAffix.name}：${state.altarAffix.desc}`;
+  } else {
+    el.affixBar.classList.add('hidden');
+  }
+
+  // 勇氣召喚梯隊（顯示真實克蘇魯骨骼頭像）
   const nextTierIdx = Math.min(2, state.myShotsThisTurn);
   el.streakTxt.textContent = `本輪已開 ${state.myShotsThisTurn} 槍`;
   el.rosterGrid.innerHTML = '';
@@ -278,26 +322,50 @@ export function updateUI() {
   state.roster.forEach((r, i) => {
     const def = MONSTERS[r.id];
     const m = starMult(r.star);
+    const thumbHtml = def.parts?.head
+      ? `<img class="tier-thumb" src="${def.parts.head}" alt="${def.name}" />`
+      : `<span style="font-size:22px;">${def.icon}</span>`;
     const card = document.createElement('div');
     card.className = `tier-card ${myTurn && i === nextTierIdx ? 'next-up' : ''}`;
     card.innerHTML = `
       <span class="tier-tag">${tNames[i]}</span>
       <span class="tier-star">${starStr(r.star)}</span>
-      <div class="tier-ico">${def.icon}</div>
+      <div class="tier-thumb-wrap">${thumbHtml}</div>
       <div class="tier-name">${def.name}</div>
       <div class="tier-stat">攻${Math.round(def.atk * m)} 血${Math.round(def.hp * m)}</div>
     `;
     el.rosterGrid.appendChild(card);
   });
 
-  const canAct = myTurn && !state.busy;
+  // 瀕死餘燼能量條 + 古神禁術按鈕 + 孤注一擲開關
+  const canAct = myTurn && !state.busy && !state.shotSeq;
+  const dots = el.emberDots.querySelectorAll('.ember-dot');
+  dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
+  const cmdReady = state.embers >= 3 && canAct;
+  el.btnCommand.disabled = !cmdReady;
+  el.btnCommand.classList.toggle('ready', cmdReady);
+  el.btnCommand.textContent = state.embers >= 3 ? '👁️ 發動古神禁術！' : `👁️ 古神禁術 (${state.embers}/3)`;
+
+  el.btnAllIn.disabled = !canAct;
+  el.btnAllIn.classList.toggle('active', !!state.allIn);
+  el.btnAllIn.textContent = state.allIn ? '🔥 孤注一擲 ON' : '🔥 孤注一擲';
+
+  // 主操作按鈕
   el.btnPull.disabled = !canAct;
-  el.btnPull.classList.toggle('glow', canAct && state.myShotsThisTurn === 0);
+  el.btnPull.classList.toggle('glow', canAct && state.myShotsThisTurn === 0 && pct < 50);
+  el.btnPull.classList.toggle('danger', canAct && pct >= 50);
   if (state.roster[nextTierIdx]) {
     const nextMon = MONSTERS[state.roster[nextTierIdx].id];
-    el.pullMain.textContent = state.myShotsThisTurn === 0 ? '🔫 對自己扣板機！' : `🔫 再賭一槍（實彈率 ${pct}%）`;
-    el.pullSub.textContent = `空彈召喚 ${nextMon.icon}${nextMon.name}｜中實彈血祭開打`;
+    const allInTag = state.allIn ? '【孤注一擲】' : '';
+    el.pullMain.textContent = state.myShotsThisTurn === 0
+      ? `🔫 ${allInTag}對自己扣板機！`
+      : `🔫 ${allInTag}再賭一槍（${pct}%）`;
+    el.pullSub.textContent = state.allIn
+      ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -25 HP`
+      : `空彈召喚 ${nextMon.name}｜中實彈血祭開打`;
   }
   el.btnPass.disabled = !canAct || state.myShotsThisTurn === 0;
-  el.passSub.textContent = state.myShotsThisTurn === 0 ? '至少先對自己開 1 槍' : (state.enemyPassed ? '收手並立刻開打！' : '見好就收，換對手賭命');
+  el.passSub.textContent = state.myShotsThisTurn === 0
+    ? '至少先對自己開 1 槍'
+    : (state.enemyPassed ? '收手並立刻開打！' : '見好就收，換對手賭命');
 }

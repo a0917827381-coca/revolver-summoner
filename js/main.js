@@ -1,13 +1,29 @@
-// 主程式入口：克蘇魯儀式圖檔預載、事件串接、劇情序幕與主迴圈
+// 主程式入口：克蘇魯儀式圖檔預載、祭壇異變、點擊布陣／集火、瀕死餘燼 3 選 1 古神禁術與主迴圈
 
 import { state, loadBestStage } from './core/state.js';
-import { STAGES } from './data/stages.js';
+import { STAGES, ALTAR_AFFIXES } from './data/stages.js';
 import { STORY_SCENES } from './data/story.js';
-import { toggleSound, unlockAudio } from './core/audio.js';
-import { initCanvas, drawCanvas } from './ui/canvas.js';
+import { drawRandomCommands } from './data/commands.js';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js';
+import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
 import { preloadAllMonsterAssets } from './ui/skeleton.js';
-import { el, hideOverlay, showStoryCard, updateUI } from './ui/hud.js';
-import { setBattleStarter, startRouletteRound, pullSelfTrigger, stepShotSequence, passGun, runAiRoulette } from './core/roulette.js';
+import {
+  el,
+  setLog,
+  hideOverlay,
+  showStoryCard,
+  showCommandPicker,
+  closeCommandPicker,
+  updateUI
+} from './ui/hud.js';
+import {
+  setBattleStarter,
+  startRouletteRound,
+  pullSelfTrigger,
+  stepShotSequence,
+  passGun,
+  runAiRoulette
+} from './core/roulette.js';
 import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
 
 let animId = null;
@@ -15,6 +31,7 @@ let lastTs = 0;
 
 function startStage() {
   hideOverlay();
+  closeCommandPicker();
   const isEndless = state.stage > STAGES.length;
   const idx = isEndless ? ((state.stage - 1) % STAGES.length) : (state.stage - 1);
   const scale = isEndless ? Math.pow(1.25, state.stage - STAGES.length) : 1;
@@ -26,6 +43,7 @@ function startStage() {
     name: isEndless ? `深淵・${base.name} +${state.stage - STAGES.length}` : base.name,
     hp: Math.round(base.hp * scale)
   };
+  state.altarAffix = ALTAR_AFFIXES[Math.floor(Math.random() * ALTAR_AFFIXES.length)];
   state.enemyMaxHp = state.stageSpec.hp;
   state.enemyHp = state.stageSpec.hp;
   state.myUnits = [];
@@ -33,6 +51,9 @@ function startStage() {
   state.slashes = [];
   state.projectiles = [];
   state.debris = [];
+  state.allIn = false;
+  state.selectedUnitUid = null;
+  state.focusEnemyUid = null;
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
   startRouletteRound();
@@ -43,6 +64,8 @@ function initGame(skipPrologue = false) {
   state.clearedMain = false;
   state.playerMaxHp = 100;
   state.playerHp = 100;
+  state.embers = 0;
+  state.allIn = false;
   state.roster = [
     { id: 'golem', star: 1 },
     { id: 'archer', star: 1 },
@@ -110,6 +133,39 @@ function loop(ts) {
 // ===== Wire Events =====
 el.btnPull.addEventListener('click', () => pullSelfTrigger('mine'));
 el.btnPass.addEventListener('click', () => passGun('mine'));
+
+el.btnAllIn.addEventListener('click', () => {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
+  state.allIn = !state.allIn;
+  SFX.click();
+  setLog(state.allIn
+    ? '🔥 已開啟【孤注一擲】！本槍中實彈將扣 25 HP，但開出空彈直接額外 +1★！'
+    : '已關閉孤注一擲，恢復一般風險。');
+  updateUI();
+});
+
+el.btnCommand.addEventListener('click', () => {
+  if (state.embers < 3 || state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
+  SFX.click();
+  const offered = drawRandomCommands(3);
+  showCommandPicker(offered, cmd => {
+    state.embers = 0;
+    const msg = cmd.execute();
+    closeCommandPicker();
+    if (msg) setLog(msg);
+    updateUI();
+  });
+});
+
+el.btnCloseCmd.addEventListener('click', () => closeCommandPicker());
+el.cmdModal.addEventListener('click', e => { if (e.target === el.cmdModal) closeCommandPicker(); });
+
+el.canvas.addEventListener('click', e => {
+  const msg = handleCanvasTap(e.clientX, e.clientY);
+  if (msg) setLog(msg);
+  updateUI();
+});
+
 el.btnSound.addEventListener('click', () => {
   const on = toggleSound();
   el.btnSound.textContent = on ? '🔊' : '🔇';
@@ -121,6 +177,10 @@ el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) el.
 window.addEventListener('keydown', e => {
   if (el.helpModal.classList.contains('open')) {
     if (e.key === 'Escape') el.helpModal.classList.remove('open');
+    return;
+  }
+  if (el.cmdModal.classList.contains('open')) {
+    if (e.key === 'Escape') closeCommandPicker();
     return;
   }
   if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy && !state.shotSeq) {
@@ -150,7 +210,7 @@ window.onload = function () {
     dots.forEach((d, idx) => d.classList.toggle('lit', idx < litCount));
   }).then(() => {
     dots.forEach(d => d.classList.add('lit'));
-    if (loaderStatus) loaderStatus.textContent = '古神骨骼已全數覺醒，準備扣下扳機。';
+    if (loaderStatus) loaderStatus.textContent = '古神祭壇與骨骼已全數覺醒，準備扣下扳機。';
     if (btnEnter) {
       btnEnter.classList.remove('hidden');
       btnEnter.onclick = () => {
