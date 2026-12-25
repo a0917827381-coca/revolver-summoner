@@ -1,4 +1,4 @@
-// HUD 更新、怪獸實圖縮圖、祭壇異變、瀕死餘燼與古神禁術 3 選 1 視窗、逐字劇情演出
+// HUD 更新、怪獸實圖縮圖、祭壇異變、開戰前古神禁術按鈕組與 3 選 1 視窗、逐字劇情演出
 
 import { state } from '../core/state.js';
 import { MONSTERS, TIER_POOLS, starMult, starStr } from '../data/monsters.js';
@@ -28,14 +28,20 @@ export const el = {
   rosterGrid: document.getElementById('rosterGrid'),
   streakTxt: document.getElementById('streakTxt'),
   emberDots: document.getElementById('emberDots'),
-  btnCommand: document.getElementById('btnCommand'),
+  emberStatus: document.getElementById('emberStatus'),
   btnAllIn: document.getElementById('btnAllIn'),
   logBar: document.getElementById('logBar'),
+  roulettePair: document.getElementById('roulettePair'),
+  preBattlePair: document.getElementById('preBattlePair'),
   btnPull: document.getElementById('btnPull'),
   pullMain: document.getElementById('pullMain'),
   pullSub: document.getElementById('pullSub'),
   btnPass: document.getElementById('btnPass'),
   passSub: document.getElementById('passSub'),
+  btnCommand: document.getElementById('btnCommand'),
+  btnStartBattle: document.getElementById('btnStartBattle'),
+  startBattleMain: document.getElementById('startBattleMain'),
+  startBattleSub: document.getElementById('startBattleSub'),
   overlay: document.getElementById('overlay'),
   ovTag: document.getElementById('ovTag'),
   ovTitle: document.getElementById('ovTitle'),
@@ -293,16 +299,27 @@ export function updateUI() {
   el.playerHpTxt.textContent = `${Math.ceil(state.playerHp)}/${state.playerMaxHp}`;
   el.playerHpFill.style.width = `${Math.max(0, Math.min(100, (state.playerHp / state.playerMaxHp) * 100))}%`;
 
+  const isPreBattle = state.phase === 'PRE_BATTLE';
   const myTurn = state.phase === 'ROULETTE' && state.turn === 'mine';
-  el.avPlayer.classList.toggle('active', myTurn);
+
+  el.avPlayer.classList.toggle('active', myTurn || isPreBattle);
   el.avEnemy.classList.toggle('active', state.phase === 'ROULETTE' && state.turn === 'enemy');
-  el.playerSub.textContent = state.phase === 'BATTLE' ? '怪獸正面激戰中！' : (myTurn ? '🟢 輪到你對自己開槍！' : '等待對手開槍…');
-  el.enemySub.textContent = state.phase === 'BATTLE' ? '怪獸正面激戰中！' : (state.turn === 'enemy' ? '😈 正在對自己扣板機…' : '盯著你手上的左輪…');
+
+  if (state.phase === 'BATTLE') {
+    el.playerSub.textContent = '怪獸正面激戰中！';
+    el.enemySub.textContent = '怪獸正面激戰中！';
+  } else if (isPreBattle) {
+    el.playerSub.textContent = state.embers >= 3 ? '👁️ 開戰前可施放古神禁術！' : '⚔️ 調整站位或點擊確認開戰';
+    el.enemySub.textContent = '敵方陣容已定案，準備交鋒！';
+  } else {
+    el.playerSub.textContent = myTurn ? '🟢 輪到你對自己開槍！' : '等待對手開槍…';
+    el.enemySub.textContent = state.turn === 'enemy' ? '😈 正在對自己扣板機…' : '盯著你手上的左輪…';
+  }
 
   const remTotal = Math.max(0, 6 - state.chamberIdx);
   const remLive = state.chambers.slice(state.chamberIdx).filter(x => x === 'live').length;
   const pct = remTotal > 0 ? Math.round((remLive / remTotal) * 100) : 0;
-  el.oddsPill.classList.toggle('hidden', state.phase === 'BATTLE');
+  el.oddsPill.classList.toggle('hidden', state.phase !== 'ROULETTE');
   el.ammoTxt.textContent = `💥 實彈 ${remLive} ｜ ⚪ 空彈 ${remTotal - remLive}`;
   el.pctTxt.textContent = `實彈率 ${pct}%`;
   el.pctTxt.className = `pct ${pct >= 50 ? 'high' : pct >= 25 ? 'mid' : 'low'}`;
@@ -337,35 +354,50 @@ export function updateUI() {
     el.rosterGrid.appendChild(card);
   });
 
-  // 瀕死餘燼能量條 + 古神禁術按鈕 + 孤注一擲開關
+  // 瀕死餘燼進度條（開槍階段只顯示集氣狀態，不再常駐按鈕）
   const canAct = myTurn && !state.busy && !state.shotSeq;
   const dots = el.emberDots.querySelectorAll('.ember-dot');
   dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
-  const cmdReady = state.embers >= 3 && canAct;
-  el.btnCommand.disabled = !cmdReady;
-  el.btnCommand.classList.toggle('ready', cmdReady);
-  el.btnCommand.textContent = state.embers >= 3 ? '👁️ 發動古神禁術！' : `👁️ 古神禁術 (${state.embers}/3)`;
+  if (state.embers >= 3) {
+    el.emberStatus.textContent = isPreBattle ? '✨ 已滿載・請選擇禁術' : '✨ 已滿載（開戰前可施放）';
+    el.emberStatus.classList.add('full');
+  } else {
+    el.emberStatus.textContent = `${state.embers}/3`;
+    el.emberStatus.classList.remove('full');
+  }
 
   el.btnAllIn.disabled = !canAct;
   el.btnAllIn.classList.toggle('active', !!state.allIn);
   el.btnAllIn.textContent = state.allIn ? '🔥 孤注一擲 ON' : '🔥 孤注一擲';
 
-  // 主操作按鈕
-  el.btnPull.disabled = !canAct;
-  el.btnPull.classList.toggle('glow', canAct && state.myShotsThisTurn === 0 && pct < 50);
-  el.btnPull.classList.toggle('danger', canAct && pct >= 50);
-  if (state.roster[nextTierIdx]) {
-    const nextMon = MONSTERS[state.roster[nextTierIdx].id];
-    const allInTag = state.allIn ? '【孤注一擲】' : '';
-    el.pullMain.textContent = state.myShotsThisTurn === 0
-      ? `🔫 ${allInTag}對自己扣板機！`
-      : `🔫 ${allInTag}再賭一槍（${pct}%）`;
-    el.pullSub.textContent = state.allIn
-      ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -25 HP`
-      : `空彈召喚 ${nextMon.name}｜中實彈血祭開打`;
+  // 切換底部主按鈕組：開槍階段 vs 開戰前古神禁術階段
+  el.roulettePair.classList.toggle('hidden', isPreBattle);
+  el.preBattlePair.classList.toggle('hidden', !isPreBattle);
+
+  if (isPreBattle) {
+    const hasEmbers = state.embers >= 3;
+    el.btnCommand.classList.toggle('hidden', !hasEmbers);
+    el.preBattlePair.classList.toggle('single-col', !hasEmbers);
+    el.btnStartBattle.classList.toggle('ready-go', !hasEmbers);
+    el.startBattleMain.textContent = hasEmbers ? '⚔️ 保留並開打' : '⚔️ 確認開戰！';
+    el.startBattleSub.textContent = hasEmbers ? '留著 3 格餘燼到下回合' : '禁術已生效・點擊讓怪獸正面交鋒';
+  } else {
+    el.btnPull.disabled = !canAct;
+    el.btnPull.classList.toggle('glow', canAct && state.myShotsThisTurn === 0 && pct < 50);
+    el.btnPull.classList.toggle('danger', canAct && pct >= 50);
+    if (state.roster[nextTierIdx]) {
+      const nextMon = MONSTERS[state.roster[nextTierIdx].id];
+      const allInTag = state.allIn ? '【孤注一擲】' : '';
+      el.pullMain.textContent = state.myShotsThisTurn === 0
+        ? `🔫 ${allInTag}對自己扣板機！`
+        : `🔫 ${allInTag}再賭一槍（${pct}%）`;
+      el.pullSub.textContent = state.allIn
+        ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -25 HP`
+        : `空彈召喚 ${nextMon.name}｜中實彈血祭開打`;
+    }
+    el.btnPass.disabled = !canAct || state.myShotsThisTurn === 0;
+    el.passSub.textContent = state.myShotsThisTurn === 0
+      ? '至少先對自己開 1 槍'
+      : (state.enemyPassed ? '收手並立刻開打！' : '見好就收，換對手賭命');
   }
-  el.btnPass.disabled = !canAct || state.myShotsThisTurn === 0;
-  el.passSub.textContent = state.myShotsThisTurn === 0
-    ? '至少先對自己開 1 槍'
-    : (state.enemyPassed ? '收手並立刻開打！' : '見好就收，換對手賭命');
 }

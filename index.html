@@ -92,20 +92,21 @@
     <section class="thumb-zone">
       <div class="tactical-bar">
         <div class="ember-group">
-          <span class="ember-label">餘燼</span>
+          <span class="ember-label">瀕死餘燼</span>
           <div class="ember-dots" id="emberDots">
             <span class="ember-dot"></span>
             <span class="ember-dot"></span>
             <span class="ember-dot"></span>
           </div>
-          <button class="cmd-btn" id="btnCommand" disabled>👁️ 古神禁術 (0/3)</button>
+          <span class="ember-status" id="emberStatus">0/3</span>
         </div>
         <button class="allin-btn" id="btnAllIn" title="開啟後中實彈扣 25 HP，但空彈召喚直接 +1★">🔥 孤注一擲</button>
       </div>
 
       <div class="log-bar" id="logBar">5 空 1 實彈裝填完畢！對自己扣板機召喚第一隻怪獸吧！</div>
 
-      <div class="btn-pair">
+      <!-- Roulette Controls -->
+      <div class="btn-pair" id="roulettePair">
         <button class="big-btn pull glow" id="btnPull">
           <span class="bt-main" id="pullMain">🔫 對自己扣板機！</span>
           <span class="bt-sub" id="pullSub">空彈召喚第 1 槍怪獸｜中實彈血祭開打</span>
@@ -113,6 +114,18 @@
         <button class="big-btn pass" id="btnPass" disabled>
           <span class="bt-main">✋ 把槍遞給對手</span>
           <span class="bt-sub" id="passSub">至少先對自己開 1 槍</span>
+        </button>
+      </div>
+
+      <!-- Pre-Battle Eldritch Command Controls (only shown right before battle when Embers = 3/3) -->
+      <div class="btn-pair hidden" id="preBattlePair">
+        <button class="big-btn eldritch" id="btnCommand">
+          <span class="bt-main">👁️ 發動古神禁術！</span>
+          <span class="bt-sub">消耗 3 格餘燼・6 招抽 3 選 1</span>
+        </button>
+        <button class="big-btn fight" id="btnStartBattle">
+          <span class="bt-main" id="startBattleMain">⚔️ 保留並開打</span>
+          <span class="bt-sub" id="startBattleSub">留著餘燼到下回合</span>
         </button>
       </div>
     </section>
@@ -133,10 +146,10 @@
     <div class="modal cmd-modal">
       <div class="cmd-modal-head">
         <h2>👁️ 瀕死餘燼已滿・古神禁術 3 選 1</h2>
-        <div class="cmd-modal-sub">消耗 3 格餘燼施放 1 招扭轉戰局（不影響子彈順序）</div>
+        <div class="cmd-modal-sub">消耗 3 格餘燼施放 1 招扭轉戰局（雙方陣容已定案）</div>
       </div>
       <div class="cmd-list" id="cmdList"></div>
-      <button class="secondary-btn" id="btnCloseCmd">先留著餘燼，稍後再放</button>
+      <button class="secondary-btn" id="btnCloseCmd">先留著餘燼，返回確認</button>
     </div>
   </div>
 
@@ -147,9 +160,9 @@
       <ul>
         <li><strong>只能對自己開槍（零作弊）：</strong>你與對手共用一把 <strong>1 實彈、5 空彈</strong> 的魔導左輪，槍口永遠只能對準自己，絕無偷看或改彈。</li>
         <li><strong>空彈（⚪ 咔噠！）＝ 勇氣召喚：</strong>每安全開出 1 槍，依序召喚<strong>先鋒 → 菁英 → 王牌神獸</strong>！場上最多 <strong>4 隻不同怪</strong>，開到同種怪會直接<strong>升星強化</strong>；已滿 4 隻則<strong>自動獻祭強化最弱的怪</strong>！</li>
-        <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>每對自己開 1 發空彈 <strong>+1 格餘燼</strong>，扛下實彈 <strong>+2 格</strong>。集滿 3 格可從 <strong>6 招古神禁術隨機抽 3 選 1</strong> 逆轉戰局！</li>
+        <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>每對自己開 1 發空彈 <strong>+1 格餘燼</strong>，扛下實彈 <strong>+2 格</strong>。集滿 3 格後，在<strong>雙方開完槍、準備開打前</strong>會跳出「古神禁術」按鈕，從 <strong>6 招隨機抽 3 選 1</strong> 逆轉戰局，再按「確認開戰」！</li>
         <li><strong>🔥 孤注一擲 &amp; 戰前布陣：</strong>開槍前可開啟「孤注一擲」（中實彈改扣 25 HP，空彈額外 <strong>+1★</strong>）；點擊場上我方怪獸可<strong>交換站位</strong>（1 號位當主坦），點擊敵方怪獸可標記<strong>🎯 集火目標</strong>！</li>
-        <li><strong>實彈（💥 砰！）＝ 血祭開打：</strong>中實彈者扣 15 HP（孤注一擲 -25 HP），鮮血凝結成<strong>🩸 狂暴血靈</strong>並立刻開戰！下一輪由中實彈者先開槍。</li>
+        <li><strong>實彈（💥 砰！）＝ 血祭開打：</strong>中實彈者扣 15 HP（孤注一擲 -25 HP），鮮血凝結成<strong>🩸 狂暴血靈</strong>並進入開戰！下一輪由中實彈者先開槍。</li>
       </ul>
       <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>
     </div>

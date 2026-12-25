@@ -65,7 +65,7 @@ export function layoutUnits() {
 
 /** 戰前點擊畫布：點我方兩隻怪交換站位（1 號位當主坦）；點敵方怪標記「🎯 集火目標」 */
 export function handleCanvasTap(clientX, clientY) {
-  if (!canvasEl || state.phase !== 'ROULETTE' || state.shotSeq || state.busy) return null;
+  if (!canvasEl || (state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return null;
   const rect = canvasEl.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
@@ -196,14 +196,14 @@ function drawUnitHUD(u, idx) {
   }
 
   // 我方 1 號位標記「🛡️坦」
-  if (u.side === 'mine' && idx === 0 && state.phase === 'ROULETTE') {
+  if (u.side === 'mine' && idx === 0 && (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')) {
     ctx.font = '900 9px sans-serif';
     ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
     ctx.fillText('🛡️1號坦', u.x, textY + 13);
   }
 
   // 換位選取金環
-  if (state.selectedUnitUid === u.uid && state.phase === 'ROULETTE') {
+  if (state.selectedUnitUid === u.uid && (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')) {
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 4]);

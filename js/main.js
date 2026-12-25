@@ -1,4 +1,4 @@
-// 主程式入口：克蘇魯儀式圖檔預載、祭壇異變、點擊布陣／集火、瀕死餘燼 3 選 1 古神禁術與主迴圈
+// 主程式入口：克蘇魯儀式圖檔預載、祭壇異變、點擊布陣／集火、開戰前古神禁術 3 選 1 與主迴圈
 
 import { state, loadBestStage } from './core/state.js';
 import { STAGES, ALTAR_AFFIXES } from './data/stages.js';
@@ -28,6 +28,21 @@ import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
 
 let animId = null;
 let lastTs = 0;
+
+/** 雙方開完槍後：若餘燼滿 3 格則進入 PRE_BATTLE 跳出古神禁術與確認開戰；否則直接開打 */
+function enterPreBattleOrFight() {
+  if (state.embers >= 3) {
+    state.phase = 'PRE_BATTLE';
+    state.busy = false;
+    state.allIn = false;
+    state.selectedUnitUid = null;
+    SFX.cast();
+    setLog('👁️ 雙方陣容已定案！瀕死餘燼已滿，可發動「古神禁術（3 選 1）」或點怪調整站位／集火！');
+    updateUI();
+    return;
+  }
+  beginBattle();
+}
 
 function startStage() {
   hideOverlay();
@@ -145,16 +160,23 @@ el.btnAllIn.addEventListener('click', () => {
 });
 
 el.btnCommand.addEventListener('click', () => {
-  if (state.embers < 3 || state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
+  if (state.phase !== 'PRE_BATTLE' || state.embers < 3) return;
   SFX.click();
   const offered = drawRandomCommands(3);
   showCommandPicker(offered, cmd => {
     state.embers = 0;
     const msg = cmd.execute();
     closeCommandPicker();
-    if (msg) setLog(msg);
+    if (msg) setLog(`${msg} 點擊「⚔️ 確認開戰！」開始交鋒！`);
     updateUI();
   });
+});
+
+el.btnStartBattle.addEventListener('click', () => {
+  if (state.phase !== 'PRE_BATTLE') return;
+  SFX.click();
+  closeCommandPicker();
+  beginBattle();
 });
 
 el.btnCloseCmd.addEventListener('click', () => closeCommandPicker());
@@ -183,6 +205,11 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeCommandPicker();
     return;
   }
+  if (state.phase === 'PRE_BATTLE' && (e.code === 'Space' || e.key === 'Enter')) {
+    e.preventDefault();
+    if (state.embers < 3) beginBattle();
+    return;
+  }
   if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy && !state.shotSeq) {
     if (e.code === 'Space' || e.key === 'a' || e.key === 'A') { e.preventDefault(); pullSelfTrigger('mine'); }
     else if (e.key === 'd' || e.key === 'D') passGun('mine');
@@ -193,7 +220,7 @@ window.addEventListener('keydown', e => {
 window.onload = function () {
   loadBestStage();
   initCanvas(el.canvas, el.stageWrap);
-  setBattleStarter(beginBattle);
+  setBattleStarter(enterPreBattleOrFight);
   setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true));
 
   const preloader = document.getElementById('preloader');
