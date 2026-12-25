@@ -1,6 +1,7 @@
-// 正統 5 空 1 實彈左輪邏輯：
-// - 場上最多 4 隻不同怪；重複自動升星；滿 4 隻自動獻祭強化最弱怪
-// - 整合「古神異變詞綴」、「3★ 古神化加冕」、「永久等級與血靈天賦」、「瀕死餘燼」與「孤注一擲」
+// 正統 5 空 1 實彈左輪邏輯（v5.1 高壓生死博弈版）：
+// - 場上最多 4 隻不同怪；重複自動升星（3★ 古神化加冕）；滿 4 隻自動獻祭強化最弱怪
+// - 高壓空彈（實彈率 ≥ 50%）直接 +2 格餘燼；一般空彈 +1 格；中實彈震散 -1 格餘燼！
+// - 中實彈重罰：-25 HP（孤注一擲 -40 HP）＋ 己方全隊破盾且失魂 -30% 攻 ＋ 鮮血反噬幫「對手」凝結狂暴血靈 ＋ 倖存者下輪先手！
 
 import { state, spawnBurst, spawnShock, spawnFloat } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
@@ -17,6 +18,18 @@ export function setBattleStarter(fn) {
 function getUnitDisplayName(monId, star) {
   if (star >= 3 && EVOLVED_TITLES[monId]) return EVOLVED_TITLES[monId];
   return (MONSTERS[monId] || MONSTERS.blood).name;
+}
+
+function applyShakenDebuff(units) {
+  units.forEach(u => {
+    u.shield = 0;
+    const pen = Math.max(2, Math.round(u.atk * 0.3));
+    u.atk = Math.max(1, u.atk - pen);
+    u.tempAtkPenalty = (u.tempAtkPenalty || 0) + pen;
+    u.shaken = true;
+    u.hitFlash = 1;
+    spawnBurst(u.homeX, u.homeY, '#94a3b8', 10);
+  });
 }
 
 export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = []) {
@@ -172,7 +185,7 @@ export function pullSelfTrigger(shooter = 'mine') {
   };
   SFX.heartbeat();
   setLog(shooter === 'mine'
-    ? (wasAllIn ? '🔥【孤注一擲】你將槍口死死抵住太陽穴……' : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……')
+    ? (wasAllIn ? '🔥【孤注一擲 -40血風險】你將槍口死死抵住太陽穴……' : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……')
     : `🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
   updateUI();
 }
@@ -251,7 +264,14 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
 
     if (shooter === 'mine') {
       state.stats.blanks += 1;
-      state.embers = Math.min(3, state.embers + 1);
+      // 瀕死勇氣獎勵：實彈率 ≥ 50% 硬開空槍直接 +2 格餘燼！一般空槍 +1 格
+      const isBrink = liveProbBefore >= 0.5;
+      const emberGain = isBrink ? 2 : 1;
+      state.embers = Math.min(3, state.embers + emberGain);
+      if (isBrink) {
+        spawnFloat(W / 2, H * 0.62, '🔥 瀕死勇氣！餘燼 +2！', '#fde047', 18);
+      }
+
       const tierIdx = Math.min(2, state.myShotsThisTurn);
       const isFirstBlank = state.myShotsThisTurn === 0;
       state.myShotsThisTurn += 1;
@@ -267,12 +287,13 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
 
       const extraTag = bonusStar > 0 ? `（🔥賭命加成 +${bonusStar}★！）` : '';
+      const emberTag = isBrink ? `餘燼 +2 (${state.embers}/3)` : `餘燼 ${state.embers}/3`;
       if (res.action === 'upgrade') {
-        setLog(`⚪ 咔噠！存活！【${res.unit.name}】升階至 ★${res.unit.star}${extraTag}（餘燼 ${state.embers}/3）`);
+        setLog(`⚪ 咔噠！存活！【${res.unit.name}】升階至 ★${res.unit.star}${extraTag}（${emberTag}）`);
       } else if (res.action === 'sacrifice') {
-        setLog(`⚪ 咔噠！存活！滿 4 隻獻祭強化【${res.unit.name} ★${res.unit.star}】！（餘燼 ${state.embers}/3）`);
+        setLog(`⚪ 咔噠！存活！滿 4 隻獻祭強化【${res.unit.name} ★${res.unit.star}】！（${emberTag}）`);
       } else {
-        setLog(`⚪ 咔噠！呼……活下來了！召喚【${def.icon} ${res.unit.name}】${extraTag}（餘燼 ${state.embers}/3）`);
+        setLog(`⚪ 咔噠！呼……活下來了！召喚【${def.icon} ${res.unit.name}】${extraTag}（${emberTag}）`);
       }
       if (tierIdx === 2 && state.stageSpec.quotes?.onPlayerTier3) {
         showEnemyBubble(state.stageSpec.quotes.onPlayerTier3, 2800);
@@ -298,40 +319,52 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
           : `⚪ 對手開出空彈！召喚了【${def.icon} ${res.unit.name}】！`);
     }
   } else {
+    // 💥 實彈重懲（方案 B：克蘇魯血祭反噬！）
     SFX.bangLoud();
     state.flashColor = '#ef4444';
-    state.flashAlpha = 0.78;
+    state.flashAlpha = 0.82;
     state.bloodVignette = 1.0;
-    state.shake = 1.15;
-    spawnBurst(W / 2, H / 2, '#ef4444', 52);
-    spawnBurst(W / 2, H / 2, '#fef08a', 24);
-    spawnShock(W / 2, H / 2, '#ef4444', 180);
+    state.shake = 1.25;
+    spawnBurst(W / 2, H / 2, '#ef4444', 56);
+    spawnBurst(W / 2, H / 2, '#fef08a', 26);
+    spawnShock(W / 2, H / 2, '#ef4444', 190);
 
     const bloodMult = affix === 'blood_moon' ? 1.8 : 1.0;
     const bloodTalentMult = 1 + (state.meta.talents.blood_lord || 0) * 0.25;
 
     if (shooter === 'mine') {
       state.stats.bangs += 1;
-      state.embers = Math.min(3, state.embers + 2);
-      const selfDmg = wasAllIn ? 25 : 15;
+      const lostEmber = state.embers > 0 ? 1 : 0;
+      state.embers = Math.max(0, state.embers - 1);
+      const selfDmg = wasAllIn ? 40 : 25;
       state.playerHp = Math.max(1, state.playerHp - selfDmg);
-      state.nextFirstTurn = 'mine';
-      const res = spawnMonster('mine', 'blood', 1, bloodMult * bloodTalentMult);
-      spawnFloat(W / 2, H * 0.68, `💥 扛下實彈 -${selfDmg} HP · 餘燼 +2！`, '#fca5a5', 18);
+      // 倖存者下輪先手！
+      state.nextFirstTurn = 'enemy';
+      // 我方場上怪全體破盾＋失魂 -30% 攻！
+      applyShakenDebuff(state.myUnits);
+      // 鮮血被祭壇吸收 → 反噬幫「對手」凝結狂暴血靈！
+      const res = spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * bloodMult);
+      spawnFloat(W / 2, H * 0.68, `💥 爆頭重傷 -${selfDmg} HP${lostEmber ? ' · 餘燼 -1' : ''}！`, '#fca5a5', 18);
+      spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
       setLog(res.action === 'summon'
-        ? `💥 砰！！你硬扛實彈（-${selfDmg} HP，餘燼 +2），血祭【🩸 狂暴血靈】準備開打！`
-        : `💥 砰！！你硬扛實彈（-${selfDmg} HP，餘燼 +2），鮮血強化【${res.unit.name} ★${res.unit.star}】！`);
+        ? `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血竟反噬幫對手招出【🩸 狂暴血靈】！`
+        : `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血反噬強化了敵方【${res.unit.name} ★${res.unit.star}】！`);
       if (state.stageSpec.quotes?.onPlayerBang) {
         showEnemyBubble(state.stageSpec.quotes.onPlayerBang, 2800);
       }
     } else {
-      state.enemyHp = Math.max(1, state.enemyHp - 15);
-      state.nextFirstTurn = 'enemy';
-      const res = spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * bloodMult);
-      spawnFloat(W / 2, H * 0.30, '💥 對手中實彈 -15 HP！', '#fde047', 19);
+      state.enemyHp = Math.max(1, state.enemyHp - 25);
+      // 你是倖存者 → 下輪你先手！
+      state.nextFirstTurn = 'mine';
+      // 敵方場上怪全體破盾＋失魂 -30% 攻！
+      applyShakenDebuff(state.enemyUnits);
+      // 對手鮮血被祭壇吸收 → 反噬為「你」凝結狂暴血靈（吃血靈契約天賦加成！）
+      const res = spawnMonster('mine', 'blood', 1, bloodMult * bloodTalentMult);
+      spawnFloat(W / 2, H * 0.28, '💥 對手中實彈 -25 HP · 敵軍失魂！', '#fde047', 18);
+      spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
       setLog(res.action === 'summon'
-        ? '💥 砰！！對手中實彈自損 15 HP，血祭【🩸 狂暴血靈】準備開打！'
-        : `💥 砰！！對手中實彈自損 15 HP，鮮血強化了【${res.unit.name} ★${res.unit.star}】！`);
+        ? '💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬為你凝出【🩸 狂暴血靈】！'
+        : `💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬強化了你的【${res.unit.name} ★${res.unit.star}】！`);
       if (state.stageSpec.quotes?.onSelfBang) {
         showEnemyBubble(state.stageSpec.quotes.onSelfBang, 2800);
       }

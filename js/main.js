@@ -160,7 +160,7 @@ el.btnAllIn.addEventListener('click', () => {
   state.allIn = !state.allIn;
   SFX.click();
   setLog(state.allIn
-    ? '🔥 已開啟【孤注一擲】！本槍中實彈將扣 25 HP，但開出空彈直接額外 +1★！'
+    ? '🔥 已開啟【孤注一擲】！本槍中實彈將重傷 40 HP，但開出空彈直接額外 +1★！'
     : '已關閉孤注一擲，恢復一般風險。');
   updateUI();
 });

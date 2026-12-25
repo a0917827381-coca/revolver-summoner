@@ -94,7 +94,7 @@ export const TALENTS = [
     name: '血靈契約',
     maxLv: 4,
     costs: [30, 55, 85, 120],
-    desc: lv => `中實彈血祭出的狂暴血靈攻血 +${lv * 25}%（下級 +${(lv + 1) * 25}%）`
+    desc: lv => `對手爆頭反噬為你凝出的狂暴血靈攻血 +${lv * 25}%（下級 +${(lv + 1) * 25}%）`
   },
   {
     id: 'reroll_eye',

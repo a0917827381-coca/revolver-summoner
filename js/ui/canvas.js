@@ -140,6 +140,7 @@ function drawStatusBadges(u, by) {
   if (u.deathVengeance) badges.push('⏳怨魂');
   if (u.phantom) badges.push('🪞幻影');
   if (u.vuln) badges.push('💔脆弱');
+  if (u.shaken) badges.push('💫失魂');
   if (badges.length === 0) return;
 
   ctx.save();

@@ -468,8 +468,8 @@ export function updateUI() {
         ? `🔫 ${allInTag}對自己扣板機！`
         : `🔫 ${allInTag}再賭一槍（${pct}%）`;
       el.pullSub.textContent = state.allIn
-        ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -25 HP`
-        : `空彈召喚 ${nextMon.name}｜中實彈血祭開打`;
+        ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -40 HP 反噬！`
+        : `空彈召喚 ${nextMon.name}｜中實彈 -25 HP 敵獲血靈`;
     }
     el.btnPass.disabled = !canAct || state.myShotsThisTurn === 0;
     el.passSub.textContent = state.myShotsThisTurn === 0

@@ -92,7 +92,7 @@ export const ALTAR_AFFIXES = [
     id: 'blood_moon',
     name: '血月祭壇',
     icon: '🩸',
-    desc: '雙方中實彈血祭出的狂暴血靈攻血 1.8 倍'
+    desc: '中實彈反噬給對手的狂暴血靈攻血 1.8 倍'
   },
   {
     id: 'brink_grace',
