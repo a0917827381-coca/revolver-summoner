@@ -4,10 +4,16 @@
 export const MONSTERS = {
   // ===== 第 1 槍：先鋒 =====
   golem: {
-    id: 'golem', tier: 1, icon: '🛡️', name: '鐵甲石魔', color: '#38bdf8', accent: '#bae6fd',
+    id: 'golem', tier: 1, icon: '🛡️', name: '深淵石魔', color: '#38bdf8', accent: '#6ee7b7',
     hp: 46, atk: 11, shield: 16, trait: '厚盾前排',
     rigStyle: 'heavy',
-    parts: { body: null, head: null, armL: null, armR: null, weapon: null }
+    parts: {
+      body: 'assets/monsters/golem_body.png',
+      head: 'assets/monsters/golem_head.png',
+      armL: 'assets/monsters/golem_armL.png',
+      armR: 'assets/monsters/golem_armR.png',
+      weapon: 'assets/monsters/golem_weapon.png'
+    }
   },
   slime: {
     id: 'slime', tier: 1, icon: '🫧', name: '分裂史萊姆', color: '#06b6d4', accent: '#a5f3fc',
