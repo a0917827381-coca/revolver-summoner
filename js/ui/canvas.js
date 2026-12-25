@@ -2,7 +2,7 @@
 
 import { state } from '../core/state.js';
 import { starStr } from '../data/monsters.js';
-import { drawSkeletalMonster } from './skeleton.js';
+import { drawSkeletalMonster, hasPngSkeleton } from './skeleton.js';
 
 let canvasEl = null;
 let ctx = null;
@@ -38,7 +38,7 @@ export function layoutUnits() {
   const { W, H } = viewport;
   const placeRow = (list, yPos) => {
     const n = list.length;
-    const gap = Math.min(78, (W - 48) / Math.max(1, n));
+    const gap = Math.min(104, (W - 44) / Math.max(1, n));
     const startX = W / 2 - ((n - 1) * gap) / 2;
     list.forEach((u, i) => {
       u.homeX = startX + i * gap;
@@ -49,43 +49,60 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.24);
-  placeRow(state.myUnits, H * 0.76);
+  placeRow(state.enemyUnits, H * 0.22);
+  placeRow(state.myUnits, H * 0.78);
 }
 
 function drawUnitHUD(u) {
-  const bw = 44, bh = 5, bx = u.x - bw / 2, by = u.y - 34;
+  const isPng = hasPngSkeleton(u.monId);
+  const bw = isPng ? 56 : 44;
+  const bh = 5;
+  const bx = u.x - bw / 2;
+  const by = u.y - (isPng ? 58 : 34);
+  const textY = u.y + (isPng ? 48 : 34);
+
   ctx.save();
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+  // 血條底框（已移到頭角上方，不再壓到臉）
+  ctx.fillStyle = 'rgba(8, 12, 21, 0.9)';
+  ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
   ctx.fillStyle = u.side === 'mine' ? '#22c55e' : '#ef4444';
   ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, u.hp / u.maxHp)), bh);
   if (u.shield > 0) {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(bx, by, bw * Math.min(1, u.shield / u.maxHp), 2.5);
   }
-  ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
+
+  // 數值半透明底條（清楚不跟怪獸重疊）
+  const label = `⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
+  ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
+  ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(label).width + 10;
+  ctx.fillStyle = 'rgba(8, 12, 21, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(u.x - tw / 2, textY - 8, tw, 15, 6);
+  ctx.fill();
   ctx.fillStyle = '#f8fafc';
-  ctx.fillText(`⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`, u.x, u.y + 34);
+  ctx.fillText(label, u.x, textY);
+
   if (u.star && u.star > 1) {
     ctx.fillStyle = '#fde047';
-    ctx.fillText(starStr(u.star), u.x, by - 3);
+    ctx.fillText(starStr(u.star), u.x, by - 7);
   }
   ctx.restore();
 }
 
 function drawCylinder() {
   const { W, H } = viewport;
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.17;
+  // 稍微縮小轉輪半徑，讓上下兩排骨骼怪獸有更大展示空間
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.135;
   ctx.save();
   ctx.translate(cx, cy);
 
   ctx.strokeStyle = state.turn === 'mine' ? '#38bdf8' : '#ef4444';
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(0, 0, R + 7 + Math.sin(performance.now() / 130) * 2, 0, Math.PI * 2);
+  ctx.arc(0, 0, R + 6 + Math.sin(performance.now() / 130) * 2, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.fillStyle = '#1e293b';
@@ -93,15 +110,15 @@ function drawCylinder() {
   ctx.arc(0, 0, R, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
   const dir = state.turn === 'mine' ? 1 : -1;
   ctx.fillStyle = state.turn === 'mine' ? '#38bdf8' : '#f87171';
   ctx.beginPath();
-  ctx.moveTo(0, dir * (R + 14));
-  ctx.lineTo(-7, dir * (R + 4));
-  ctx.lineTo(7, dir * (R + 4));
+  ctx.moveTo(0, dir * (R + 12));
+  ctx.lineTo(-6, dir * (R + 3));
+  ctx.lineTo(6, dir * (R + 3));
   ctx.closePath();
   ctx.fill();
 
@@ -122,7 +139,7 @@ function drawCylinder() {
       ctx.fillStyle = isNext ? '#475569' : '#334155';
       ctx.fill();
       ctx.strokeStyle = isNext ? '#f59e0b' : '#94a3b8';
-      ctx.lineWidth = isNext ? 2.5 : 1.5;
+      ctx.lineWidth = isNext ? 2.2 : 1.5;
       ctx.stroke();
       ctx.font = `900 ${Math.round(hr * 0.95)}px sans-serif`;
       ctx.fillStyle = isNext ? '#fde047' : '#cbd5e1';
