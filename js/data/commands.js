@@ -193,6 +193,53 @@ export const ELDRITCH_COMMANDS = [
       return `🌑 舊日蝕刻！吸走敵方全體共 ${stolen} 點攻擊力，全數灌入我方 1 號位【${front.name}】！`;
     }
   }
+,
+  {
+    id: 'absolute_zero',
+    icon: '❄️',
+    name: '絕對零度',
+    tag: '冰封王牌・跳過行動',
+    desc: '召喚極寒霜柱徹底冰封敵方攻擊最高的怪獸，使其本回合無法行動並額外破除所有護盾！',
+    canUse: () => state.enemyUnits.length > 0,
+    execute: () => {
+      let top = state.enemyUnits[0];
+      state.enemyUnits.forEach(u => { if (u.atk > top.atk) top = u; });
+      top.frozen = true;
+      top.shield = 0;
+      top.hitFlash = 1;
+      SFX.shatter();
+      spawnShock(top.homeX, top.homeY, '#38bdf8', 96);
+      spawnBurst(top.homeX, top.homeY, '#bae6fd', 32);
+      spawnFloat(top.homeX, top.homeY - 46, '❄️ 絕對零度冰封！', '#7dd3fc', 18);
+      return `❄️ 絕對零度！敵方【${top.name}】慘遭冰封破盾，本回合無法行動！`;
+    }
+  },
+  {
+    id: 'boiler_blast',
+    icon: '🔥',
+    name: '鍋爐引爆',
+    tag: '護盾轉真傷・直轟本體',
+    desc: '引爆我方場上全體怪獸護盾（至少 15 點），將總護盾值轉成等量真實傷害直接轟擊敵方召喚師！',
+    canUse: () => state.myUnits.reduce((s, u) => s + (u.shield || 0), 0) >= 15,
+    execute: () => {
+      let totalShield = 0;
+      state.myUnits.forEach(u => {
+        if (u.shield > 0) {
+          totalShield += u.shield;
+          spawnBurst(u.homeX, u.homeY, '#fb923c', 18);
+          u.shield = 0;
+        }
+      });
+      const dmg = Math.max(15, Math.round(totalShield));
+      state.enemyHp = Math.max(1, state.enemyHp - dmg);
+      SFX.bangLoud();
+      const { W } = viewport;
+      spawnShock(W / 2, 28, '#f97316', 115);
+      spawnBurst(W / 2, 28, '#fde047', 34);
+      spawnFloat(W / 2, 42, `🔥 鍋爐引爆 -${dmg} 真傷!`, '#fdba74', 21);
+      return `🔥 鍋爐引爆！獻祭全體 ${totalShield} 點護盾，直接對敵方召喚師轟出 ${dmg} 點真實傷害！`;
+    }
+  }
 ];
 
 export function drawRandomCommands(count = 3) {

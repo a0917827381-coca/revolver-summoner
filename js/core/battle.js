@@ -1,8 +1,8 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
+import { state, saveMeta, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
-import { STORY_SCENES } from '../data/story.js';
+import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
 import { SFX } from './audio.js';
 import { viewport, layoutUnits } from '../ui/canvas.js';
 import { getMonsterPartImages } from '../ui/skeleton.js';
@@ -13,7 +13,8 @@ const RANGED_STYLES = {
   archer: 'arrow',
   bomber: 'bomb',
   dragon: 'beam',
-  vampire: 'bat'
+  vampire: 'bat',
+  ice_inquisitor: 'arrow'
 };
 
 const ATTACK_STYLES = {
@@ -26,7 +27,10 @@ const ATTACK_STYLES = {
   bomber: 'lob',
   dragon: 'beam',
   vampire: 'siphon',
-  slime: 'jelly'
+  slime: 'jelly',
+  frost_guard: 'slam',
+  ice_inquisitor: 'volley',
+  permafrost_mech: 'slam'
 };
 
 const SKILL_LABELS = {
@@ -39,6 +43,9 @@ const SKILL_LABELS = {
   dragon: '星海古龍吐息',
   titan: '星穹古戟裁決',
   reaper: '血月巨鐮處決',
+  frost_guard: '極寒塔盾猛砸',
+  ice_inquisitor: '霜晶三連貫穿',
+  permafrost_mech: '永凍鐵錨裁決',
   blood: '血祭狂刃斬擊'
 };
 
@@ -102,6 +109,9 @@ function endOfRoundCleanup() {
     u.deathVengeance = false;
     u.frenzyCount = 0;
     u.shaken = false;
+    u.frozen = false;
+    u.frostbite = false;
+    u.overheated = false;
   });
   layoutUnits();
 }
@@ -157,6 +167,13 @@ export function stepBattle(dt) {
     }
 
     const next = nextItem.unit;
+    if (next.frozen) {
+      next.frozen = false;
+      spawnShock(next.homeX, next.homeY, '#7dd3fc', 64);
+      spawnFloat(next.homeX, next.homeY - 46, '❄️ 冰封無法行動！', '#bae6fd', 16);
+      setLog(`❄️【${next.name}】仍處於絕對零度冰封狀態，跳過本回合行動！`);
+      return;
+    }
     const isEcho = !!nextItem.isEcho;
     const isFrenzy = !!nextItem.isFrenzy;
     const pick = pickTargetFor(next);
@@ -357,9 +374,18 @@ function resolveMonsterStrike(u, anim) {
   state.shake = Math.max(state.shake, (u.star || 1) >= 3 ? 0.52 : 0.36);
 
   if (target) {
-    const effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
+    let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
+    if (u.special === 'shatter' && target.shield > 0) {
+      effectiveDmg = Math.round(effectiveDmg * 2);
+      spawnFloat(target.homeX, target.homeY - 64, '❄️ 破盾雙倍冰傷！', '#7dd3fc', 16);
+    }
     const totalPool = target.hp + (target.shield || 0);
     damageUnit(target, effectiveDmg);
+    if (target.special === 'chill' && u.hp > 0) {
+      const drop = Math.max(2, Math.round(u.atk * 0.2));
+      u.atk = Math.max(2, u.atk - drop);
+      spawnFloat(u.homeX, u.homeY - 58, `🧊 霜骸反凍 -${drop}攻`, '#7dd3fc', 14);
+    }
     target.recoilY = target.side === 'enemy' ? -28 : 28;
 
     // 🌵 異變「荊棘外殼」：挨打反彈 40% 傷害給攻擊者！
@@ -533,49 +559,54 @@ function checkStageEnd() {
     saveBestStage();
     updateUI();
 
+    const isCh2 = state.chapter === 2;
+    const pool = isCh2 ? STORY_SCENES_CH2 : STORY_SCENES;
+    const endKey = isCh2 ? 'ch2_ending' : 'ending';
+
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
+      if (!isCh2) {
+        state.meta.unlockedCh2 = true;
+        saveMeta();
+      }
       const payout = grantRunSouls(true);
-      if (!hasSeenStory('ending')) {
-        markStorySeen('ending');
+      const endScene = pool[endKey];
+      if (!hasSeenStory(endKey)) {
+        markStorySeen(endKey);
         showStoryCard(
           {
-            ...STORY_SCENES.ending,
-            body: `${STORY_SCENES.ending.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
+            ...endScene,
+            body: `${endScene.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
             btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
           },
           () => showRosterUpgrade(onNextStageCb),
-          '🕯️ 返回鎮魂培育室',
+          '🕯️ 前往鎮魂培育室（可切換章節）',
           onOpenSanctumCb || onRestartCb
         );
       } else {
         showStoryCard(
           {
-            tag: '🏆 再度稱霸六膛鎮魂場',
-            title: '👑 擊敗黃金大莊家！',
-            bg: STORY_SCENES.ending.bg,
-            body: `你再次擊潰主桌莊家！\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！\n（完整結局隨時可在培育室「📖 劇情回顧」重看）`,
+            tag: isCh2 ? '🚂 再度征服極寒列車' : '🏆 再度稱霸六膛鎮魂場',
+            title: isCh2 ? '🚂 擊敗冰棺列車長！' : '👑 擊敗黃金大莊家！',
+            bg: endScene.bg,
+            body: `你再次擊潰最終頭目！\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！\n（完整結局隨時可在培育室「📖 劇情回顧」重看）`,
             btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
           },
           () => showRosterUpgrade(onNextStageCb),
-          '🕯️ 返回鎮魂培育室',
+          '🕯️ 前往鎮魂培育室（可切換章節）',
           onOpenSanctumCb || onRestartCb
         );
       }
       return true;
     }
 
-    const stageStoryMap = {
-      1: 'stage1_clear',
-      2: 'stage2_clear',
-      3: 'midAct',
-      4: 'stage4_clear',
-      5: 'stage5_clear'
-    };
+    const stageStoryMap = isCh2
+      ? { 1: 'ch2_stage1_clear', 2: 'ch2_stage2_clear', 3: 'ch2_midAct', 4: 'ch2_stage4_clear', 5: 'ch2_stage5_clear' }
+      : { 1: 'stage1_clear', 2: 'stage2_clear', 3: 'midAct', 4: 'stage4_clear', 5: 'stage5_clear' };
     const sceneId = stageStoryMap[state.stage];
-    if (sceneId && STORY_SCENES[sceneId] && !hasSeenStory(sceneId)) {
+    if (sceneId && pool[sceneId] && !hasSeenStory(sceneId)) {
       markStorySeen(sceneId);
-      showStoryCard(STORY_SCENES[sceneId], () => showRosterUpgrade(onNextStageCb));
+      showStoryCard(pool[sceneId], () => showRosterUpgrade(onNextStageCb));
       return true;
     }
 

@@ -11,6 +11,16 @@ function makeParts(id) {
   };
 }
 
+function makeSubParts(id) {
+  return {
+    body: `assets/monsters/${id}/body.png`,
+    head: `assets/monsters/${id}/head.png`,
+    armL: `assets/monsters/${id}/armL.png`,
+    armR: `assets/monsters/${id}/armR.png`,
+    weapon: `assets/monsters/${id}/weapon.png`
+  };
+}
+
 export const MONSTERS = {
   // ===== 第 1 槍：先鋒 =====
   golem: {
@@ -72,6 +82,26 @@ export const MONSTERS = {
     parts: makeParts('reaper')
   },
 
+  // ===== 第二章〈極寒列車〉專屬極寒古神怪獸 =====
+  frost_guard: {
+    id: 'frost_guard', tier: 1, icon: '🧊', name: '霜骸盾衛', color: '#38bdf8', accent: '#bae6fd',
+    hp: 44, atk: 12, shield: 14, special: 'chill', trait: '挨打反凍降攻20%',
+    rigStyle: 'heavy',
+    parts: makeSubParts('frost_guard')
+  },
+  ice_inquisitor: {
+    id: 'ice_inquisitor', tier: 2, icon: '❄️', name: '冰晶審判官', color: '#60a5fa', accent: '#e0f2fe',
+    hp: 36, atk: 21, shield: 0, special: 'shatter', trait: '對護盾目標雙倍傷',
+    rigStyle: 'ranger',
+    parts: makeSubParts('ice_inquisitor')
+  },
+  permafrost_mech: {
+    id: 'permafrost_mech', tier: 3, icon: '🚂', name: '永凍機神', color: '#0ea5e9', accent: '#fde047',
+    hp: 78, atk: 28, shield: 20, special: 'steal_shield', trait: '登場吸取敵全體盾',
+    rigStyle: 'heavy',
+    parts: makeSubParts('permafrost_mech')
+  },
+
   // ===== 中實彈血祭保底怪 =====
   blood: {
     id: 'blood', tier: 0, icon: '🩸', name: '狂暴血靈', color: '#f43f5e', accent: '#fda4af',
@@ -82,9 +112,9 @@ export const MONSTERS = {
 };
 
 export const TIER_POOLS = [
-  ['golem', 'slime', 'wolf'],
-  ['archer', 'bomber', 'vampire'],
-  ['dragon', 'titan', 'reaper']
+  ['golem', 'slime', 'wolf', 'frost_guard'],
+  ['archer', 'bomber', 'vampire', 'ice_inquisitor'],
+  ['dragon', 'titan', 'reaper', 'permafrost_mech']
 ];
 
 export function starMult(star) {

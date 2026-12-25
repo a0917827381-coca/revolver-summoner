@@ -1,8 +1,8 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
 import { state, loadBestStage, hasSeenStory, markStorySeen } from './core/state.js';
-import { STAGES, ALTAR_AFFIXES } from './data/stages.js';
-import { STORY_SCENES } from './data/story.js';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js';
+import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js';
 import { drawRandomCommands } from './data/commands.js';
 import { SFX, toggleSound, unlockAudio } from './core/audio.js';
 import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
@@ -48,18 +48,20 @@ function startStage() {
   hideOverlay();
   closeCommandPicker();
   closeSanctum();
-  const isEndless = state.stage > STAGES.length;
-  const idx = isEndless ? ((state.stage - 1) % STAGES.length) : (state.stage - 1);
-  const scale = isEndless ? Math.pow(1.25, state.stage - STAGES.length) : 1;
-  const base = STAGES[idx];
+  const stageList = getStagesForChapter(state.chapter);
+  const affixList = getAffixesForChapter(state.chapter);
+  const isEndless = state.stage > stageList.length;
+  const idx = isEndless ? ((state.stage - 1) % stageList.length) : (state.stage - 1);
+  const scale = isEndless ? Math.pow(1.25, state.stage - stageList.length) : 1;
+  const base = stageList[idx];
 
   state.stageSpec = {
     ...base,
     scale,
-    name: isEndless ? `深淵・${base.name} +${state.stage - STAGES.length}` : base.name,
+    name: isEndless ? `深淵・${base.name} +${state.stage - stageList.length}` : base.name,
     hp: Math.round(base.hp * scale)
   };
-  state.altarAffix = ALTAR_AFFIXES[Math.floor(Math.random() * ALTAR_AFFIXES.length)];
+  state.altarAffix = affixList[Math.floor(Math.random() * affixList.length)];
   state.enemyMaxHp = state.stageSpec.hp;
   state.enemyHp = state.stageSpec.hp;
   state.myUnits = [];
@@ -91,13 +93,15 @@ function initGame(skipPrologue = false) {
   state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
   state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
 
-  if (skipPrologue || hasSeenStory('prologue')) {
+  const proKey = state.chapter === 2 ? 'ch2_prologue' : 'prologue';
+  const proScene = state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue;
+  if (skipPrologue || hasSeenStory(proKey)) {
     startStage();
   } else {
-    markStorySeen('prologue');
+    markStorySeen(proKey);
     state.phase = 'PROLOGUE';
     updateUI();
-    showStoryCard(STORY_SCENES.prologue, () => startStage());
+    showStoryCard(proScene, () => startStage());
   }
 }
 
@@ -107,14 +111,14 @@ function openSanctumScreen(allowResume = false) {
   closeCommandPicker();
   if (allowResume && (prevPhase === 'ROULETTE' || prevPhase === 'PRE_BATTLE')) {
     openSanctum(
-      () => initGame(true),
+      () => initGame(false),
       () => {
         state.phase = prevPhase;
         updateUI();
       }
     );
   } else {
-    openSanctum(() => initGame(true));
+    openSanctum(() => initGame(false));
   }
 }
 
@@ -283,6 +287,16 @@ window.onload = function () {
     if (btnEnter) {
       btnEnter.onclick = () => {
         unlockAudio();
+        state.chapter = 1;
+        if (preloader) preloader.classList.add('done');
+        initGame(false);
+      };
+    }
+    const btnEnterCh2 = document.getElementById('btnEnterCh2');
+    if (btnEnterCh2) {
+      btnEnterCh2.onclick = () => {
+        unlockAudio();
+        state.chapter = 2;
         if (preloader) preloader.classList.add('done');
         initGame(false);
       };

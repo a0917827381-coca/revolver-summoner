@@ -20,6 +20,16 @@ function getPartImage(url) {
 export function preloadAllMonsterAssets(onProgress) {
   const urls = [
     'assets/bg/arena_bg.jpg',
+    'assets/bg/arena_ch2_bg.jpg',
+    'assets/bg/story_ch2_intro.jpg',
+    'assets/bg/story_ch2_mid.jpg',
+    'assets/bg/story_ch2_end.jpg',
+    'assets/avatars/enemy_ch2_1.jpg',
+    'assets/avatars/enemy_ch2_2.jpg',
+    'assets/avatars/enemy_ch2_3.jpg',
+    'assets/avatars/enemy_ch2_4.jpg',
+    'assets/avatars/enemy_ch2_5.jpg',
+    'assets/avatars/enemy_ch2_6.jpg',
     'assets/bg/sanctum_bg.jpg',
     'assets/bg/altar_evolve_bg.jpg',
     'assets/bg/story_prologue.jpg',

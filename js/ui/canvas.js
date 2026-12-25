@@ -9,6 +9,7 @@ import { drawSkeletalMonster, hasPngSkeleton, getRigScale } from './skeleton.js'
 let canvasEl = null;
 let ctx = null;
 let bgImg = null;
+let bgImgCh2 = null;
 
 // 飄浮餘燼火星（增加祭壇氛圍）
 const ambientEmbers = Array.from({ length: 18 }, () => ({
@@ -29,6 +30,9 @@ export function initCanvas(canvas, stageWrap) {
   const img = new Image();
   img.src = 'assets/bg/arena_bg.jpg';
   img.onload = () => { bgImg = img; };
+  const img2 = new Image();
+  img2.src = 'assets/bg/arena_ch2_bg.jpg';
+  img2.onload = () => { bgImgCh2 = img2; };
 
   const resize = () => {
     const r = stageWrap.getBoundingClientRect();
@@ -144,6 +148,9 @@ function drawStatusBadges(u, topY) {
   if (u.phantom) badges.push('🪞幻影');
   if (u.vuln) badges.push('💔脆弱');
   if (u.shaken) badges.push('💫失魂');
+  if (u.frozen) badges.push('❄️凍結');
+  if (u.frostbite) badges.push('🧊凍傷');
+  if (u.overheated) badges.push('🔥過載');
   if (badges.length === 0) return;
 
   ctx.save();
@@ -839,8 +846,9 @@ export function drawCanvas() {
   }
 
   // 黑曜石古神祭壇背景（等比例裁切不變形＋暗角壓深）
-  if (bgImg) {
-    drawCoverImage(bgImg, W, H);
+  const curBg = state.chapter === 2 && bgImgCh2 ? bgImgCh2 : bgImg;
+  if (curBg) {
+    drawCoverImage(curBg, W, H);
     const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
     vig.addColorStop(0, 'rgba(6, 9, 16, 0.28)');
     vig.addColorStop(1, 'rgba(5, 7, 13, 0.72)');
@@ -854,16 +862,36 @@ export function drawCanvas() {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // 飄浮餘燼火星
+  // 飄浮餘燼火星（第一章）或斜向暴風雪粒子（第二章）
   ambientEmbers.forEach(e => {
-    const y = ((e.ry - now * e.vy) % 1 + 1) % 1;
-    const x = ((e.rx + Math.sin(now * 0.9 + e.phase) * 0.03) % 1 + 1) % 1;
-    const a = 0.22 + Math.sin(now * 2.5 + e.phase) * 0.18;
-    ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0.05, a)})`;
-    ctx.beginPath();
-    ctx.arc(x * W, y * H, e.size, 0, Math.PI * 2);
-    ctx.fill();
+    if (state.chapter === 2) {
+      const y = ((e.ry + now * (e.vy * 2.2)) % 1 + 1) % 1;
+      const x = ((e.rx - now * 0.14 + Math.sin(now * 1.4 + e.phase) * 0.02) % 1 + 1) % 1;
+      const a = 0.28 + Math.sin(now * 2.5 + e.phase) * 0.18;
+      ctx.fillStyle = `rgba(186, 230, 253, ${Math.max(0.08, a)})`;
+      ctx.beginPath();
+      ctx.arc(x * W, y * H, e.size * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const y = ((e.ry - now * e.vy) % 1 + 1) % 1;
+      const x = ((e.rx + Math.sin(now * 0.9 + e.phase) * 0.03) % 1 + 1) % 1;
+      const a = 0.22 + Math.sin(now * 2.5 + e.phase) * 0.18;
+      ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0.05, a)})`;
+      ctx.beginPath();
+      ctx.arc(x * W, y * H, e.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
   });
+
+  // 第二章極寒失溫／鍋爐灼熱過載邊框光暈
+  if (state.chapter === 2 && state.thermalState !== 'normal') {
+    const isHot = state.thermalState === 'overheat';
+    const tg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
+    tg.addColorStop(0, 'rgba(0,0,0,0)');
+    tg.addColorStop(1, isHot ? 'rgba(249, 115, 22, 0.34)' : 'rgba(56, 189, 248, 0.36)');
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // 召喚石台底座
   drawArenaSlots(W, H);
@@ -871,7 +899,8 @@ export function drawCanvas() {
   // 高實彈率（>= 50%）壓迫紅光脈動
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
     const rem = 6 - state.chamberIdx;
-    const liveProb = rem > 0 ? 1 / rem : 0;
+    const remLive = state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length;
+    const liveProb = rem > 0 ? remLive / rem : 0;
     if (liveProb >= 0.5) {
       const pulse = 0.18 + Math.abs(Math.sin(performance.now() / 320)) * 0.24;
       const danger = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);

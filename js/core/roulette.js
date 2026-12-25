@@ -119,6 +119,21 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   if (gamblerBonus > 1) {
     spawnFloat(u.homeX, u.homeY - 52, '🔥 賭徒血契 +35%!', '#fb923c', 15);
   }
+  if (monId === 'permafrost_mech') {
+    const foes = side === 'mine' ? state.enemyUnits : state.myUnits;
+    let stolen = 0;
+    foes.forEach(f => {
+      if (f.shield > 0) {
+        stolen += f.shield;
+        f.shield = 0;
+      }
+    });
+    if (stolen > 0) {
+      u.shield += stolen;
+      spawnShock(u.homeX, u.homeY, '#38bdf8', 92);
+      spawnFloat(u.homeX, u.homeY - 54, `🚂 奪取全場護盾 +${stolen}!`, '#7dd3fc', 16);
+    }
+  }
   return { action: 'summon', unit: u };
 }
 
@@ -135,8 +150,13 @@ export function startRouletteRound() {
   state.enemyShotsThisTurn = 0;
   state.myPassed = false;
   state.enemyPassed = false;
+  state.thermalState = 'normal';
+  state.enemyThermalState = 'normal';
 
-  const arr = ['live', 'blank', 'blank', 'blank', 'blank', 'blank'];
+  const isCh2 = state.chapter === 2;
+  const arr = isCh2
+    ? ['live', 'live', 'blank', 'blank', 'blank', 'blank']
+    : ['live', 'blank', 'blank', 'blank', 'blank', 'blank'];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -146,9 +166,21 @@ export function startRouletteRound() {
   state.cylTargetAngle += Math.PI * 2;
   SFX.reload();
 
+  // ❄️ 暴風雪車廂詞綴：每輪開局雙方前排沾上凍傷
+  if (state.altarAffix?.id === 'blizzard_car') {
+    [state.myUnits[0], state.enemyUnits[0]].forEach(u => {
+      if (u && !u.frostbite) {
+        u.frostbite = true;
+        u.atk = Math.max(2, Math.round(u.atk * 0.75));
+        spawnFloat(u.homeX, u.homeY - 46, '❄️ 暴風雪凍傷 -25%攻', '#7dd3fc', 13);
+      }
+    });
+  }
+
+  const ammoLbl = isCh2 ? '4 空 2 實（雙彈清算）' : '5 空 1 實';
   const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
-  setLog(`🔄 第 ${state.roundNum} 回合裝彈（5 空 1 實）！本輪由【${firstLbl}】對自己開槍！`);
-  spawnFloat(W / 2, H / 2, `🔄 5 空 1 實 · ${firstLbl}`, '#fde047', 16);
+  setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】對自己開槍！`);
+  spawnFloat(W / 2, H / 2, `🔄 ${isCh2 ? '4 空 2 實' : '5 空 1 實'} · ${firstLbl}`, isCh2 ? '#7dd3fc' : '#fde047', 16);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }
@@ -166,6 +198,7 @@ export function pullSelfTrigger(shooter = 'mine') {
   state.busy = true;
   const bullet = state.chambers[state.chamberIdx];
   const remBefore = 6 - state.chamberIdx;
+  const remLiveBefore = state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length;
   const wasAllIn = shooter === 'mine' && state.allIn;
   if (wasAllIn) {
     state.usedAllInThisRound = true;
@@ -176,7 +209,7 @@ export function pullSelfTrigger(shooter = 'mine') {
     shooter,
     bullet,
     wasAllIn,
-    liveProbBefore: remBefore > 0 ? 1 / remBefore : 1,
+    liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
     t: 0,
     resolved: false,
     ticksDone: 0,
@@ -227,15 +260,38 @@ export function stepShotSequence(dt) {
     state.busy = false;
     if (shooter === 'mine') state.allIn = false;
 
+    const remLive = state.chambers.slice(state.chamberIdx).filter(x => x === 'live').length;
+    const remTotal = 6 - state.chamberIdx;
+
     if (bullet === 'live') {
+      // 第二章〈真・雙彈清算〉：先手方中第 1 顆實彈時強制交槍給對手，直到第 2 顆引爆、雙方結束或剩餘全實彈才開打！
+      if (state.chapter === 2) {
+        if (shooter === 'mine') state.myPassed = true;
+        else state.enemyPassed = true;
+
+        const bothDone = state.myPassed && state.enemyPassed;
+        const onlyLiveLeft = remTotal === 0 || remTotal === remLive;
+        if (!bothDone && remLive > 0 && !onlyLiveLeft) {
+          if (shooter === 'mine') {
+            state.turn = 'enemy';
+            state.aiTimer = 1.05;
+            setLog(`💥 第 1 顆實彈引爆！雙彈清算未結束——強制交槍給對手（剩餘 ${remTotal} 膛含 ${remLive} 實彈）！`);
+          } else {
+            state.turn = 'mine';
+            setLog(`💥 對手踩中第 1 顆實彈！槍交到你手上（剩餘 ${remTotal} 膛還藏著第 2 顆實彈，敢開幾槍？）`);
+          }
+          updateUI();
+          return;
+        }
+      }
       if (onBeginBattleCb) onBeginBattleCb();
       return;
     }
 
-    const remLive = state.chambers.slice(state.chamberIdx).filter(x => x === 'live').length;
-    const remTotal = 6 - state.chamberIdx;
-    if (remTotal === 0 || (remTotal === 1 && remLive === 1)) {
-      setLog('🔥 只剩最後 1 顆必中實彈！雙方陣容定案，準備開戰！');
+    if (remTotal === 0 || (remTotal > 0 && remTotal === remLive)) {
+      setLog(remLive > 1
+        ? `🔥 剩餘 ${remLive} 膛全是必中實彈！雙方陣容定案，準備開戰！`
+        : '🔥 只剩最後 1 顆必中實彈！雙方陣容定案，準備開戰！');
       state.nextFirstTurn = shooter === 'mine' ? 'enemy' : 'mine';
       if (onBeginBattleCb) onBeginBattleCb();
       return;
@@ -266,10 +322,11 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
       state.stats.blanks += 1;
       // 瀕死勇氣獎勵：實彈率 ≥ 50% 硬開空槍直接 +2 格餘燼！一般空槍 +1 格
       const isBrink = liveProbBefore >= 0.5;
-      const emberGain = isBrink ? 2 : 1;
+      let emberGain = isBrink ? 2 : 1;
+      if (affix === 'boiler_overdrive' && wasAllIn) emberGain += 1;
       state.embers = Math.min(3, state.embers + emberGain);
       if (isBrink) {
-        spawnFloat(W / 2, H * 0.62, '🔥 瀕死勇氣！餘燼 +2！', '#fde047', 18);
+        spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！餘燼 +${emberGain}！`, '#fde047', 18);
       }
 
       const tierIdx = Math.min(2, state.myShotsThisTurn);
@@ -281,10 +338,26 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
         spawnFloat(W * 0.25, H * 0.85, '🕯️ 深淵回響 +8 HP', '#86efac', 14);
       }
 
-      const bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
+      let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
+      if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
+      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15; // 雙彈高風險空彈獎勵
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
+
+      // 🔥 第二章極寒列車：連開 2 槍以上空彈觸發「灼熱過載 +25% 攻」！
+      if (state.chapter === 2 && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {
+        state.thermalState = 'overheat';
+        state.myUnits.forEach(u => {
+          u.frostbite = false;
+          if (!u.overheated) {
+            u.overheated = true;
+            u.atk = Math.round(u.atk * 1.25);
+          }
+        });
+        spawnShock(W / 2, H * 0.72, '#f97316', 110);
+        spawnFloat(W / 2, H * 0.60, '🔥 槍膛灼熱過載！全隊 +25% 攻！', '#fdba74', 17);
+      }
 
       const extraTag = bonusStar > 0 ? `（🔥賭命加成 +${bonusStar}★！）` : '';
       const emberTag = isBrink ? `餘燼 +2 (${state.embers}/3)` : `餘燼 ${state.embers}/3`;
@@ -308,10 +381,23 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
         spawnFloat(W * 0.75, H * 0.16, '🕯️ 深淵回響 +8 HP', '#fca5a5', 14);
       }
 
-      const bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
+      let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
+      if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
+      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15;
       const monId = state.stageSpec.roster[tierIdx];
       const def = MONSTERS[monId];
       const res = spawnMonster('enemy', monId, 1 + bonusStar, state.stageSpec.scale || 1, bonusShield);
+      if (state.chapter === 2 && state.enemyShotsThisTurn >= 2 && state.enemyThermalState !== 'overheat') {
+        state.enemyThermalState = 'overheat';
+        state.enemyUnits.forEach(u => {
+          u.frostbite = false;
+          if (!u.overheated) {
+            u.overheated = true;
+            u.atk = Math.round(u.atk * 1.25);
+          }
+        });
+        spawnFloat(W / 2, H * 0.28, '🔥 敵方灼熱過載 +25% 攻！', '#fb923c', 15);
+      }
       setLog(res.action === 'upgrade'
         ? `⚪ 對手空彈存活！【${res.unit.name}】升階至 ★${res.unit.star}！`
         : res.action === 'sacrifice'
@@ -375,8 +461,18 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
 
 export function passGun(who = 'mine') {
   if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq) return;
+  const { W, H } = viewport;
   if (who === 'mine') {
     if (state.turn !== 'mine' || state.myShotsThisTurn === 0) return;
+    if (state.chapter === 2 && state.myShotsThisTurn === 1 && state.thermalState === 'normal') {
+      state.thermalState = 'frostbite';
+      const front = state.myUnits[0];
+      if (front && !front.frostbite) {
+        front.frostbite = true;
+        front.atk = Math.max(2, Math.round(front.atk * 0.75));
+        spawnFloat(front.homeX, front.homeY - 46, '❄️ 只開1槍失溫！-25%攻', '#7dd3fc', 15);
+      }
+    }
     state.allIn = false;
     state.selectedUnitUid = null;
     state.myPassed = true;
@@ -389,6 +485,15 @@ export function passGun(who = 'mine') {
     state.aiTimer = 0.85;
     setLog(`✋ 你把左輪遞給了【${state.stageSpec.name}】，看對手敢不敢繼續賭！`);
   } else {
+    if (state.chapter === 2 && state.enemyShotsThisTurn === 1 && state.enemyThermalState === 'normal') {
+      state.enemyThermalState = 'frostbite';
+      const front = state.enemyUnits[0];
+      if (front && !front.frostbite) {
+        front.frostbite = true;
+        front.atk = Math.max(2, Math.round(front.atk * 0.75));
+        spawnFloat(front.homeX, front.homeY - 46, '❄️ 敵方失溫 -25%攻', '#7dd3fc', 14);
+      }
+    }
     state.enemyPassed = true;
     if (state.myPassed) {
       setLog('⚔️ 雙方都選擇收手！準備開戰！');

@@ -6,6 +6,7 @@ import { MUTATIONS, MUTATION_LIST, EVOLVED_TITLES, getMonsterLevelMult } from '.
 import { SFX } from '../core/audio.js';
 
 export const el = {
+  hudBrand: document.getElementById('hudBrand'),
   hudStage: document.getElementById('hudStage'),
   hudRound: document.getElementById('hudRound'),
   hudSouls: document.getElementById('hudSouls'),
@@ -348,6 +349,9 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
 }
 
 export function updateUI() {
+  if (el.hudBrand) el.hudBrand.textContent = state.chapter === 2 ? '🚂 極寒列車' : '🔫 六膛鎮魂場';
+  const phoneEl = document.querySelector('.phone');
+  if (phoneEl) phoneEl.classList.toggle('chapter-2', state.chapter === 2);
   el.hudStage.textContent = state.stage <= 6 ? `第 ${state.stage}/6 戰` : `無盡 第 ${state.stage} 戰`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
   if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls} ▾`;

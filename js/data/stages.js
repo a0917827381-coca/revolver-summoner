@@ -113,3 +113,126 @@ export const ALTAR_AFFIXES = [
     desc: '第 2 槍召喚出的怪獸額外獲得 +14 護盾'
   }
 ];
+
+// ===== 第二章〈極寒列車・雙彈清算〉6 節車廂 Boss 與專屬詞綴 =====
+export const STAGES_CH2 = [
+  {
+    name: '凍傷檢票員・哈克',
+    icon: '🎫',
+    avatarImg: 'assets/avatars/enemy_ch2_1.jpg',
+    hp: 95,
+    aiGreed: 0.40,
+    roster: ['frost_guard', 'archer', 'wolf'],
+    quotes: {
+      intro: '「沒買票？那就在雙彈左輪上拿命補票吧，逃票客！」',
+      onPlayerTier3: '「瘋子！兩顆實彈你還敢連開第三槍？！」',
+      onPlayerBang: '「喀嚓！車票剪好了，下一站是停屍間。」',
+      onSelfBang: '「呃啊…我的手指凍僵了才誤觸扳機！」'
+    }
+  },
+  {
+    name: '霜刃流浪漢・艾琳',
+    icon: '❄️',
+    avatarImg: 'assets/avatars/enemy_ch2_2.jpg',
+    hp: 115,
+    aiGreed: 0.52,
+    roster: ['wolf', 'ice_inquisitor', 'frost_guard'],
+    quotes: {
+      intro: '「別只開一槍就縮手，這節車廂裡怕冷的人全都凍成冰雕了。」',
+      onPlayerTier3: '「哈哈！這股槍火的熱度真讓人懷念！」',
+      onPlayerBang: '「至少這發實彈能讓你的血稍微熱一點。」',
+      onSelfBang: '「嘖，運氣真差…但我還沒冷掉呢！」'
+    }
+  },
+  {
+    name: '血宴主廚・莫里斯',
+    icon: '🔪',
+    avatarImg: 'assets/avatars/enemy_ch2_3.jpg',
+    hp: 135,
+    aiGreed: 0.46,
+    roster: ['frost_guard', 'bomber', 'reaper'],
+    quotes: {
+      intro: '「歡迎光臨餐車！新鮮的瀕死餘燼，正好拿來燉湯。」',
+      onPlayerTier3: '「哦呀，好濃郁的焦香…這塊肉很有嚼勁！」',
+      onPlayerBang: '「血花濺得真漂亮，該送進冷凍庫熟成囉！」',
+      onSelfBang: '「可惡！居然把高湯灑在自己圍裙上！」'
+    }
+  },
+  {
+    name: '焦炭火夫・巴爾',
+    icon: '🔥',
+    avatarImg: 'assets/avatars/enemy_ch2_4.jpg',
+    hp: 160,
+    aiGreed: 0.58,
+    roster: ['frost_guard', 'ice_inquisitor', 'permafrost_mech'],
+    quotes: {
+      intro: '「鍋爐快熄火了！把你的膽量塞進槍膛，替列車添柴吧！」',
+      onPlayerTier3: '「就是這把火！！讓整節鍋爐車廂燒起來！」',
+      onPlayerBang: '「噗哈哈！燒焦的味道比煤炭還香！」',
+      onSelfBang: '「咳咳…鍋爐超壓反噬了！」'
+    }
+  },
+  {
+    name: '蒼白伯爵夫人・薇拉',
+    icon: '👑',
+    avatarImg: 'assets/avatars/enemy_ch2_5.jpg',
+    hp: 185,
+    aiGreed: 0.55,
+    roster: ['frost_guard', 'ice_inquisitor', 'vampire'],
+    quotes: {
+      intro: '「黃金大莊家只是看門狗。雙彈清算的規則，可是我親手訂下的。」',
+      onPlayerTier3: '「令人愉悅的狂妄……讓我看看你能撐幾輪。」',
+      onPlayerBang: '「優雅的退場。你的餘燼我收下了。」',
+      onSelfBang: '「放肆！這把銀槍怎敢弄髒我的冰紗？！」'
+    }
+  },
+  {
+    name: '【第二章Boss】冰棺列車長・克羅諾斯',
+    icon: '🚂',
+    avatarImg: 'assets/avatars/enemy_ch2_6.jpg',
+    hp: 240,
+    aiGreed: 0.62,
+    roster: ['frost_guard', 'ice_inquisitor', 'permafrost_mech'],
+    quotes: {
+      intro: '「終點站到了，無名召喚師。兩顆實彈，一顆送你上路，一顆獻給冰棺古神。」',
+      onPlayerTier3: '「齒輪都在震顫……你的瘋狂竟能融化永凍的時針！」',
+      onPlayerBang: '「時間靜止了。成為列車永遠的燃料吧。」',
+      onSelfBang: '「不可能…永凍齒輪竟然出現了裂痕？！」'
+    }
+  }
+];
+
+export const CH2_AFFIXES = [
+  {
+    id: 'blizzard_car',
+    name: '暴風雪車廂',
+    icon: '❄️',
+    desc: '每輪開局雙方最前排怪獸凍傷（本輪 -25% 攻）'
+  },
+  {
+    id: 'boiler_overdrive',
+    name: '鍋爐超載車廂',
+    icon: '🔥',
+    desc: '開孤注一擲且空彈存活，額外 +1 格瀕死餘燼'
+  },
+  {
+    id: 'ice_mirror_car',
+    name: '冰鏡車廂',
+    icon: '🪞',
+    desc: '每輪首發空彈為召喚怪額外附加 +16 護盾'
+  },
+  {
+    id: 'brink_grace',
+    name: '雙彈失壓車廂',
+    icon: '⚡',
+    desc: '實彈率 ≥ 50% 時開出空彈，召喚怪直接 +1★'
+  }
+];
+
+export function getStagesForChapter(ch) {
+  return ch === 2 ? STAGES_CH2 : STAGES;
+}
+
+export function getAffixesForChapter(ch) {
+  return ch === 2 ? CH2_AFFIXES : ALTAR_AFFIXES;
+}

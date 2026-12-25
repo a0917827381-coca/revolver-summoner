@@ -2,7 +2,7 @@
 
 import { state, saveMeta, hasSeenStory, resetSeenStories } from '../core/state.js';
 import { MONSTERS, TIER_POOLS } from '../data/monsters.js';
-import { STORY_SCENES, STORY_ORDER } from '../data/story.js';
+import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js';
 import {
   TALENTS,
   MONSTER_UNLOCK_COSTS,
@@ -69,8 +69,9 @@ export function renderSanctum() {
   }
 
   if (btnGo) {
+    const chName = state.chapter === 2 ? '🚂 出征第二章：極寒列車（4空2實）' : '🩸 出征第一章：六膛鎮魂場（5空1實）';
     btnGo.className = onResumeCb ? 'secondary-btn' : 'primary-btn';
-    btnGo.textContent = onResumeCb ? '🔄 套用新梯隊重開一局' : '🩸 帶著目前梯隊踏入鎮魂場！';
+    btnGo.textContent = onResumeCb ? `🔄 切換／重開：${chName}` : chName;
     btnGo.onclick = () => {
       SFX.click();
       closeSanctum();
@@ -90,6 +91,20 @@ export function renderSanctum() {
 }
 
 function renderMonstersTab(container) {
+  const chBar = document.createElement('div');
+  chBar.className = 'sanctum-ch-switch';
+  const b1 = document.createElement('button');
+  b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
+  b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
+  b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
+  const b2 = document.createElement('button');
+  b2.className = `ch-pill-btn ch2 ${state.chapter === 2 ? 'active' : ''}`;
+  b2.textContent = '🚂 第二章：極寒列車 (4空2實)';
+  b2.onclick = () => { state.chapter = 2; SFX.click(); renderSanctum(); };
+  chBar.appendChild(b1);
+  chBar.appendChild(b2);
+  container.appendChild(chBar);
+
   const preview = document.createElement('div');
   preview.className = 'sanctum-loadout';
   const tierTags = ['第 1 槍先鋒', '第 2 槍菁英', '第 3 槍王牌'];
@@ -247,14 +262,16 @@ function renderTalentsTab(container) {
 }
 
 function renderStoryTab(container) {
-  const seenCount = STORY_ORDER.filter(id => hasSeenStory(id)).length;
+  const allOrder = [...STORY_ORDER, ...STORY_ORDER_CH2];
+  const allScenes = { ...STORY_SCENES, ...STORY_SCENES_CH2 };
+  const seenCount = allOrder.filter(id => hasSeenStory(id)).length;
   const hint = document.createElement('div');
   hint.className = 'sanctum-hint';
-  hint.textContent = `已解鎖 ${seenCount} / ${STORY_ORDER.length} 段〈第一卷：六膛鎮魂場〉劇情。每段只在首次推進時自動播放一次，隨時可在此重看。`;
+  hint.textContent = `已解鎖 ${seenCount} / ${allOrder.length} 段劇情（含第一卷＆第二卷）。每段只在首次推進時自動播放一次，隨時可在此重看。`;
   container.appendChild(hint);
 
-  STORY_ORDER.forEach(id => {
-    const scene = STORY_SCENES[id];
+  allOrder.forEach(id => {
+    const scene = allScenes[id];
     if (!scene) return;
     const unlocked = hasSeenStory(id);
     const card = document.createElement('div');

@@ -74,3 +74,78 @@ export const STORY_SCENES = {
     body: '黃金大莊家倒在自己的主桌前，你親手撕毀了典當契約，奪回自由。\n\n然而他臨倒前卻笑著吐出一句話：\n「別得意太早……全大陸有七座這樣的賭城，你只是掀翻了最小的一張桌子。」\n\n（伏筆：下一站——〈極寒列車・雙彈清算〉）'
   }
 };
+
+export const STORY_ORDER_CH2 = [
+  'ch2_prologue',
+  'ch2_stage1_clear',
+  'ch2_stage2_clear',
+  'ch2_midAct',
+  'ch2_stage4_clear',
+  'ch2_stage5_clear',
+  'ch2_ending'
+];
+
+export const STORY_SCENES_CH2 = {
+  ch2_prologue: {
+    id: 'ch2_prologue',
+    unlockHint: '進入第二章〈極寒列車〉自動解鎖',
+    tag: '第二卷序幕 · 永夜冰原',
+    title: '極寒列車・雙彈清算',
+    bg: 'assets/bg/story_ch2_intro.jpg',
+    body: '掀翻六膛鎮魂場後，你追著黑市帳本上的座標，在暴風雪夜裡躍上了這列永不停靠的哥德黑鐵列車。\n\n這裡的規矩更殘酷——槍膛改裝為「4 空 2 實」的雙彈清算！\n而且車廂極寒刺骨：只敢開 1 槍就收手會遭❄️凍傷，唯有連開 2 槍以上才能點燃🔥灼熱過載！',
+    btn: '🚂 闖入末節貨廂'
+  },
+  ch2_stage1_clear: {
+    id: 'ch2_stage1_clear',
+    unlockHint: '擊敗第二章第 1 戰【凍傷檢票員・哈克】解鎖',
+    tag: '第二卷第一章 · 末節貨廂',
+    title: '無票者的代價',
+    bg: 'assets/bg/story_ch2_intro.jpg',
+    body: '哈克手中的結冰銅鉗斷成兩截，掉在積雪的鐵板上。\n你從他口袋裡搜出一把刻著齒輪紋路的車廂鑰匙——\n「前面三等客廂裡關著的不是乘客……全是被各座賭城淘汰的瘋子。」',
+    btn: '🕯️ 強化梯隊並前往客廂'
+  },
+  ch2_stage2_clear: {
+    id: 'ch2_stage2_clear',
+    unlockHint: '擊敗第二章第 2 戰【霜刃流浪漢・艾琳】解鎖',
+    tag: '第二卷第二章 · 三等客廂',
+    title: '槍火即體溫',
+    bg: 'assets/bg/story_ch2_intro.jpg',
+    body: '艾琳呼出一口白霧，收起冒煙的左輪朝你點了點頭。\n「你比我想的更能扛。前面就是餐車和冷凍庫——如果你真想停下這班車，就去看看主廚在冰庫裡藏了什麼吧。」',
+    btn: '🕯️ 推開餐車鐵門'
+  },
+  ch2_midAct: {
+    id: 'ch2_midAct',
+    unlockHint: '擊敗第二章第 3 戰【血宴主廚・莫里斯】解鎖',
+    tag: '第二卷中幕轉折 · 冷凍貨庫',
+    title: '冰封的古神心臟',
+    bg: 'assets/bg/story_ch2_mid.jpg',
+    body: '撞開結滿冰柱的冷凍庫重門，眼前的景象令你屏住呼吸——\n數百個裝滿橘紅「瀕死餘燼」的玻璃罐整齊排滿鐵架，粗大的黑鐵導管將它們全部輸往車頭深處那顆跳動的巨型冰封心臟。\n\n大枯竭從來不是天災，而是七座賭城與這列列車，正在把全大陸的生命火種抽乾！',
+    btn: '🔥 殺向鍋爐車廂'
+  },
+  ch2_stage4_clear: {
+    id: 'ch2_stage4_clear',
+    unlockHint: '擊敗第二章第 4 戰【焦炭火夫・巴爾】解鎖',
+    tag: '第二卷第四章 · 鍋爐車廂',
+    title: '沸騰的餘燼',
+    bg: 'assets/bg/story_ch2_mid.jpg',
+    body: '巴爾胸口的鐵爐熄滅，整節鍋爐車廂的壓力錶爆裂噴出灼熱白煙。\n穿過灼熱走廊，前方厚重的絲絨拉門後傳來清脆的懷錶滴答聲——貴賓臥廂的蒼白伯爵夫人正等著為你進行「雙彈審判」。',
+    btn: '❄️ 踏入貴賓臥廂'
+  },
+  ch2_stage5_clear: {
+    id: 'ch2_stage5_clear',
+    unlockHint: '擊敗第二章第 5 戰【蒼白伯爵夫人・薇拉】解鎖',
+    tag: '第二卷終幕前夕 · 車頭駕駛室',
+    title: '時針與永凍',
+    bg: 'assets/bg/story_ch2_mid.jpg',
+    body: '薇拉的冰晶面紗化為漫天碎雪。她臨退前冷笑著按下車頭聯動閥：\n「列車長已經醒了。在克羅諾斯的雙彈時鐘面前，沒有人能活著走下駕駛室。」\n\n暴風雪從破碎的車頂灌入，車頭正中央的青銅巨輪緩緩轉動起來……',
+    btn: '👑 決戰冰棺列車長・克羅諾斯'
+  },
+  ch2_ending: {
+    id: 'ch2_ending',
+    unlockHint: '擊敗第二章最終 Boss【冰棺列車長・克羅諾斯】解鎖',
+    tag: '第二卷完結 · 冰牆崩裂',
+    title: '🚂 極寒列車全破！',
+    bg: 'assets/bg/story_ch2_end.jpg',
+    body: '隨著克羅諾斯的冰晶骷髏碎裂，失控的永動列車噴吐著烈焰，狠狠撞碎前方千丈冰牆！\n\n漫天冰屑散去後，你在懸崖邊的濃霧與碧綠雷光中，望見了一座從漆黑深海緩緩升起的哥德大教堂賭城……\n\n（伏筆：第三卷——〈深海沉城・潮汐籌碼〉）'
+  }
+};

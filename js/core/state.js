@@ -9,13 +9,17 @@ const DEFAULT_META = {
   monLevels: { golem: 1, archer: 1, dragon: 1 },
   loadout: ['golem', 'archer', 'dragon'],
   talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
-  seenStories: []
+  seenStories: [],
+  unlockedCh2: false
 };
 
 export const state = {
   phase: 'LOADING', // LOADING | SANCTUM | PROLOGUE | ROULETTE | PRE_BATTLE | BATTLE | REWARD | STORY | GAMEOVER
+  chapter: 1,
   stage: 1,
   roundNum: 1,
+  thermalState: 'normal',
+  enemyThermalState: 'normal',
   clearedMain: false,
   playerHp: 100,
   playerMaxHp: 100,
@@ -81,7 +85,8 @@ export function loadMeta() {
           monLevels: { ...DEFAULT_META.monLevels, ...(parsed.monLevels || {}) },
           loadout: Array.isArray(parsed.loadout) && parsed.loadout.length === 3 ? parsed.loadout : [...DEFAULT_META.loadout],
           talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) },
-          seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : []
+          seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : [],
+          unlockedCh2: !!parsed.unlockedCh2
         };
       }
     }

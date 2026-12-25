@@ -1131,3 +1131,47 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   margin-top: 10px;
   text-align: center;
 }
+
+/* ===== Chapter 2 Frostbound Train Theme ===== */
+.loader-ch2 {
+  background: linear-gradient(135deg, #0c4a6e, #0284c7 52%, #0e7490);
+  border: 1.5px solid #7dd3fc;
+  color: #f0f9ff;
+  box-shadow: 0 4px 18px rgba(14, 165, 233, 0.45);
+}
+.phone.chapter-2 {
+  border-color: rgba(125, 211, 252, 0.48);
+  box-shadow: 0 0 32px rgba(14, 165, 233, 0.25), 0 20px 60px rgba(0, 0, 0, 0.85);
+}
+.phone.chapter-2 .hud,
+.phone.chapter-2 .hp-strip,
+.phone.chapter-2 .roster-sec,
+.phone.chapter-2 .thumb-zone {
+  border-color: rgba(125, 211, 252, 0.28);
+}
+.sanctum-ch-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ch-pill-btn {
+  padding: 7px 6px;
+  border-radius: 9px;
+  border: 1.5px solid #334155;
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ch-pill-btn.active {
+  border-color: #fde047;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.5), rgba(30, 41, 59, 0.95));
+  color: #fef3c7;
+}
+.ch-pill-btn.ch2.active {
+  border-color: #7dd3fc;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(15, 23, 42, 0.95));
+  color: #e0f2fe;
+}
