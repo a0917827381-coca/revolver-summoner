@@ -1,12 +1,14 @@
-// HUD 更新、怪獸實圖縮圖、祭壇異變、開戰前古神禁術按鈕組與 3 選 1 視窗、逐字劇情演出
+// HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
 import { state } from '../core/state.js';
-import { MONSTERS, TIER_POOLS, starMult, starStr } from '../data/monsters.js';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js';
+import { MUTATIONS, MUTATION_LIST, EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
 
 export const el = {
   hudStage: document.getElementById('hudStage'),
   hudRound: document.getElementById('hudRound'),
+  hudSouls: document.getElementById('hudSouls'),
   btnSound: document.getElementById('btnSound'),
   btnHelp: document.getElementById('btnHelp'),
   avEnemy: document.getElementById('avEnemy'),
@@ -71,6 +73,7 @@ function stopTypewriter() {
 
 function clearStoryBg() {
   el.overlay.classList.remove('story-mode');
+  el.overlay.classList.remove('altar-mode');
   el.overlay.style.removeProperty('--story-bg');
   const bgLayer = el.overlay.querySelector('.story-bg-layer');
   if (bgLayer) bgLayer.remove();
@@ -193,11 +196,7 @@ export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null)
     const ch = fullText[idx];
     idx += 1;
     textNode.nodeValue = fullText.slice(0, idx);
-
-    if (idx % 2 === 1 && ch.trim() && SFX.typeTick) {
-      SFX.typeTick();
-    }
-
+    if (idx % 2 === 1 && ch.trim() && SFX.typeTick) SFX.typeTick();
     const isPause = '。！？…\n'.includes(ch);
     const delay = isPause ? 155 : (ch === '，' || ch === '、' || ch === '：' ? 95 : 36);
     typeTimer = setTimeout(step, delay);
@@ -207,83 +206,151 @@ export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null)
   typeTimer = setTimeout(step, 180);
 }
 
-export function showRosterUpgrade(onNextStage) {
+/** 戰後「🧬 深淵培育祭壇」：3 選 1 古神異變器官裝配 ＋ 共鳴進化升星（直衝 3★ 古神化）＋ 免費重骰 */
+export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
   stopTypewriter();
   clearStoryBg();
-  el.ovTag.classList.add('hidden');
-  el.ovTitle.textContent = `🏆 擊敗【${state.stageSpec.name}】！`;
-  el.ovTitle.style.color = '#22c55e';
-  el.ovSub.textContent = '戰後自動回復 +25 HP！選擇 1 項強化你的勇氣召喚梯隊：';
+  const remRerolls = rerollsLeft === null ? (state.meta.talents.reroll_eye || 0) : rerollsLeft;
+
+  el.overlay.classList.add('altar-mode');
+  const bgLayer = document.createElement('div');
+  bgLayer.className = 'story-bg-layer';
+  bgLayer.style.backgroundImage = "url('assets/bg/altar_evolve_bg.jpg')";
+  el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
+
+  el.ovTag.textContent = '🧬 深淵培育祭壇 · 戰後回復 +25 HP';
+  el.ovTag.classList.remove('hidden');
+  el.ovTitle.textContent = `🏆 擊敗【${state.stageSpec.name}】`;
+  el.ovTitle.style.color = '#fde68a';
+  el.ovSub.textContent = '選擇 1 項古神異變或升階，塑造你的專屬王牌梯隊：';
   el.ovBtn.classList.add('hidden');
   el.ovBtn2.classList.add('hidden');
   el.rewardList.classList.remove('hidden');
   el.rewardList.innerHTML = '';
 
-  const tierLabels = ['第 1 槍先鋒', '第 2 槍菁英', '第 3 槍王牌'];
-  TIER_POOLS.forEach((pool, tIdx) => {
-    const cur = state.roster[tIdx];
-    const offerId = Math.random() < 0.55 ? cur.id : pool[Math.floor(Math.random() * pool.length)];
-    const isUpgrade = offerId === cur.id && cur.star < 3;
-    const def = MONSTERS[offerId];
-    const nextStar = isUpgrade ? cur.star + 1 : 1;
-    const m = starMult(nextStar);
-    const thumb = def.parts?.head
-      ? `<img class="reward-thumb" src="${def.parts.head}" alt="${def.name}" />`
-      : `<span style="font-size:28px;">${def.icon}</span>`;
+  const tierLabels = ['第 1 槍', '第 2 槍', '第 3 槍'];
+
+  // 依序為 3 個梯隊各生成 1 個超有感的養成選項（優先給未滿 2 格的「🧬 古神異變器官」，否則給「👑 進化升星」）
+  const usedMutIds = new Set();
+  state.roster.forEach((cur, tIdx) => {
+    const def = MONSTERS[cur.id];
+    cur.mutations = cur.mutations || [];
+    const availMuts = MUTATION_LIST.filter(m => !cur.mutations.includes(m.id) && !usedMutIds.has(m.id));
+    const offerMutation = cur.mutations.length < 2 && availMuts.length > 0 && (tIdx < 2 || cur.star >= 3 || Math.random() < 0.65);
 
     const btn = document.createElement('button');
-    btn.className = 'reward-card';
-    btn.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;">
-        ${thumb}
-        <div>
-          <div style="font-size:13.5px;font-weight:900;">${tierLabels[tIdx]}：${def.name} ${starStr(nextStar)}</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">HP ${Math.round(def.hp * m)} · 攻 ${Math.round(def.atk * m)} · ${def.trait}</div>
+    btn.className = `reward-card ${offerMutation ? 'mut-offer' : 'star-offer'}`;
+
+    if (offerMutation) {
+      const mut = availMuts[Math.floor(Math.random() * availMuts.length)];
+      usedMutIds.add(mut.id);
+      btn.innerHTML = `
+        <div class="rc-left">
+          <div class="rc-icon-stack">
+            <img class="rc-mut-img" src="${mut.img}" alt="${mut.name}" />
+            <img class="rc-mon-mini" src="${def.parts.head}" alt="${def.name}" />
+          </div>
+          <div>
+            <div class="rc-title">🧬 ${tierLabels[tIdx]}【${def.name}】裝配「${mut.name}」</div>
+            <div class="rc-desc">${mut.desc}</div>
+          </div>
         </div>
-      </div>
-      <span style="font-size:11px;font-weight:900;color:${isUpgrade ? '#fde047' : '#67e8f9'};white-space:nowrap;">${isUpgrade ? `升 ${nextStar}★` : '替換上場'}</span>
-    `;
-    btn.addEventListener('click', () => {
-      if (isUpgrade) state.roster[tIdx].star += 1;
-      else state.roster[tIdx] = { id: offerId, star: 1 };
-      SFX.upgrade();
-      onNextStage();
-    });
+        <span class="rc-badge mut">${mut.tag}</span>
+      `;
+      btn.addEventListener('click', () => {
+        cur.mutations.push(mut.id);
+        SFX.upgrade();
+        onNextStage();
+      });
+    } else {
+      const nextStar = cur.star + 1;
+      const lvMult = getMonsterLevelMult(state.meta.monLevels[cur.id] || 1);
+      const m = starMult(nextStar) * lvMult;
+      const isCrown = nextStar === 3;
+      const nextName = isCrown && EVOLVED_TITLES[cur.id] ? EVOLVED_TITLES[cur.id] : def.name;
+      btn.innerHTML = `
+        <div class="rc-left">
+          <img class="reward-thumb" src="${def.parts.head}" alt="${def.name}" />
+          <div>
+            <div class="rc-title">${isCrown ? '👑 古神化！' : '★ 升階！'}${tierLabels[tIdx]} ${nextName} ${starStr(nextStar)}</div>
+            <div class="rc-desc">攻 ${Math.round(def.atk * m)} · 血 ${Math.round(def.hp * m)}${isCrown ? ' · 解鎖古神金環與強化斬擊！' : ` · ${def.trait}`}</div>
+          </div>
+        </div>
+        <span class="rc-badge star">${isCrown ? '古神化' : `升 ${nextStar}★`}</span>
+      `;
+      btn.addEventListener('click', () => {
+        cur.star = nextStar;
+        SFX.upgrade();
+        onNextStage();
+      });
+    }
     el.rewardList.appendChild(btn);
   });
 
+  // 底部輔助選項：補血＋最大血量、以及「👁️ 深淵凝視」免費重骰
+  const subRow = document.createElement('div');
+  subRow.className = 'reward-sub-row';
+
   const healBtn = document.createElement('button');
   healBtn.className = 'secondary-btn';
-  healBtn.textContent = '❤️ 強化體質：召喚師最大血量 +20 並補滿血！';
+  healBtn.textContent = '❤️ 最大血量 +20 並補滿血';
   healBtn.addEventListener('click', () => {
     state.playerMaxHp += 20;
     state.playerHp = state.playerMaxHp;
     SFX.upgrade();
     onNextStage();
   });
-  el.rewardList.appendChild(healBtn);
+  subRow.appendChild(healBtn);
 
+  if (remRerolls > 0) {
+    const rerollBtn = document.createElement('button');
+    rerollBtn.className = 'secondary-btn reroll-btn';
+    rerollBtn.textContent = `🎲 重骰選項 (${remRerolls})`;
+    rerollBtn.addEventListener('click', () => {
+      SFX.click();
+      showRosterUpgrade(onNextStage, remRerolls - 1);
+    });
+    subRow.appendChild(rerollBtn);
+  }
+
+  el.rewardList.appendChild(subRow);
   el.overlay.classList.add('show');
 }
 
-export function showGameOver(onRestart) {
+export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   stopTypewriter();
   clearStoryBg();
-  el.ovTag.classList.add('hidden');
-  el.ovTitle.textContent = '💀 召喚師落敗…';
+  el.ovTag.textContent = '💀 鎮魂結算';
+  el.ovTag.classList.remove('hidden');
+  el.ovTitle.textContent = '召喚師落敗…';
   el.ovTitle.style.color = '#ef4444';
-  el.ovSub.textContent = `止步第 ${state.stage} 戰（歷史最高第 ${state.bestStage} 戰）\n累計勝場 ${state.stats.wins} · 勇氣空槍 ${state.stats.blanks} 次`;
+
+  const soulLine = payout
+    ? `\n\n🕯️ 結算獲得 +${payout.total} 鎮魂幣（勝場 +${payout.fromWins} / 空槍 +${payout.fromBlanks} / 孤注一擲 +${payout.fromAllIns}）\n目前持有：🕯️ ${state.meta.souls} 枚`
+    : '';
+  el.ovSub.textContent = `止步第 ${state.stage} 戰（歷史最高第 ${state.bestStage} 戰）\n累計勝場 ${state.stats.wins} · 勇氣空槍 ${state.stats.blanks} 次${soulLine}`;
   el.rewardList.classList.add('hidden');
-  el.ovBtn.textContent = '🔄 重新開局';
-  el.ovBtn.classList.remove('hidden');
-  el.ovBtn.onclick = onRestart;
-  el.ovBtn2.classList.add('hidden');
+
+  if (onOpenSanctum) {
+    el.ovBtn.textContent = '🕯️ 前往鎮魂培育室（強化血脈＆怪獸）';
+    el.ovBtn.classList.remove('hidden');
+    el.ovBtn.onclick = onOpenSanctum;
+    el.ovBtn2.textContent = '🔄 直接再戰一局';
+    el.ovBtn2.classList.remove('hidden');
+    el.ovBtn2.onclick = onRestart;
+  } else {
+    el.ovBtn.textContent = '🔄 重新開局';
+    el.ovBtn.classList.remove('hidden');
+    el.ovBtn.onclick = onRestart;
+    el.ovBtn2.classList.add('hidden');
+  }
   el.overlay.classList.add('show');
 }
 
 export function updateUI() {
   el.hudStage.textContent = state.stage <= 6 ? `第 ${state.stage}/6 戰` : `無盡 第 ${state.stage} 戰`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
+  if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls}`;
 
   if (state.stageSpec) {
     if (state.stageSpec.avatarImg) {
@@ -331,30 +398,40 @@ export function updateUI() {
     el.affixBar.classList.add('hidden');
   }
 
-  // 勇氣召喚梯隊（顯示真實克蘇魯骨骼頭像）
+  // 勇氣召喚梯隊（顯示真實頭像＋永久等級加成＋已裝配的異變微章＋3★古神加冕）
   const nextTierIdx = Math.min(2, state.myShotsThisTurn);
   el.streakTxt.textContent = `本輪已開 ${state.myShotsThisTurn} 槍`;
   el.rosterGrid.innerHTML = '';
   const tNames = ['第1槍', '第2槍', '第3槍+'];
   state.roster.forEach((r, i) => {
     const def = MONSTERS[r.id];
-    const m = starMult(r.star);
+    const lvMult = getMonsterLevelMult(state.meta.monLevels[r.id] || 1);
+    const m = starMult(r.star) * lvMult;
+    const isCrown = r.star >= 3;
+    const dispName = isCrown && EVOLVED_TITLES[r.id] ? EVOLVED_TITLES[r.id] : def.name;
     const thumbHtml = def.parts?.head
       ? `<img class="tier-thumb" src="${def.parts.head}" alt="${def.name}" />`
       : `<span style="font-size:22px;">${def.icon}</span>`;
+    const mutHtml = (r.mutations && r.mutations.length > 0)
+      ? `<div class="tier-muts">${r.mutations.map(mid => {
+          const mu = MUTATIONS[mid];
+          return mu ? `<img class="tier-mut-ico" src="${mu.img}" title="${mu.name}" />` : '';
+        }).join('')}</div>`
+      : '';
+
     const card = document.createElement('div');
-    card.className = `tier-card ${myTurn && i === nextTierIdx ? 'next-up' : ''}`;
+    card.className = `tier-card ${myTurn && i === nextTierIdx ? 'next-up' : ''} ${isCrown ? 'crowned' : ''}`;
     card.innerHTML = `
       <span class="tier-tag">${tNames[i]}</span>
-      <span class="tier-star">${starStr(r.star)}</span>
+      <span class="tier-star">${isCrown ? '👑' : ''}${starStr(r.star)}</span>
       <div class="tier-thumb-wrap">${thumbHtml}</div>
-      <div class="tier-name">${def.name}</div>
+      <div class="tier-name">${dispName}</div>
       <div class="tier-stat">攻${Math.round(def.atk * m)} 血${Math.round(def.hp * m)}</div>
+      ${mutHtml}
     `;
     el.rosterGrid.appendChild(card);
   });
 
-  // 瀕死餘燼進度條（開槍階段只顯示集氣狀態，不再常駐按鈕）
   const canAct = myTurn && !state.busy && !state.shotSeq;
   const dots = el.emberDots.querySelectorAll('.ember-dot');
   dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
@@ -370,7 +447,6 @@ export function updateUI() {
   el.btnAllIn.classList.toggle('active', !!state.allIn);
   el.btnAllIn.textContent = state.allIn ? '🔥 孤注一擲 ON' : '🔥 孤注一擲';
 
-  // 切換底部主按鈕組：開槍階段 vs 開戰前古神禁術階段
   el.roulettePair.classList.toggle('hidden', isPreBattle);
   el.preBattlePair.classList.toggle('hidden', !isPreBattle);
 

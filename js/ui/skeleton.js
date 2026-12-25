@@ -1,5 +1,5 @@
 // 純 JS 2D 骨骼關節動畫引擎（Cut-out / Skeletal Rig Renderer）
-// 支援預載全部 50 張透明底骨骼零件＋7 張肖像＋4 張場景背景、升星體型放大、古神禁術狀態光環、蓄力前搖／大揮砍動作。
+// 支援預載全部圖檔（骨骼＋肖像＋場景＋異變／天賦圖示）、3★ 古神化旋轉符文光環與漂浮金粒、古神禁術狀態光環。
 
 import { MONSTERS } from '../data/monsters.js';
 
@@ -16,10 +16,12 @@ function getPartImage(url) {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-/** 預載全部怪獸骨骼 PNG、角色肖像與場景背景，回報 (loaded, total) 進度 */
+/** 預載全部怪獸骨骼 PNG、角色肖像、場景背景與異變／天賦圖示 */
 export function preloadAllMonsterAssets(onProgress) {
   const urls = [
     'assets/bg/arena_bg.jpg',
+    'assets/bg/sanctum_bg.jpg',
+    'assets/bg/altar_evolve_bg.jpg',
     'assets/bg/story_prologue.jpg',
     'assets/bg/story_midAct.jpg',
     'assets/bg/story_ending.jpg',
@@ -29,7 +31,17 @@ export function preloadAllMonsterAssets(onProgress) {
     'assets/avatars/enemy_3.jpg',
     'assets/avatars/enemy_4.jpg',
     'assets/avatars/enemy_5.jpg',
-    'assets/avatars/enemy_6.jpg'
+    'assets/avatars/enemy_6.jpg',
+    'assets/mutations/thorns.jpg',
+    'assets/mutations/aegis.jpg',
+    'assets/mutations/double_strike.jpg',
+    'assets/mutations/frenzy.jpg',
+    'assets/mutations/soul_bomb.jpg',
+    'assets/mutations/gambler_pact.jpg',
+    'assets/talents/vitality.jpg',
+    'assets/talents/ember_soul.jpg',
+    'assets/talents/blood_lord.jpg',
+    'assets/talents/reroll_eye.jpg'
   ];
   Object.values(MONSTERS).forEach(def => {
     if (!def.parts) return;
@@ -75,7 +87,6 @@ export function hasPngSkeleton(monId) {
   return !!(getPartImage(def.parts.body) || getPartImage(def.parts.head));
 }
 
-/** 保持原圖長寬比，以錨點 (anchorX, anchorY) 繪製骨骼零件 */
 function drawPartFitted(ctx, img, targetH, anchorX = 0.5, anchorY = 0.5) {
   const ratio = img.naturalWidth / img.naturalHeight;
   const drawH = targetH;
@@ -83,18 +94,13 @@ function drawPartFitted(ctx, img, targetH, anchorX = 0.5, anchorY = 0.5) {
   ctx.drawImage(img, -drawW * anchorX, -drawH * anchorY, drawW, drawH);
 }
 
-/**
- * 繪製一隻具有 2D 骨骼動畫的怪獸
- * @param {CanvasRenderingContext2D} ctx
- * @param {object} u - 戰場上的怪獸實例
- * @param {'idle'|'windup'|'strike'} animState - 當前動作階段
- */
 export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const t = u.wobble || 0;
   const hit = u.hitFlash || 0;
   const pwr = u.powerFlash || 0;
-  const dir = u.side === 'mine' ? -1 : 1; // 我方朝上(-1)，敵方朝下(+1)
+  const isEvolved = (u.star || 1) >= 3;
+  const dir = u.side === 'mine' ? -1 : 1;
 
   const parts = def.parts || {};
   const imgBody = getPartImage(parts.body);
@@ -104,10 +110,8 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   const imgWeapon = getPartImage(parts.weapon);
   const hasPngRig = !!(imgBody || imgHead || imgArmL || imgArmR);
 
-  // 升星體型加成（每升 1 星放大 7.5%，上限 +30%）
-  const starScale = 1 + Math.min(4, Math.max(0, (u.star || 1) - 1)) * 0.075;
+  const starScale = 1 + Math.min(4, Math.max(0, (u.star || 1) - 1)) * 0.085;
 
-  // 骨骼動態參數：待機呼吸 / 蓄力後拉高舉 / 猛力劈砍
   const speed = 2.6;
   const breathY = animState === 'idle' ? Math.sin(t * speed) * (hasPngRig ? 3.8 : 2.4) : 0;
   let scaleX = (1 - Math.sin(t * speed) * (hasPngRig ? 0.04 : 0.03)) * starScale;
@@ -143,9 +147,31 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   ctx.translate(u.x, u.y + breathY);
   if (u.phantom) ctx.globalAlpha = 0.78;
 
-  // 暗黑角色背光光環（依古神禁術狀態變色）
+  // 👑 3★+ 古神化專屬：旋轉金紅法陣光環＋繞體金塵！
+  if (isEvolved && hasPngRig) {
+    const now = performance.now() / 1000;
+    ctx.save();
+    ctx.rotate(now * 0.9);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(0, -6, 46 * starScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 46 * starScale, -6 + Math.sin(a) * 46 * starScale, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 暗黑角色背光光環
   if (hasPngRig) {
-    const auraR = (52 + (u.star > 1 ? 8 : 0) + (animState === 'windup' ? 14 : 0) + pwr * 22) * starScale;
+    const auraR = (52 + (u.star > 1 ? 8 : 0) + (isEvolved ? 10 : 0) + (animState === 'windup' ? 14 : 0) + pwr * 22) * starScale;
     const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, auraR);
     if (u.madness || u.phantom) {
       aura.addColorStop(0, 'rgba(192, 132, 252, 0.58)');
@@ -155,9 +181,9 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
       aura.addColorStop(0, 'rgba(239, 68, 68, 0.62)');
       aura.addColorStop(0.55, 'rgba(249, 115, 22, 0.25)');
       aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
-    } else if (u.deathVengeance) {
-      aura.addColorStop(0, 'rgba(251, 191, 36, 0.52)');
-      aura.addColorStop(0.55, 'rgba(245, 158, 11, 0.22)');
+    } else if (isEvolved || u.deathVengeance) {
+      aura.addColorStop(0, 'rgba(251, 191, 36, 0.58)');
+      aura.addColorStop(0.55, 'rgba(234, 88, 12, 0.24)');
       aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
     } else if (u.vuln) {
       aura.addColorStop(0, 'rgba(52, 211, 153, 0.52)');
@@ -188,12 +214,10 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   ctx.ellipse(0, (hasPngRig ? 36 * starScale : 24) - breathY, (hasPngRig ? 32 : 19) * starScale, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 受擊傾斜、攻擊前傾與呼吸擠壓
   if (hit > 0.2) ctx.rotate(dir * -0.24);
   else if (bodyLean !== 0) ctx.rotate(bodyLean);
   ctx.scale(scaleX, scaleY);
 
-  // PNG 零件提亮＋陣營／禁術發光描邊
   if (hasPngRig) {
     if (u.madness || u.phantom) {
       ctx.shadowColor = 'rgba(216, 180, 254, 0.95)';
@@ -201,9 +225,9 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     } else if (u.overkill) {
       ctx.shadowColor = 'rgba(248, 113, 113, 0.95)';
       ctx.shadowBlur = 15;
-    } else if (u.deathVengeance) {
-      ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
-      ctx.shadowBlur = 14;
+    } else if (isEvolved || u.deathVengeance) {
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
+      ctx.shadowBlur = 16;
     } else if (pwr > 0.15 || animState === 'windup') {
       ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
       ctx.shadowBlur = 16;
@@ -215,15 +239,14 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
       ? 'brightness(2.8) contrast(1.1)'
       : u.phantom
         ? 'hue-rotate(25deg) brightness(1.35) saturate(1.25)'
-        : (pwr > 0.2 || animState === 'windup')
-          ? 'brightness(1.55) contrast(1.12)'
+        : (isEvolved || pwr > 0.2 || animState === 'windup')
+          ? 'brightness(1.42) contrast(1.12)'
           : 'brightness(1.25) contrast(1.08)';
   }
 
   const mainCol = hit > 0.25 ? '#ffffff' : def.color;
   const accCol = hit > 0.25 ? '#ffffff' : (def.accent || '#e2e8f0');
 
-  // ===== 關節 1：背部翅膀（僅向量骨架使用） =====
   if (!hasPngRig && (def.rigStyle === 'winged' || def.rigStyle === 'dragon')) {
     [-1, 1].forEach(side => {
       ctx.save();
@@ -241,7 +264,6 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     });
   }
 
-  // ===== 關節 2：左手臂（肩關節 Pivot） =====
   ctx.save();
   if (imgArmL) {
     ctx.translate(-25, -13);
@@ -257,7 +279,6 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   }
   ctx.restore();
 
-  // ===== 關節 3：軀幹（Root Bone） =====
   ctx.save();
   if (imgBody) {
     drawPartFitted(ctx, imgBody, 74, 0.5, 0.5);
@@ -274,7 +295,6 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   }
   ctx.restore();
 
-  // ===== 關節 4：右手臂 + 武器（肩關節 → 腕關節階層） =====
   ctx.save();
   if (imgArmR) {
     ctx.translate(24, -13);
@@ -282,9 +302,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
     drawPartFitted(ctx, imgArmR, 70, 0.42, 0.16);
     ctx.translate(10, 34);
     ctx.rotate(weaponRot);
-    if (imgWeapon) {
-      drawPartFitted(ctx, imgWeapon, 56, 0.5, 0.5);
-    }
+    if (imgWeapon) drawPartFitted(ctx, imgWeapon, 56, 0.5, 0.5);
   } else {
     ctx.translate(14, 1);
     ctx.rotate(armRRot);
@@ -303,7 +321,6 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle') {
   }
   ctx.restore();
 
-  // ===== 關節 5：頭部（頸關節 Pivot） =====
   ctx.save();
   if (imgHead) {
     ctx.translate(0, -31);

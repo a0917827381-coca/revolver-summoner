@@ -2,6 +2,7 @@
 
 import { state, spawnFloat, spawnShock } from '../core/state.js';
 import { starStr } from '../data/monsters.js';
+import { MUTATIONS } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
 import { drawSkeletalMonster, hasPngSkeleton } from './skeleton.js';
 
@@ -190,9 +191,17 @@ function drawUnitHUD(u, idx) {
   ctx.fillText(label, u.x, textY);
 
   if (u.star && u.star > 1) {
-    ctx.fillStyle = '#fde047';
+    const crown = u.star >= 3 ? '👑' : '';
+    ctx.fillStyle = u.star >= 3 ? '#fbbf24' : '#fde047';
     ctx.font = '900 11px sans-serif';
-    ctx.fillText(u.star <= 3 ? starStr(u.star) : `★${u.star}`, u.x, by - 8);
+    ctx.fillText(`${crown}${u.star <= 3 ? starStr(u.star) : `★${u.star}`}`, u.x, by - 8);
+  }
+  if (u.mutations && u.mutations.length > 0) {
+    const mIcons = u.mutations.map(id => MUTATIONS[id]?.icon || '').join('');
+    if (mIcons) {
+      ctx.font = '10px sans-serif';
+      ctx.fillText(mIcons, u.x, by - (u.star > 1 ? 20 : 9));
+    }
   }
 
   // 我方 1 號位標記「🛡️坦」

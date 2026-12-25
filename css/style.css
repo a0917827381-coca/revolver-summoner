@@ -771,3 +771,299 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     0 0 20px rgba(245, 158, 11, 0.65);
   animation: pulseBtn 1.4s infinite;
 }
+
+/* ===== v5 Raising & Evolution Aesthetics (Sanctum + Altar + Mutations) ===== */
+.loader-btns {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.loader-sanctum {
+  border-color: rgba(223, 188, 120, 0.55);
+  color: #fde68a;
+  background: linear-gradient(180deg, #1b2234, #101521);
+}
+.soul-pill {
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(120, 53, 15, 0.32);
+}
+
+/* Roster Card Mutation Badges & 3★ Crowned Glow */
+.tier-card.crowned {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(180, 100, 18, 0.34), rgba(16, 18, 28, 0.96));
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.38);
+}
+.tier-muts {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.tier-mut-ico {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid var(--bronze-hi);
+  object-fit: cover;
+}
+
+/* Post-Stage Evolution Altar Overlay */
+.overlay.altar-mode {
+  background: #06080f;
+  overflow-y: auto;
+}
+.overlay.altar-mode > *:not(.story-bg-layer) {
+  position: relative;
+  z-index: 2;
+}
+.reward-card.mut-offer {
+  border-color: rgba(192, 132, 252, 0.6);
+  background: linear-gradient(135deg, rgba(36, 20, 52, 0.92), rgba(14, 17, 28, 0.95));
+}
+.reward-card.star-offer {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: linear-gradient(135deg, rgba(52, 32, 14, 0.92), rgba(14, 17, 28, 0.95));
+}
+.rc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rc-icon-stack {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.rc-mut-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  border: 1.5px solid var(--bronze-hi);
+  object-fit: cover;
+  display: block;
+}
+.rc-mon-mini {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #090c14;
+  border: 1.5px solid #fde047;
+  object-fit: contain;
+}
+.rc-title { font-size: 12.5px; font-weight: 900; color: #fef3c7; line-height: 1.25; }
+.rc-desc { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; }
+.rc-badge {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rc-badge.mut { background: rgba(147, 51, 234, 0.35); border: 1px solid #c084fc; color: #f5d0fe; }
+.rc-badge.star { background: rgba(217, 119, 6, 0.35); border: 1px solid #fbbf24; color: #fef08a; }
+.reward-sub-row {
+  display: flex;
+  gap: 7px;
+  width: 100%;
+}
+.reroll-btn {
+  border-color: rgba(192, 132, 252, 0.65);
+  color: #e9d5ff;
+  background: linear-gradient(180deg, #2a1b42, #171026);
+}
+
+/* ===== Sanctum of Soul Raising (Full-Screen Meta Overlay) ===== */
+.sanctum-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: none;
+  flex-direction: column;
+  background: #05070d;
+  overflow: hidden;
+}
+.sanctum-overlay.show { display: flex; }
+.sanctum-bg {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/bg/sanctum_bg.jpg') center top / cover no-repeat;
+  filter: brightness(0.42) contrast(1.08);
+  z-index: 0;
+}
+.sanctum-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 12px 14px;
+  gap: 9px;
+}
+.sanctum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(223, 188, 120, 0.35);
+}
+.sanctum-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #fde68a;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.sanctum-souls {
+  background: rgba(120, 53, 15, 0.55);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+.sanctum-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.stab {
+  background: rgba(15, 20, 32, 0.86);
+  border: 1.5px solid rgba(156, 122, 68, 0.38);
+  color: #94a3b8;
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.stab.active {
+  background: linear-gradient(180deg, rgba(160, 100, 28, 0.45), rgba(22, 26, 40, 0.95));
+  border-color: var(--bronze-hi);
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+.sanctum-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 2px;
+}
+.sanctum-loadout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: rgba(10, 14, 24, 0.78);
+  border: 1px solid rgba(223, 188, 120, 0.35);
+  border-radius: 12px;
+  padding: 7px;
+}
+.loadout-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(20, 26, 40, 0.85);
+  border: 1px solid rgba(156, 122, 68, 0.35);
+  border-radius: 8px;
+  padding: 5px 4px;
+}
+.ls-tier { font-size: 9px; font-weight: 900; color: #67e8f9; }
+.ls-img { width: 32px; height: 32px; object-fit: contain; }
+.ls-name { font-size: 10.5px; font-weight: 900; color: #f8fafc; }
+.ls-lv { font-size: 9.5px; font-weight: 900; color: #fde047; }
+
+.sanctum-sec-title {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--bronze-hi);
+  text-align: center;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+.sanctum-hint {
+  font-size: 11.5px;
+  color: #e2e8f0;
+  text-align: center;
+  background: rgba(12, 16, 26, 0.82);
+  border: 1px solid rgba(156, 122, 68, 0.35);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.sanctum-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(14, 18, 30, 0.9);
+  border: 1.5px solid rgba(156, 122, 68, 0.35);
+  border-radius: 11px;
+  padding: 8px 9px;
+}
+.sanctum-card.equipped {
+  border-color: #34d399;
+  background: linear-gradient(135deg, rgba(16, 62, 48, 0.45), rgba(14, 18, 30, 0.94));
+}
+.sanctum-card.locked { opacity: 0.78; }
+.sc-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.sc-thumb-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #090c14;
+  border: 1.5px solid var(--bronze);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.sc-thumb-box img { width: 36px; height: 36px; object-fit: contain; }
+.sc-thumb-box.talent-icon img { width: 100%; height: 100%; object-fit: cover; }
+.sc-info { min-width: 0; }
+.sc-title { font-size: 12px; font-weight: 900; color: #f8fafc; }
+.sc-lv { color: #fde047; font-size: 10.5px; margin-left: 3px; }
+.sc-lock { color: #fca5a5; font-size: 10px; margin-left: 3px; }
+.sc-stats { font-size: 10px; color: #cbd5e1; margin-top: 2px; line-height: 1.3; }
+.tal-pips { display: flex; gap: 4px; margin: 3px 0; }
+.tal-pip {
+  width: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: #1e293b;
+  border: 1px solid #475569;
+}
+.tal-pip.lit {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  border-color: #fef08a;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
+}
+.sc-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.sc-btn {
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #e2e8f0;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sc-btn.active { background: rgba(16, 185, 129, 0.25); border-color: #34d399; color: #6ee7b7; }
+.sc-btn.gold { background: linear-gradient(180deg, #925b18, #5c350a); border-color: var(--bronze-hi); color: #fef3c7; }
+.sc-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.sanctum-foot { padding-top: 4px; }

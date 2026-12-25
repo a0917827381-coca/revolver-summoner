@@ -1,4 +1,4 @@
-// 主程式入口：克蘇魯儀式圖檔預載、祭壇異變、點擊布陣／集火、開戰前古神禁術 3 選 1 與主迴圈
+// 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
 import { state, loadBestStage } from './core/state.js';
 import { STAGES, ALTAR_AFFIXES } from './data/stages.js';
@@ -7,6 +7,7 @@ import { drawRandomCommands } from './data/commands.js';
 import { SFX, toggleSound, unlockAudio } from './core/audio.js';
 import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
 import { preloadAllMonsterAssets } from './ui/skeleton.js';
+import { openSanctum, closeSanctum } from './ui/sanctum.js';
 import {
   el,
   setLog,
@@ -29,7 +30,6 @@ import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
 let animId = null;
 let lastTs = 0;
 
-/** 雙方開完槍後：若餘燼滿 3 格則進入 PRE_BATTLE 跳出古神禁術與確認開戰；否則直接開打 */
 function enterPreBattleOrFight() {
   if (state.embers >= 3) {
     state.phase = 'PRE_BATTLE';
@@ -47,6 +47,7 @@ function enterPreBattleOrFight() {
 function startStage() {
   hideOverlay();
   closeCommandPicker();
+  closeSanctum();
   const isEndless = state.stage > STAGES.length;
   const idx = isEndless ? ((state.stage - 1) % STAGES.length) : (state.stage - 1);
   const scale = isEndless ? Math.pow(1.25, state.stage - STAGES.length) : 1;
@@ -69,24 +70,23 @@ function startStage() {
   state.allIn = false;
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
+  state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
   startRouletteRound();
 }
 
 function initGame(skipPrologue = false) {
+  closeSanctum();
   state.stage = 1;
   state.clearedMain = false;
-  state.playerMaxHp = 100;
-  state.playerHp = 100;
-  state.embers = 0;
+  const bonusHp = (state.meta.talents.vitality || 0) * 15;
+  state.playerMaxHp = 100 + bonusHp;
+  state.playerHp = state.playerMaxHp;
+  state.embers = Math.min(3, state.meta.talents.ember_soul || 0);
   state.allIn = false;
-  state.roster = [
-    { id: 'golem', star: 1 },
-    { id: 'archer', star: 1 },
-    { id: 'dragon', star: 1 }
-  ];
-  state.stats = { wins: 0, blanks: 0, bangs: 0 };
+  state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
+  state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
 
   if (skipPrologue) {
     startStage();
@@ -95,6 +95,12 @@ function initGame(skipPrologue = false) {
     updateUI();
     showStoryCard(STORY_SCENES.prologue, () => startStage());
   }
+}
+
+function openSanctumScreen() {
+  hideOverlay();
+  closeCommandPicker();
+  openSanctum(() => initGame(true));
 }
 
 function loop(ts) {
@@ -221,12 +227,14 @@ window.onload = function () {
   loadBestStage();
   initCanvas(el.canvas, el.stageWrap);
   setBattleStarter(enterPreBattleOrFight);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true));
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen);
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');
   const loaderBarFill = document.getElementById('loaderBarFill');
+  const loaderBtns = document.getElementById('loaderBtns');
   const btnEnter = document.getElementById('btnEnterGame');
+  const btnSanctum = document.getElementById('btnOpenSanctum');
   const dots = Array.from(document.querySelectorAll('.loader-dot'));
 
   preloadAllMonsterAssets((loaded, total) => {
@@ -237,13 +245,20 @@ window.onload = function () {
     dots.forEach((d, idx) => d.classList.toggle('lit', idx < litCount));
   }).then(() => {
     dots.forEach(d => d.classList.add('lit'));
-    if (loaderStatus) loaderStatus.textContent = '古神祭壇與骨骼已全數覺醒，準備扣下扳機。';
+    if (loaderStatus) loaderStatus.textContent = `古神祭壇與骨骼已全數覺醒（持有 🕯️ ${state.meta.souls} 鎮魂幣）`;
+    if (loaderBtns) loaderBtns.classList.remove('hidden');
     if (btnEnter) {
-      btnEnter.classList.remove('hidden');
       btnEnter.onclick = () => {
         unlockAudio();
         if (preloader) preloader.classList.add('done');
         initGame(false);
+      };
+    }
+    if (btnSanctum) {
+      btnSanctum.onclick = () => {
+        unlockAudio();
+        if (preloader) preloader.classList.add('done');
+        openSanctum(() => initGame(false));
       };
     }
   });

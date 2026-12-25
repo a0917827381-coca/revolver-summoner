@@ -1,6 +1,6 @@
-// 怪獸四拍戰鬥演出：支援集火目標、站位前排坦、以及全部 6 招古神禁術（瘋狂反噬、溢出貫穿、脆弱、亡靈復仇、幻影消散、竊取復原）
+// 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnFloat, saveBestStage } from './state.js';
+import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnFloat, saveBestStage, grantRunSouls } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
 import { STORY_SCENES } from '../data/story.js';
 import { SFX } from './audio.js';
@@ -32,20 +32,46 @@ const SKILL_LABELS = {
 
 let onNextStageCb = null;
 let onRestartCb = null;
+let onOpenSanctumCb = null;
 
-export function setBattleCallbacks(onNextStage, onRestart) {
+export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null) {
   onNextStageCb = onNextStage;
   onRestartCb = onRestart;
+  onOpenSanctumCb = onOpenSanctum;
 }
 
 export function beginBattle() {
   state.phase = 'BATTLE';
   state.selectedUnitUid = null;
+
+  // 🧬 開戰前異變觸發：🛡️ 噬魂護盾（全體我方 +12 護盾）
+  const aegisCount = state.myUnits.filter(u => u.mutations?.includes('aegis')).length;
+  if (aegisCount > 0 && state.myUnits.length > 0) {
+    const shieldAmt = aegisCount * 12;
+    state.myUnits.forEach(u => {
+      u.shield += shieldAmt;
+      u.powerFlash = 0.9;
+      spawnShock(u.homeX, u.homeY, '#34d399', 64);
+    });
+    SFX.cast();
+    spawnFloat(viewport.W / 2, viewport.H * 0.68, `🛡️ 噬魂護盾 全員 +${shieldAmt} 盾！`, '#6ee7b7', 16);
+  }
+
+  // 重置本回合連殺計數並建立出招佇列（支援 ⚡ 雙重殘影）
   const q = [];
   const maxLen = Math.max(state.myUnits.length, state.enemyUnits.length);
   for (let i = 0; i < maxLen; i++) {
-    if (state.myUnits[i]) q.push(state.myUnits[i]);
-    if (state.enemyUnits[i]) q.push(state.enemyUnits[i]);
+    if (state.myUnits[i]) {
+      const mu = state.myUnits[i];
+      mu.frenzyCount = 0;
+      q.push({ unit: mu, isEcho: false });
+      if (mu.mutations?.includes('double_strike')) {
+        q.push({ unit: mu, isEcho: true });
+      }
+    }
+    if (state.enemyUnits[i]) {
+      q.push({ unit: state.enemyUnits[i], isEcho: false });
+    }
   }
   state.battleQueue = q;
   state.activeAnim = null;
@@ -54,7 +80,6 @@ export function beginBattle() {
 }
 
 function endOfRoundCleanup() {
-  // 清除深淵鏡像幻影、還原臨時攻防與單回合狀態
   state.myUnits = state.myUnits.filter(u => !u.phantom);
   [...state.myUnits, ...state.enemyUnits].forEach(u => {
     if (u.tempAtkBonus) { u.atk = Math.max(1, u.atk - u.tempAtkBonus); u.tempAtkBonus = 0; }
@@ -63,6 +88,7 @@ function endOfRoundCleanup() {
     u.overkill = false;
     u.vuln = false;
     u.deathVengeance = false;
+    u.frenzyCount = 0;
   });
   layoutUnits();
 }
@@ -70,20 +96,17 @@ function endOfRoundCleanup() {
 function pickTargetFor(attacker) {
   const isMine = attacker.side === 'mine';
 
-  // 👁️ 瘋狂低語：敵方怪獸改劈自家隊友（若孤身則劈敵方召喚師！）
   if (!isMine && attacker.madness) {
     const allies = state.enemyUnits.filter(u => u !== attacker && u.hp > 0);
     return { targetUnit: allies.length > 0 ? allies[0] : null, hitEnemySummoner: true, isBetrayal: true };
   }
 
   if (isMine) {
-    // 優先打玩家標記的「🎯 集火目標」，否則打敵方 1 號位
     const marked = state.focusEnemyUid ? state.enemyUnits.find(u => u.uid === state.focusEnemyUid && u.hp > 0) : null;
     const t = marked || (state.enemyUnits.length > 0 ? state.enemyUnits[0] : null);
     return { targetUnit: t, hitEnemySummoner: true, isBetrayal: false };
   }
 
-  // 敵方固定先敲我方 1 號前排坦位
   const t = state.myUnits.length > 0 ? state.myUnits[0] : null;
   return { targetUnit: t, hitEnemySummoner: false, isBetrayal: false };
 }
@@ -108,27 +131,33 @@ export function stepBattle(dt) {
   });
 
   if (!state.activeAnim) {
-    let next = null;
-    while (state.battleQueue.length > 0 && !next) {
+    let nextItem = null;
+    while (state.battleQueue.length > 0 && !nextItem) {
       const cand = state.battleQueue.shift();
-      if (cand.hp > 0) next = cand;
+      if (cand && cand.unit && cand.unit.hp > 0) nextItem = cand;
     }
-    if (!next) {
+    if (!nextItem) {
       endOfRoundCleanup();
       state.roundNum += 1;
       startRouletteRound();
       return;
     }
 
+    const next = nextItem.unit;
+    const isEcho = !!nextItem.isEcho;
+    const isFrenzy = !!nextItem.isFrenzy;
     const pick = pickTargetFor(next);
-    const isMine = next.side === 'mine';
     const isRanged = !!RANGED_STYLES[next.monId];
     const targetUnit = pick.targetUnit;
     const targetX = targetUnit ? targetUnit.homeX : W / 2;
     const targetY = targetUnit ? targetUnit.homeY : (pick.hitEnemySummoner ? 28 : H - 28);
     const dirY = targetY < next.homeY ? -1 : 1;
     const meleeStopY = targetUnit ? targetUnit.homeY - dirY * 46 : (pick.hitEnemySummoner ? 40 : H - 40);
-    const skillName = pick.isBetrayal ? '👁️ 瘋狂反噬！' : (SKILL_LABELS[next.monId] || '古神襲擊');
+
+    let skillName = pick.isBetrayal ? '👁️ 瘋狂反噬！' : (SKILL_LABELS[next.monId] || '古神襲擊');
+    if (isEcho) skillName = '⚡ 雙重殘影連擊！';
+    else if (isFrenzy) skillName = '🩸 斬殺狂潮追擊！';
+    else if ((next.star || 1) >= 3) skillName = `👑 ${skillName}`;
 
     setLog(pick.isBetrayal
       ? `👁️【${next.name}】陷入瘋狂，調轉武器狠劈自家陣營！`
@@ -136,14 +165,16 @@ export function stepBattle(dt) {
 
     state.activeAnim = {
       unit: next,
+      isEcho,
+      isFrenzy,
       targetUnit,
       hitEnemySummoner: pick.hitEnemySummoner,
       isBetrayal: pick.isBetrayal,
       skillName,
       isRanged,
       stage: 'windup',
-      timer: 0.34,
-      dur: 0.34,
+      timer: isEcho || isFrenzy ? 0.24 : 0.34,
+      dur: isEcho || isFrenzy ? 0.24 : 0.34,
       tx: targetX,
       ty: isRanged ? targetY : meleeStopY,
       hitX: targetX,
@@ -162,18 +193,19 @@ export function stepBattle(dt) {
     u.y = u.homeY - dir * (14 * p);
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
+      const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
       if (a.isRanged) {
         SFX.cast();
-        spawnProjectile(u.homeX, u.homeY + dir * 20, a.hitX, a.hitY, a.isBetrayal ? '#e879f9' : (def.accent || def.color), RANGED_STYLES[u.monId], 0.38);
-        spawnShock(u.homeX, u.homeY, def.accent || def.color, 54);
+        spawnProjectile(u.homeX, u.homeY + dir * 20, a.hitX, a.hitY, fxColor, RANGED_STYLES[u.monId], 0.36);
+        spawnShock(u.homeX, u.homeY, fxColor, (u.star || 1) >= 3 ? 72 : 54);
         a.stage = 'cast';
-        a.timer = 0.38;
-        a.dur = 0.38;
+        a.timer = 0.36;
+        a.dur = 0.36;
       } else {
         SFX.slash();
         a.stage = 'lunge';
-        a.timer = 0.26;
-        a.dur = 0.26;
+        a.timer = 0.25;
+        a.dur = 0.25;
       }
     }
   } else if (a.stage === 'lunge') {
@@ -185,13 +217,14 @@ export function stepBattle(dt) {
       u.x = a.tx;
       u.y = a.ty;
       const def = MONSTERS[u.monId] || MONSTERS.blood;
-      spawnSlash(a.hitX, a.hitY, a.isBetrayal ? '#e879f9' : (def.accent || def.color), dir, 1.25 + Math.min(0.4, ((u.star || 1) - 1) * 0.12));
+      const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
+      spawnSlash(a.hitX, a.hitY, fxColor, dir, 1.25 + Math.min(0.6, ((u.star || 1) - 1) * 0.18));
       resolveMonsterStrike(u, a);
       cleanupDead();
       if (checkStageEnd()) return;
       a.stage = 'return';
-      a.timer = 0.26;
-      a.dur = 0.26;
+      a.timer = 0.24;
+      a.dur = 0.24;
     }
   } else if (a.stage === 'cast') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
@@ -199,7 +232,8 @@ export function stepBattle(dt) {
     u.y = u.homeY + dir * (12 * (1 - p));
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
-      spawnShock(a.hitX, a.hitY, a.isBetrayal ? '#e879f9' : (def.accent || def.color), 76);
+      const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
+      spawnShock(a.hitX, a.hitY, fxColor, (u.star || 1) >= 3 ? 96 : 76);
       resolveMonsterStrike(u, a);
       cleanupDead();
       if (checkStageEnd()) return;
@@ -217,8 +251,8 @@ export function stepBattle(dt) {
       u.x = u.homeX;
       u.y = u.homeY;
       a.stage = 'pause';
-      a.timer = 0.22;
-      a.dur = 0.22;
+      a.timer = 0.20;
+      a.dur = 0.20;
     }
   } else if (a.stage === 'pause') {
     if (a.timer <= 0) {
@@ -230,12 +264,12 @@ export function stepBattle(dt) {
 function resolveMonsterStrike(u, anim) {
   const { W, H } = viewport;
   const isMine = u.side === 'mine';
-  const dmg = u.atk;
+  const dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
   const target = anim.targetUnit && anim.targetUnit.hp > 0 ? anim.targetUnit : null;
 
   SFX.hit();
-  state.hitstop = 0.14;
-  state.shake = Math.max(state.shake, 0.36);
+  state.hitstop = 0.13;
+  state.shake = Math.max(state.shake, (u.star || 1) >= 3 ? 0.52 : 0.36);
 
   if (target) {
     const effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
@@ -243,7 +277,22 @@ function resolveMonsterStrike(u, anim) {
     damageUnit(target, effectiveDmg);
     target.recoilY = target.side === 'enemy' ? -28 : 28;
 
-    // 🩸 血肉同化「溢出貫穿」
+    // 🌵 異變「荊棘外殼」：挨打反彈 40% 傷害給攻擊者！
+    if (target.mutations?.includes('thorns') && u.hp > 0) {
+      const refl = Math.max(2, Math.round(effectiveDmg * 0.4));
+      damageUnit(u, refl);
+      spawnShock(target.homeX, target.homeY, '#84cc16', 62);
+      spawnFloat(u.homeX, u.homeY - 62, `🌵 荊棘反傷 -${refl}`, '#a3e635', 16);
+    }
+
+    // 🩸 異變「斬殺狂潮」：擊殺敵怪後立刻追加 1 次追擊！
+    if (isMine && target.hp <= 0 && u.mutations?.includes('frenzy') && (u.frenzyCount || 0) < 2 && u.hp > 0) {
+      u.frenzyCount = (u.frenzyCount || 0) + 1;
+      state.battleQueue.unshift({ unit: u, isFrenzy: true });
+      spawnFloat(u.homeX, u.homeY - 62, '🩸 斬殺狂潮！再攻一次！', '#f87171', 16);
+    }
+
+    // 🩸 古神禁術「溢出貫穿」
     if (u.overkill && effectiveDmg > totalPool) {
       const overflow = Math.round(effectiveDmg - totalPool);
       if (overflow > 0) {
@@ -289,7 +338,7 @@ function resolveMonsterStrike(u, anim) {
   }
 
   if (u.special === 'vamp' && !anim.isBetrayal) {
-    const heal = Math.max(3, Math.round(dmg * 0.5));
+    const heal = Math.max(3, Math.round(dmg * ((u.star || 1) >= 2 ? 0.65 : 0.5)));
     if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
     else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + heal);
     spawnBurst(u.homeX, u.homeY, '#c084fc', 16);
@@ -344,12 +393,15 @@ function cleanupDead() {
       if (state.focusEnemyUid === u.uid) state.focusEnemyUid = null;
       spawnSkeletalDebris(u);
 
-      // ⏳ 亡靈契約：死後怨魂直擊敵方召喚師＋雙倍遺言！
-      if (isMineSide && u.deathVengeance) {
-        const vDmg = Math.max(5, u.atk);
+      // ⏳ 亡靈契約 或 💀 異變「怨魂自爆」
+      const hasVengeance = isMineSide && u.deathVengeance;
+      const hasSoulBomb = isMineSide && u.mutations?.includes('soul_bomb');
+      if (hasVengeance || hasSoulBomb) {
+        const mult = (hasVengeance ? 1 : 0) + (hasSoulBomb ? 1 : 0);
+        const vDmg = Math.max(5, u.atk * mult);
         state.enemyHp = Math.max(0, state.enemyHp - vDmg);
         spawnProjectile(u.homeX, u.homeY, W / 2, 26, '#fde047', 'orb', 0.25);
-        spawnFloat(W / 2, 34, `⏳ 怨魂復仇 -${vDmg}!`, '#fde047', 19);
+        spawnFloat(W / 2, 34, `${hasSoulBomb ? '💀 怨魂自爆' : '⏳ 怨魂復仇'} -${vDmg}!`, '#fde047', 19);
       }
 
       if (u.special === 'boom') {
@@ -369,6 +421,7 @@ function cleanupDead() {
           uid: Math.random().toString(36).slice(2),
           side: u.side, monId: 'slime', star: 1, name: '殘影黏魔', icon: '💧', color: '#22d3ee',
           maxHp: hpSplit, hp: hpSplit, atk: (isMineSide && u.deathVengeance) ? 14 : 8, shield: 0, special: null,
+          mutations: [],
           hitFlash: 0, powerFlash: 0.8, recoilY: 0, wobble: 0,
           homeX: u.homeX, homeY: u.homeY, x: u.homeX, y: u.homeY
         });
@@ -395,11 +448,16 @@ function checkStageEnd() {
 
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
+      const payout = grantRunSouls(true);
       showStoryCard(
-        { ...STORY_SCENES.ending, btn: '🔥 強化梯隊並挑戰無盡深淵（第 7 戰+）' },
+        {
+          ...STORY_SCENES.ending,
+          body: `${STORY_SCENES.ending.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
+          btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
+        },
         () => showRosterUpgrade(onNextStageCb),
-        '🔄 見好就收 · 重新開局',
-        onRestartCb
+        '🕯️ 返回鎮魂培育室',
+        onOpenSanctumCb || onRestartCb
       );
       return true;
     }
@@ -420,8 +478,9 @@ function checkStageEnd() {
     state.phase = 'GAMEOVER';
     SFX.lose();
     saveBestStage();
+    const payout = grantRunSouls(false);
     updateUI();
-    showGameOver(onRestartCb);
+    showGameOver(onRestartCb, onOpenSanctumCb, payout);
     return true;
   }
   return false;

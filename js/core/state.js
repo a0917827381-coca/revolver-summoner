@@ -1,9 +1,18 @@
-// 全域狀態管理 + 瀕死餘燼、孤注一擲、祭壇異變、站位集火與特效池
+// 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈）
 
 const SAVE_KEY = 'revolver_summoner_save_v1';
+const META_KEY = 'revolver_summoner_meta_v5';
+
+const DEFAULT_META = {
+  souls: 45, // 新手贈送 45 鎮魂幣，進培育室就能立刻體驗升級或解鎖！
+  unlocked: ['golem', 'archer', 'dragon'],
+  monLevels: { golem: 1, archer: 1, dragon: 1 },
+  loadout: ['golem', 'archer', 'dragon'],
+  talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 }
+};
 
 export const state = {
-  phase: 'LOADING', // LOADING | PROLOGUE | ROULETTE | BATTLE | REWARD | STORY | GAMEOVER
+  phase: 'LOADING', // LOADING | SANCTUM | PROLOGUE | ROULETTE | PRE_BATTLE | BATTLE | REWARD | STORY | GAMEOVER
   stage: 1,
   roundNum: 1,
   clearedMain: false,
@@ -13,7 +22,7 @@ export const state = {
   enemyMaxHp: 75,
   stageSpec: null,
   altarAffix: null,
-  roster: [],
+  roster: [], // [{ id, star, mutations: [] }]
   chambers: [],
   chamberIdx: 0,
   turn: 'mine',
@@ -25,10 +34,11 @@ export const state = {
   busy: false,
   aiTimer: 0,
   // Tactical Depth Systems
-  embers: 0,             // 0..3 瀕死餘燼（滿 3 格發動 3 選 1 古神禁術）
-  allIn: false,          // 🔥 孤注一擲（中實彈 -25 HP，空彈額外 +1★）
-  selectedUnitUid: null, // 點擊我方怪獸交換站位
-  focusEnemyUid: null,   // 點擊敵方怪獸設為集火目標
+  embers: 0,
+  allIn: false,
+  usedAllInThisRound: false,
+  selectedUnitUid: null,
+  focusEnemyUid: null,
   // Units & Battle
   myUnits: [],
   enemyUnits: [],
@@ -49,10 +59,47 @@ export const state = {
   debris: [],
   particles: [],
   floats: [],
-  // Run stats
-  stats: { wins: 0, blanks: 0, bangs: 0 },
-  bestStage: 1
+  // Run stats & Meta Progression
+  stats: { wins: 0, blanks: 0, bangs: 0, allIns: 0 },
+  bestStage: 1,
+  meta: JSON.parse(JSON.stringify(DEFAULT_META))
 };
+
+export function loadMeta() {
+  try {
+    const raw = localStorage.getItem(META_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state.meta = {
+          souls: typeof parsed.souls === 'number' ? parsed.souls : DEFAULT_META.souls,
+          unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length >= 3 ? parsed.unlocked : [...DEFAULT_META.unlocked],
+          monLevels: { ...DEFAULT_META.monLevels, ...(parsed.monLevels || {}) },
+          loadout: Array.isArray(parsed.loadout) && parsed.loadout.length === 3 ? parsed.loadout : [...DEFAULT_META.loadout],
+          talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) }
+        };
+      }
+    }
+  } catch (_) {}
+}
+
+export function saveMeta() {
+  try {
+    localStorage.setItem(META_KEY, JSON.stringify(state.meta));
+  } catch (_) {}
+}
+
+/** 依本局勝場、勇氣空槍與孤注一擲次數結算並發放永久「🕯️ 鎮魂幣」 */
+export function grantRunSouls(isVictory = false) {
+  const fromWins = state.stats.wins * 22;
+  const fromBlanks = state.stats.blanks * 4;
+  const fromAllIns = (state.stats.allIns || 0) * 8;
+  const bonus = isVictory ? 50 : 10;
+  const total = Math.max(15, fromWins + fromBlanks + fromAllIns + bonus);
+  state.meta.souls += total;
+  saveMeta();
+  return { total, fromWins, fromBlanks, fromAllIns, bonus };
+}
 
 export function loadBestStage() {
   try {
@@ -62,6 +109,7 @@ export function loadBestStage() {
       if (data && typeof data.bestStage === 'number') state.bestStage = data.bestStage;
     }
   } catch (_) {}
+  loadMeta();
 }
 
 export function saveBestStage() {

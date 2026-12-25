@@ -20,17 +20,21 @@
         <div class="loader-core">🔫</div>
       </div>
       <div class="loader-title">六膛鎮魂場</div>
-      <div class="loader-sub" id="loaderStatus">正在喚醒深淵古神… 0 / 61 (0%)</div>
+      <div class="loader-sub" id="loaderStatus">正在喚醒深淵古神… 0 / 73 (0%)</div>
       <div class="loader-bar-wrap">
         <div class="loader-bar-fill" id="loaderBarFill" style="width:0%;"></div>
       </div>
-      <button class="primary-btn loader-enter hidden" id="btnEnterGame">🩸 踏入鎮魂場</button>
+      <div class="loader-btns hidden" id="loaderBtns">
+        <button class="primary-btn loader-enter" id="btnEnterGame">🩸 踏入鎮魂場</button>
+        <button class="secondary-btn loader-sanctum" id="btnOpenSanctum">🕯️ 進入鎮魂培育室（自選梯隊＆血脈）</button>
+      </div>
     </div>
 
     <!-- Top HUD -->
     <header class="hud">
       <div class="brand">🔫 六膛鎮魂場</div>
       <div class="hud-right">
+        <span class="pill soul-pill" id="hudSouls">🕯️ 45</span>
         <span class="pill" id="hudStage" style="color:#67e8f9;">第 1/6 戰</span>
         <span class="pill" id="hudRound" style="color:#fde047;">回合 1</span>
         <button class="icon-btn" id="btnSound" title="開關音效">🔊</button>
@@ -117,7 +121,7 @@
         </button>
       </div>
 
-      <!-- Pre-Battle Eldritch Command Controls (only shown right before battle when Embers = 3/3) -->
+      <!-- Pre-Battle Eldritch Command Controls -->
       <div class="btn-pair hidden" id="preBattlePair">
         <button class="big-btn eldritch" id="btnCommand">
           <span class="bt-main">👁️ 發動古神禁術！</span>
@@ -130,7 +134,7 @@
       </div>
     </section>
 
-    <!-- Story / Upgrade / Victory / Defeat Overlay -->
+    <!-- Story / Evolution Altar / Victory / Defeat Overlay -->
     <div class="overlay" id="overlay">
       <div class="story-tag hidden" id="ovTag"></div>
       <div class="ov-title" id="ovTitle"></div>
@@ -138,6 +142,25 @@
       <div class="reward-list hidden" id="rewardList"></div>
       <button class="primary-btn" id="ovBtn">繼續</button>
       <button class="secondary-btn hidden" id="ovBtn2">重新開局</button>
+    </div>
+
+    <!-- Sanctum of Soul Raising (Meta-Progression Overlay) -->
+    <div class="sanctum-overlay" id="sanctumOverlay">
+      <div class="sanctum-bg"></div>
+      <div class="sanctum-inner">
+        <header class="sanctum-head">
+          <div class="sanctum-title">🕯️ 鎮魂培育室</div>
+          <div class="sanctum-souls" id="sanctumSouls">🕯️ 45</div>
+        </header>
+        <div class="sanctum-tabs">
+          <button class="stab active" id="tabMonsters">🧬 梯隊＆怪獸培育</button>
+          <button class="stab" id="tabTalents">🩸 召喚師血脈</button>
+        </div>
+        <div class="sanctum-body" id="sanctumBody"></div>
+        <div class="sanctum-foot">
+          <button class="primary-btn" id="btnSanctumStart">🩸 帶著目前梯隊踏入鎮魂場！</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -158,11 +181,11 @@
     <div class="modal">
       <h2>🔫 六膛鎮魂場 · 正面對決規則</h2>
       <ul>
-        <li><strong>只能對自己開槍（零作弊）：</strong>你與對手共用一把 <strong>1 實彈、5 空彈</strong> 的魔導左輪，槍口永遠只能對準自己，絕無偷看或改彈。</li>
-        <li><strong>空彈（⚪ 咔噠！）＝ 勇氣召喚：</strong>每安全開出 1 槍，依序召喚<strong>先鋒 → 菁英 → 王牌神獸</strong>！場上最多 <strong>4 隻不同怪</strong>，開到同種怪會直接<strong>升星強化</strong>；已滿 4 隻則<strong>自動獻祭強化最弱的怪</strong>！</li>
-        <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>每對自己開 1 發空彈 <strong>+1 格餘燼</strong>，扛下實彈 <strong>+2 格</strong>。集滿 3 格後，在<strong>雙方開完槍、準備開打前</strong>會跳出「古神禁術」按鈕，從 <strong>6 招隨機抽 3 選 1</strong> 逆轉戰局，再按「確認開戰」！</li>
-        <li><strong>🔥 孤注一擲 &amp; 戰前布陣：</strong>開槍前可開啟「孤注一擲」（中實彈改扣 25 HP，空彈額外 <strong>+1★</strong>）；點擊場上我方怪獸可<strong>交換站位</strong>（1 號位當主坦），點擊敵方怪獸可標記<strong>🎯 集火目標</strong>！</li>
-        <li><strong>實彈（💥 砰！）＝ 血祭開打：</strong>中實彈者扣 15 HP（孤注一擲 -25 HP），鮮血凝結成<strong>🩸 狂暴血靈</strong>並進入開戰！下一輪由中實彈者先開槍。</li>
+        <li><strong>只能對自己開槍（零作弊）：</strong>你與對手共用一把 <strong>1 實彈、5 空彈</strong> 的魔導左輪，槍口永遠只能對準自己。</li>
+        <li><strong>空彈 ＝ 勇氣召喚：</strong>依序召喚第 1 / 2 / 3 槍怪獸；場上最多 <strong>4 種怪</strong>，重複即<strong>共鳴升星</strong>，升至 <strong>3★ 觸發👑古神化覺醒</strong>！</li>
+        <li><strong>🧬 深淵培育祭壇（局內養成）：</strong>每戰獲勝可幫梯隊裝配<strong>古神異變器官</strong>（荊棘反傷、全隊護盾、雙重殘影、斬殺狂潮、怨魂自爆、賭徒血契）或進化升星！</li>
+        <li><strong>🕯️ 鎮魂培育室（局外永久養成）：</strong>每局依勝場、勇氣空槍與孤注一擲結算<strong>鎮魂幣</strong>，可永久解鎖全部 9 隻怪獸、自由搭配出戰梯隊、永久升等與覺醒 4 條召喚師血脈！</li>
+        <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>空彈 +1、扛實彈 +2，滿 3 格於<strong>開戰前</strong>跳出 6 招抽 3 選 1 逆轉戰局！</li>
       </ul>
       <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>
     </div>
