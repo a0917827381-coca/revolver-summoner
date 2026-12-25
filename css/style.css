@@ -1075,3 +1075,59 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
 .sc-btn.gold { background: linear-gradient(180deg, #925b18, #5c350a); border-color: var(--bronze-hi); color: #fef3c7; }
 .sc-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .sanctum-foot { padding-top: 4px; }
+
+/* ===== Clickable HUD Soul Button & Story Archive ===== */
+.soul-btn {
+  cursor: pointer;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(180deg, rgba(120, 74, 22, 0.45), rgba(32, 20, 12, 0.9));
+  color: #fde68a;
+  transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+}
+.soul-btn:hover {
+  border-color: #fde047;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+}
+.soul-btn:active {
+  transform: scale(0.95);
+}
+.sanctum-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-card-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(15, 20, 34, 0.88);
+  border: 1px solid rgba(156, 122, 68, 0.35);
+  margin-bottom: 7px;
+}
+.story-card-item.locked {
+  opacity: 0.52;
+  border-color: rgba(71, 85, 105, 0.35);
+}
+.story-card-tag {
+  font-size: 10px;
+  color: #c4b5fd;
+  font-weight: 800;
+}
+.story-card-title {
+  font-size: 13px;
+  color: #fef3c7;
+  font-weight: 900;
+  margin-top: 2px;
+}
+.story-card-hint {
+  font-size: 10.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.story-reset-wrap {
+  margin-top: 10px;
+  text-align: center;
+}

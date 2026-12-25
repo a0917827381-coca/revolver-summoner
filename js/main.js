@@ -1,6 +1,6 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, loadBestStage } from './core/state.js';
+import { state, loadBestStage, hasSeenStory, markStorySeen } from './core/state.js';
 import { STAGES, ALTAR_AFFIXES } from './data/stages.js';
 import { STORY_SCENES } from './data/story.js';
 import { drawRandomCommands } from './data/commands.js';
@@ -66,6 +66,9 @@ function startStage() {
   state.enemyUnits = [];
   state.slashes = [];
   state.projectiles = [];
+  state.beams = [];
+  state.afterimages = [];
+  state.shieldBursts = [];
   state.debris = [];
   state.allIn = false;
   state.selectedUnitUid = null;
@@ -88,19 +91,31 @@ function initGame(skipPrologue = false) {
   state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
   state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
 
-  if (skipPrologue) {
+  if (skipPrologue || hasSeenStory('prologue')) {
     startStage();
   } else {
+    markStorySeen('prologue');
     state.phase = 'PROLOGUE';
     updateUI();
     showStoryCard(STORY_SCENES.prologue, () => startStage());
   }
 }
 
-function openSanctumScreen() {
+function openSanctumScreen(allowResume = false) {
+  const prevPhase = state.phase;
   hideOverlay();
   closeCommandPicker();
-  openSanctum(() => initGame(true));
+  if (allowResume && (prevPhase === 'ROULETTE' || prevPhase === 'PRE_BATTLE')) {
+    openSanctum(
+      () => initGame(true),
+      () => {
+        state.phase = prevPhase;
+        updateUI();
+      }
+    );
+  } else {
+    openSanctum(() => initGame(true));
+  }
 }
 
 function loop(ts) {
@@ -129,11 +144,21 @@ function loop(ts) {
 
   state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
   state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
+  state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
+  state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });
+  state.shieldBursts = state.shieldBursts.filter(sb => { sb.life -= dt; return sb.life > 0; });
   state.projectiles = state.projectiles.filter(pr => {
     pr.t += dt;
-    const p = Math.min(1, pr.t / pr.dur);
-    pr.x = pr.x0 + (pr.x1 - pr.x0) * p;
-    pr.y = pr.y0 + (pr.y1 - pr.y0) * p;
+    if (pr.t >= 0) {
+      const p = Math.min(1, pr.t / pr.dur);
+      const curve = Math.sin(p * Math.PI);
+      pr.x = pr.x0 + (pr.x1 - pr.x0) * p + (pr.curveX || 0) * curve;
+      pr.y = pr.y0 + (pr.y1 - pr.y0) * p - (pr.arcH || 0) * curve;
+      if (pr.trail) {
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > 7) pr.trail.shift();
+      }
+    }
     return pr.t < pr.dur;
   });
   state.debris = state.debris.filter(d => {
@@ -193,6 +218,14 @@ el.canvas.addEventListener('click', e => {
   if (msg) setLog(msg);
   updateUI();
 });
+
+if (el.hudSouls) {
+  el.hudSouls.addEventListener('click', () => {
+    if (state.shotSeq || state.busy || state.phase === 'BATTLE' || state.phase === 'LOADING') return;
+    SFX.click();
+    openSanctumScreen(state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE');
+  });
+}
 
 el.btnSound.addEventListener('click', () => {
   const on = toggleSound();

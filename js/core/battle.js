@@ -1,6 +1,6 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnFloat, saveBestStage, grantRunSouls } from './state.js';
+import { state, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
 import { STORY_SCENES } from '../data/story.js';
 import { SFX } from './audio.js';
@@ -11,10 +11,22 @@ import { startRouletteRound } from './roulette.js';
 
 const RANGED_STYLES = {
   archer: 'arrow',
-  bomber: 'orb',
-  slime: 'orb',
+  bomber: 'bomb',
   dragon: 'beam',
-  vampire: 'lance'
+  vampire: 'bat'
+};
+
+const ATTACK_STYLES = {
+  golem: 'slam',
+  titan: 'slam',
+  wolf: 'dash',
+  reaper: 'dash',
+  blood: 'dash',
+  archer: 'volley',
+  bomber: 'lob',
+  dragon: 'beam',
+  vampire: 'siphon',
+  slime: 'jelly'
 };
 
 const SKILL_LABELS = {
@@ -164,6 +176,7 @@ export function stepBattle(dt) {
       ? `👁️【${next.name}】陷入瘋狂，調轉武器狠劈自家陣營！`
       : `${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
 
+    const attackStyle = ATTACK_STYLES[next.monId] || (isRanged ? 'volley' : 'dash');
     state.activeAnim = {
       unit: next,
       isEcho,
@@ -173,9 +186,11 @@ export function stepBattle(dt) {
       isBetrayal: pick.isBetrayal,
       skillName,
       isRanged,
+      attackStyle,
+      ghostTimer: 0,
       stage: 'windup',
-      timer: isEcho || isFrenzy ? 0.24 : 0.34,
-      dur: isEcho || isFrenzy ? 0.24 : 0.34,
+      timer: isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32),
+      dur: isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32),
       tx: targetX,
       ty: isRanged ? targetY : meleeStopY,
       hitX: targetX,
@@ -191,35 +206,95 @@ export function stepBattle(dt) {
   if (a.stage === 'windup') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
     u.x = u.homeX;
-    u.y = u.homeY - dir * (14 * p);
+    u.y = u.homeY - dir * ((a.attackStyle === 'slam' ? 10 : 15) * p);
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
       if (a.isRanged) {
         SFX.cast();
-        spawnProjectile(u.homeX, u.homeY + dir * 20, a.hitX, a.hitY, fxColor, RANGED_STYLES[u.monId], 0.36);
-        spawnShock(u.homeX, u.homeY, fxColor, (u.star || 1) >= 3 ? 72 : 54);
-        a.stage = 'cast';
-        a.timer = 0.36;
-        a.dur = 0.36;
+        spawnShock(u.homeX, u.homeY, fxColor, (u.star || 1) >= 3 ? 78 : 56);
+        if (a.attackStyle === 'volley') {
+          [-16, 0, 16].forEach((cx, i) => {
+            spawnProjectile(u.homeX, u.homeY + dir * 18, a.hitX, a.hitY, fxColor, 'arrow', 0.28, { delay: i * 0.06, curveX: cx });
+          });
+          a.stage = 'cast';
+          a.timer = 0.40;
+          a.dur = 0.40;
+        } else if (a.attackStyle === 'lob') {
+          spawnProjectile(u.homeX, u.homeY + dir * 10, a.hitX, a.hitY, '#fb923c', 'bomb', 0.40, { arcH: 68 });
+          a.stage = 'cast';
+          a.timer = 0.40;
+          a.dur = 0.40;
+        } else if (a.attackStyle === 'beam') {
+          const beamEndY = a.hitEnemySummoner ? 24 : (a.targetUnit ? (u.side === 'mine' ? 24 : H - 24) : a.hitY);
+          spawnBeam(u.homeX, u.homeY + dir * 14, a.hitX, beamEndY, fxColor, '#fef9c3', (u.star || 1) >= 3 ? 28 : 20, 0.44, 'laser');
+          spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 16);
+          state.shake = Math.max(state.shake, 0.42);
+          a.stage = 'cast';
+          a.timer = 0.34;
+          a.dur = 0.34;
+        } else if (a.attackStyle === 'siphon') {
+          [-34, -12, 12, 34].forEach((cx, i) => {
+            spawnProjectile(u.homeX, u.homeY + dir * 12, a.hitX, a.hitY, '#c084fc', 'bat', 0.34, { delay: i * 0.045, curveX: cx });
+          });
+          a.stage = 'cast';
+          a.timer = 0.42;
+          a.dur = 0.42;
+        } else {
+          spawnProjectile(u.homeX, u.homeY + dir * 20, a.hitX, a.hitY, fxColor, RANGED_STYLES[u.monId], 0.36);
+          a.stage = 'cast';
+          a.timer = 0.36;
+          a.dur = 0.36;
+        }
       } else {
         SFX.slash();
         a.stage = 'lunge';
-        a.timer = 0.25;
-        a.dur = 0.25;
+        a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
+        a.dur = a.timer;
       }
     }
   } else if (a.stage === 'lunge') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
-    const ease = 1 - Math.pow(1 - p, 2.6);
+    const ease = a.attackStyle === 'slam'
+      ? p * p
+      : 1 - Math.pow(1 - p, 2.6);
+    let arcOffset = 0;
+    if (a.attackStyle === 'slam') arcOffset = -Math.sin(p * Math.PI) * 56;
+    else if (a.attackStyle === 'jelly') arcOffset = -Math.sin(p * Math.PI) * 34;
+
     u.x = u.homeX + (a.tx - u.homeX) * ease;
-    u.y = u.homeY + (a.ty - u.homeY) * ease;
+    u.y = u.homeY + (a.ty - u.homeY) * ease + arcOffset;
+
+    if (a.attackStyle === 'dash') {
+      a.ghostTimer = (a.ghostTimer || 0) - dt;
+      if (a.ghostTimer <= 0) {
+        const def = MONSTERS[u.monId] || MONSTERS.blood;
+        spawnAfterimage(u.x, u.y, a.isBetrayal ? '#e879f9' : (def.accent || def.color), 28);
+        a.ghostTimer = 0.045;
+      }
+    }
+
     if (a.timer <= 0) {
       u.x = a.tx;
       u.y = a.ty;
       const def = MONSTERS[u.monId] || MONSTERS.blood;
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
-      spawnSlash(a.hitX, a.hitY, fxColor, dir, 1.25 + Math.min(0.6, ((u.star || 1) - 1) * 0.18));
+      const slashScale = 1.25 + Math.min(0.6, ((u.star || 1) - 1) * 0.18);
+      if (a.attackStyle === 'slam') {
+        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale * 1.15, 'heavy');
+        spawnShock(a.hitX, a.hitY, fxColor, 108);
+        spawnShock(a.hitX, a.hitY, '#fde047', 66);
+        spawnBurst(a.hitX, a.hitY, '#94a3b8', 14);
+        state.shake = Math.max(state.shake, 0.58);
+      } else if (a.attackStyle === 'dash') {
+        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale, 'cross');
+        spawnBurst(a.hitX, a.hitY, '#f87171', 12);
+      } else if (a.attackStyle === 'jelly') {
+        spawnShock(a.hitX, a.hitY, '#22d3ee', 74);
+        spawnBurst(a.hitX, a.hitY, '#67e8f9', 22);
+      } else {
+        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale, 'arc');
+      }
       resolveMonsterStrike(u, a);
       cleanupDead();
       if (checkStageEnd()) return;
@@ -234,7 +309,16 @@ export function stepBattle(dt) {
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
-      spawnShock(a.hitX, a.hitY, fxColor, (u.star || 1) >= 3 ? 96 : 76);
+      if (a.attackStyle === 'lob') {
+        spawnShock(a.hitX, a.hitY, '#f97316', 104);
+        spawnShock(a.hitX, a.hitY, '#fde047', 64);
+        spawnBurst(a.hitX, a.hitY, '#fb923c', 26);
+      } else if (a.attackStyle === 'siphon') {
+        spawnShock(a.hitX, a.hitY, '#c084fc', 82);
+        spawnBeam(a.hitX, a.hitY, W / 2, u.side === 'mine' ? H - 16 : 16, '#4ade80', '#bbf7d0', 9, 0.45, 'siphon');
+      } else {
+        spawnShock(a.hitX, a.hitY, fxColor, (u.star || 1) >= 3 ? 96 : 76);
+      }
       resolveMonsterStrike(u, a);
       cleanupDead();
       if (checkStageEnd()) return;
@@ -351,9 +435,11 @@ function resolveMonsterStrike(u, anim) {
 function damageUnit(u, amount) {
   let dmg = amount;
   if (u.shield > 0) {
+    const shattered = dmg >= u.shield;
     const ab = Math.min(u.shield, dmg);
     u.shield -= ab;
     dmg -= ab;
+    spawnShieldBurst(u.homeX, u.homeY, shattered);
   }
   u.hp = Math.max(0, u.hp - dmg);
   u.hitFlash = 1;
@@ -450,21 +536,46 @@ function checkStageEnd() {
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
       const payout = grantRunSouls(true);
-      showStoryCard(
-        {
-          ...STORY_SCENES.ending,
-          body: `${STORY_SCENES.ending.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
-          btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
-        },
-        () => showRosterUpgrade(onNextStageCb),
-        '🕯️ 返回鎮魂培育室',
-        onOpenSanctumCb || onRestartCb
-      );
+      if (!hasSeenStory('ending')) {
+        markStorySeen('ending');
+        showStoryCard(
+          {
+            ...STORY_SCENES.ending,
+            body: `${STORY_SCENES.ending.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
+            btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
+          },
+          () => showRosterUpgrade(onNextStageCb),
+          '🕯️ 返回鎮魂培育室',
+          onOpenSanctumCb || onRestartCb
+        );
+      } else {
+        showStoryCard(
+          {
+            tag: '🏆 再度稱霸六膛鎮魂場',
+            title: '👑 擊敗黃金大莊家！',
+            bg: STORY_SCENES.ending.bg,
+            body: `你再次擊潰主桌莊家！\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！\n（完整結局隨時可在培育室「📖 劇情回顧」重看）`,
+            btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
+          },
+          () => showRosterUpgrade(onNextStageCb),
+          '🕯️ 返回鎮魂培育室',
+          onOpenSanctumCb || onRestartCb
+        );
+      }
       return true;
     }
 
-    if (state.stage === 3) {
-      showStoryCard(STORY_SCENES.midAct, () => showRosterUpgrade(onNextStageCb));
+    const stageStoryMap = {
+      1: 'stage1_clear',
+      2: 'stage2_clear',
+      3: 'midAct',
+      4: 'stage4_clear',
+      5: 'stage5_clear'
+    };
+    const sceneId = stageStoryMap[state.stage];
+    if (sceneId && STORY_SCENES[sceneId] && !hasSeenStory(sceneId)) {
+      markStorySeen(sceneId);
+      showStoryCard(STORY_SCENES[sceneId], () => showRosterUpgrade(onNextStageCb));
       return true;
     }
 

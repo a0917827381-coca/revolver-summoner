@@ -350,7 +350,7 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
 export function updateUI() {
   el.hudStage.textContent = state.stage <= 6 ? `第 ${state.stage}/6 戰` : `無盡 第 ${state.stage} 戰`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
-  if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls}`;
+  if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls} ▾`;
 
   if (state.stageSpec) {
     if (state.stageSpec.avatarImg) {

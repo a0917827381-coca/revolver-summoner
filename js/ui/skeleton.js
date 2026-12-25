@@ -1,5 +1,5 @@
 // 純 JS 2D 骨骼關節動畫引擎（Cut-out / Skeletal Rig Renderer）
-// 支援預載全部圖檔（骨骼＋肖像＋場景＋異變／天賦圖示）、3★ 古神化旋轉符文光環與漂浮金粒、古神禁術狀態光環。
+// 支援分門別類待機動作、4 大專屬多段攻擊姿態（躍砸／殘影連斬／拉弓齊射／吐息吸魂／果凍彈跳）、受擊擠壓回彈與 3★ 古神符文陣。
 
 import { MONSTERS } from '../data/monsters.js';
 
@@ -100,7 +100,7 @@ export function getRigScale(viewportH, star = 1) {
   return base * starMul;
 }
 
-export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280) {
+export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280, animMeta = null) {
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const t = u.wobble || 0;
   const hit = u.hitFlash || 0;
@@ -117,59 +117,233 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
   const hasPngRig = !!(imgBody || imgHead || imgArmL || imgArmR);
 
   const starScale = getRigScale(viewportH, u.star);
+  const rigStyle = def.rigStyle || 'heavy';
+  const isFlying = rigStyle === 'winged' || rigStyle === 'dragon' || u.monId === 'blood';
 
-  const speed = 2.6;
-  const breathY = animState === 'idle' ? Math.sin(t * speed) * (hasPngRig ? 3.8 : 2.4) : 0;
-  let scaleX = (1 - Math.sin(t * speed) * (hasPngRig ? 0.04 : 0.03)) * starScale;
-  let scaleY = (1 + Math.sin(t * speed) * (hasPngRig ? 0.06 : 0.045)) * starScale;
-
-  let headTilt = hit > 0.2 ? -0.38 : Math.sin(t * speed - 0.7) * (hasPngRig ? 0.16 : 0.09);
-  let armLRot = Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) - 0.16;
-  let armRRot = -Math.sin(t * speed) * (hasPngRig ? 0.34 : 0.22) + 0.18;
-  let weaponRot = Math.sin(t * speed + 0.5) * 0.14;
+  // 差異化待機動作：飛行懸浮 / 重裝沉重呼吸 / 野獸低伏 / 黏魔果凍彈跳
+  let speed = 2.6;
+  let breathY = 0;
+  let sxFactor = 1;
+  let syFactor = 1;
+  let headTilt = 0;
+  let armLRot = 0;
+  let armRRot = 0;
+  let weaponRot = 0;
   let bodyLean = 0;
 
-  if (animState === 'windup') {
-    scaleX = 1.12 * starScale;
-    scaleY = 0.88 * starScale;
-    bodyLean = dir * -0.14;
-    headTilt = dir * -0.18;
-    armLRot = -1.35;
-    armRRot = -1.55;
-    weaponRot = -0.65;
-  } else if (animState === 'strike') {
-    scaleX = 0.92 * starScale;
-    scaleY = 1.12 * starScale;
-    bodyLean = dir * 0.22;
-    headTilt = dir * 0.15;
-    armLRot = 0.85;
-    armRRot = 1.55;
-    weaponRot = 0.75;
+  if (animState === 'idle') {
+    if (isFlying) {
+      speed = 2.3;
+      breathY = Math.sin(t * speed) * 5.6 - 3;
+      sxFactor = 1 - Math.sin(t * speed) * 0.025;
+      syFactor = 1 + Math.sin(t * speed) * 0.035;
+      armLRot = Math.sin(t * 4.2) * 0.42 - 0.25;
+      armRRot = -Math.sin(t * 4.2) * 0.42 + 0.25;
+      headTilt = Math.sin(t * speed - 0.5) * 0.12;
+      weaponRot = Math.sin(t * 3.0) * 0.18;
+    } else if (rigStyle === 'heavy') {
+      speed = 1.65;
+      breathY = Math.sin(t * speed) * 2.5;
+      sxFactor = 1 + Math.sin(t * speed) * 0.035;
+      syFactor = 1 - Math.sin(t * speed) * 0.04;
+      armLRot = Math.sin(t * speed) * 0.18 - 0.1;
+      armRRot = -Math.sin(t * speed) * 0.18 + 0.12;
+      headTilt = Math.sin(t * speed - 0.8) * 0.08;
+      weaponRot = Math.sin(t * speed + 0.4) * 0.1;
+    } else if (rigStyle === 'beast') {
+      speed = 3.5;
+      breathY = Math.abs(Math.sin(t * speed)) * 2.8;
+      sxFactor = 1 + Math.sin(t * speed * 2) * 0.03;
+      syFactor = 1 - Math.sin(t * speed * 2) * 0.04;
+      bodyLean = dir * 0.08 + Math.sin(t * speed) * 0.05;
+      armLRot = Math.sin(t * speed) * 0.36 - 0.2;
+      armRRot = -Math.sin(t * speed) * 0.36 + 0.2;
+      headTilt = Math.sin(t * speed) * 0.18;
+      weaponRot = Math.sin(t * speed) * 0.22;
+    } else if (rigStyle === 'blob') {
+      speed = 3.2;
+      breathY = -Math.abs(Math.sin(t * speed)) * 4.2;
+      sxFactor = 1 + Math.cos(t * speed * 2) * 0.09;
+      syFactor = 1 - Math.cos(t * speed * 2) * 0.09;
+      armLRot = Math.sin(t * speed) * 0.4;
+      armRRot = -Math.sin(t * speed) * 0.4;
+      headTilt = Math.sin(t * speed) * 0.14;
+    } else {
+      breathY = Math.sin(t * speed) * (hasPngRig ? 3.5 : 2.2);
+      sxFactor = 1 - Math.sin(t * speed) * 0.035;
+      syFactor = 1 + Math.sin(t * speed) * 0.05;
+      headTilt = Math.sin(t * speed - 0.7) * 0.14;
+      armLRot = Math.sin(t * speed) * 0.3 - 0.15;
+      armRRot = -Math.sin(t * speed) * 0.3 + 0.15;
+      weaponRot = Math.sin(t * speed + 0.5) * 0.14;
+    }
   }
 
+  // 專屬攻擊姿態（依 animStyle 與階段細緻演出）
+  const atkStyle = animMeta?.attackStyle || 'default';
+  const p = animMeta?.progress || 0;
+
+  if (animState === 'windup') {
+    if (atkStyle === 'slam') {
+      // 重裝深蹲蓄力＋高舉雙臂
+      sxFactor = 1.18;
+      syFactor = 0.82;
+      bodyLean = dir * -0.18;
+      headTilt = dir * -0.22;
+      armLRot = -2.05;
+      armRRot = 2.05;
+      weaponRot = -1.1;
+    } else if (atkStyle === 'dash') {
+      // 刺客低伏壓身蓄勢
+      sxFactor = 1.16;
+      syFactor = 0.84;
+      bodyLean = dir * 0.26;
+      headTilt = dir * -0.15;
+      armLRot = -1.6;
+      armRRot = -1.8;
+      weaponRot = -0.95;
+    } else if (atkStyle === 'volley') {
+      // 骨弓後仰拉滿光弦
+      sxFactor = 0.94;
+      syFactor = 1.08;
+      bodyLean = dir * -0.2;
+      headTilt = dir * -0.12;
+      armLRot = -1.45;
+      armRRot = 1.25;
+      weaponRot = -0.5;
+    } else if (atkStyle === 'lob') {
+      // 自爆侍從旋轉甩臂蓄力
+      sxFactor = 1.1;
+      syFactor = 0.9;
+      bodyLean = Math.sin(p * Math.PI * 3) * 0.28;
+      armLRot = -1.8 + p * 1.4;
+      armRRot = 1.9 - p * 1.4;
+      weaponRot = p * 2.2;
+    } else if (atkStyle === 'beam') {
+      // 星海古龍仰頭深吸聚氣
+      sxFactor = 1.12;
+      syFactor = 0.92;
+      bodyLean = dir * -0.24;
+      headTilt = dir * -0.42;
+      armLRot = -1.75;
+      armRRot = 1.75;
+      weaponRot = -0.7;
+    } else if (atkStyle === 'siphon') {
+      // 夜魘蝠魔振翅懸浮展開雙臂
+      breathY = -10 * p;
+      sxFactor = 1.08;
+      syFactor = 1.06;
+      armLRot = -1.9 + Math.sin(p * 12) * 0.35;
+      armRRot = 1.9 - Math.sin(p * 12) * 0.35;
+      headTilt = dir * -0.2;
+    } else if (atkStyle === 'jelly') {
+      // 黏魔極限壓扁蓄力彈跳
+      sxFactor = 1.32;
+      syFactor = 0.68;
+      armLRot = -1.1;
+      armRRot = 1.1;
+    } else {
+      sxFactor = 1.12;
+      syFactor = 0.88;
+      bodyLean = dir * -0.14;
+      headTilt = dir * -0.18;
+      armLRot = -1.35;
+      armRRot = -1.55;
+      weaponRot = -0.65;
+    }
+  } else if (animState === 'strike') {
+    if (atkStyle === 'slam') {
+      // 空中騰躍拉伸 → 落地重砸擠壓
+      if (p < 0.75) {
+        sxFactor = 0.88;
+        syFactor = 1.18;
+        bodyLean = dir * 0.16;
+        armLRot = -2.2;
+        armRRot = 2.2;
+        weaponRot = -1.3;
+      } else {
+        sxFactor = 1.24;
+        syFactor = 0.78;
+        bodyLean = dir * 0.34;
+        armLRot = 1.35;
+        armRRot = 1.85;
+        weaponRot = 1.25;
+      }
+    } else if (atkStyle === 'dash') {
+      // 殘影高速連斬
+      sxFactor = 0.88;
+      syFactor = 1.14;
+      bodyLean = dir * 0.36;
+      headTilt = dir * 0.2;
+      const swing = Math.sin(p * Math.PI * 2);
+      armLRot = 1.25 * swing;
+      armRRot = 1.95 * (swing >= 0 ? 1 : -0.8);
+      weaponRot = 1.35 * (swing >= 0 ? 1 : -1);
+    } else if (atkStyle === 'beam') {
+      // 猛然前傾噴吐星焰光束
+      sxFactor = 0.94;
+      syFactor = 1.12;
+      bodyLean = dir * 0.28;
+      headTilt = dir * 0.35;
+      armLRot = 0.95;
+      armRRot = -0.95;
+      weaponRot = 0.65;
+    } else if (atkStyle === 'siphon') {
+      // 懸浮聚魂收割
+      breathY = -8;
+      sxFactor = 0.95;
+      syFactor = 1.1;
+      armLRot = 1.1 + Math.sin(p * 14) * 0.3;
+      armRRot = -1.1 - Math.sin(p * 14) * 0.3;
+    } else if (atkStyle === 'jelly') {
+      // 空中拉長彈射
+      sxFactor = 0.78;
+      syFactor = 1.28;
+      bodyLean = dir * 0.25;
+    } else {
+      sxFactor = 0.92;
+      syFactor = 1.12;
+      bodyLean = dir * 0.22;
+      headTilt = dir * 0.15;
+      armLRot = 0.85;
+      armRRot = 1.55;
+      weaponRot = 0.75;
+    }
+  }
+
+  // 受擊擠壓回彈（Hit Squash & Recoil）
+  if (hit > 0.1) {
+    sxFactor *= 1 + hit * 0.18;
+    syFactor *= 1 - hit * 0.14;
+    headTilt = -0.42 * hit;
+  }
+
+  const scaleX = sxFactor * starScale;
+  const scaleY = syFactor * starScale;
   const wingFlap = Math.sin(t * 5.2) * 0.35;
 
   ctx.save();
   ctx.translate(u.x, u.y + breathY);
   if (u.phantom) ctx.globalAlpha = 0.78;
 
-  // 👑 3★+ 古神化專屬：旋轉金紅法陣光環＋繞體金塵！
+  // 👑 3★+ 古神化專屬：旋轉金紅法陣光環＋出手展開大法陣！
   if (isEvolved && hasPngRig) {
     const now = performance.now() / 1000;
+    const castBoost = animState !== 'idle' ? 1.32 : 1.0;
     ctx.save();
-    ctx.rotate(now * 0.9);
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-    ctx.lineWidth = 2;
+    ctx.rotate(now * (animState !== 'idle' ? 2.4 : 0.9));
+    ctx.strokeStyle = animState !== 'idle' ? 'rgba(253, 224, 71, 0.92)' : 'rgba(251, 191, 36, 0.65)';
+    ctx.lineWidth = animState !== 'idle' ? 2.6 : 2;
     ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.arc(0, -6, 46 * starScale, 0, Math.PI * 2);
+    ctx.arc(0, -6, 46 * starScale * castBoost, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2;
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(Math.cos(a) * 46 * starScale, -6 + Math.sin(a) * 46 * starScale, 2.8, 0, Math.PI * 2);
+      ctx.arc(Math.cos(a) * 46 * starScale * castBoost, -6 + Math.sin(a) * 46 * starScale * castBoost, 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -177,7 +351,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
 
   // 暗黑角色背光光環
   if (hasPngRig) {
-    const auraR = (52 + (u.star > 1 ? 8 : 0) + (isEvolved ? 10 : 0) + (animState === 'windup' ? 14 : 0) + pwr * 22) * starScale;
+    const auraR = (52 + (u.star > 1 ? 8 : 0) + (isEvolved ? 10 : 0) + (animState === 'windup' ? 16 : 0) + pwr * 22) * starScale;
     const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, auraR);
     if (u.madness || u.phantom) {
       aura.addColorStop(0, 'rgba(192, 132, 252, 0.58)');
@@ -196,8 +370,8 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
       aura.addColorStop(0.55, 'rgba(16, 185, 129, 0.22)');
       aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
     } else if (pwr > 0.15 || animState === 'windup') {
-      aura.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
-      aura.addColorStop(0.55, 'rgba(110, 231, 183, 0.22)');
+      aura.addColorStop(0, 'rgba(253, 224, 71, 0.6)');
+      aura.addColorStop(0.55, 'rgba(110, 231, 183, 0.24)');
       aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
     } else if (u.side === 'mine') {
       aura.addColorStop(0, 'rgba(110, 231, 183, 0.42)');
@@ -253,7 +427,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
   const mainCol = hit > 0.25 ? '#ffffff' : def.color;
   const accCol = hit > 0.25 ? '#ffffff' : (def.accent || '#e2e8f0');
 
-  if (!hasPngRig && (def.rigStyle === 'winged' || def.rigStyle === 'dragon')) {
+  if (!hasPngRig && (rigStyle === 'winged' || rigStyle === 'dragon')) {
     [-1, 1].forEach(side => {
       ctx.save();
       ctx.translate(side * 10, -2);
@@ -293,8 +467,8 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
     ctx.strokeStyle = u.side === 'mine' ? '#e0f2fe' : '#1e293b';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    if (def.rigStyle === 'heavy') ctx.roundRect(-16, -13, 32, 30, 8);
-    else if (def.rigStyle === 'blob') ctx.ellipse(0, 4, 18, 15, 0, 0, Math.PI * 2);
+    if (rigStyle === 'heavy') ctx.roundRect(-16, -13, 32, 30, 8);
+    else if (rigStyle === 'blob') ctx.ellipse(0, 4, 18, 15, 0, 0, Math.PI * 2);
     else ctx.roundRect(-13, -11, 26, 27, 10);
     ctx.fill();
     ctx.stroke();
@@ -318,7 +492,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280)
     ctx.fill();
     ctx.translate(2, 10);
     if (imgWeapon) drawPartFitted(ctx, imgWeapon, 34, 0.5, 0.5);
-    else if (def.rigStyle === 'ranger' || def.rigStyle === 'heavy') {
+    else if (rigStyle === 'ranger' || rigStyle === 'heavy') {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(0, 0, 4.5, 0, Math.PI * 2);

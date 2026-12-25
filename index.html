@@ -34,7 +34,7 @@
     <header class="hud">
       <div class="brand">🔫 六膛鎮魂場</div>
       <div class="hud-right">
-        <span class="pill soul-pill" id="hudSouls">🕯️ 45</span>
+        <button class="pill soul-pill soul-btn" id="hudSouls" title="隨時開啟鎮魂培育室＆劇情回顧">🕯️ 45 ▾</button>
         <span class="pill" id="hudStage" style="color:#67e8f9;">第 1/6 戰</span>
         <span class="pill" id="hudRound" style="color:#fde047;">回合 1</span>
         <button class="icon-btn" id="btnSound" title="開關音效">🔊</button>
@@ -157,11 +157,13 @@
           <div class="sanctum-souls" id="sanctumSouls">🕯️ 45</div>
         </header>
         <div class="sanctum-tabs">
-          <button class="stab active" id="tabMonsters">🧬 梯隊＆怪獸培育</button>
-          <button class="stab" id="tabTalents">🩸 召喚師血脈</button>
+          <button class="stab active" id="tabMonsters">🧬 梯隊培育</button>
+          <button class="stab" id="tabTalents">🩸 血脈天賦</button>
+          <button class="stab" id="tabStory">📖 劇情回顧</button>
         </div>
         <div class="sanctum-body" id="sanctumBody"></div>
         <div class="sanctum-foot">
+          <button class="primary-btn hidden" id="btnSanctumResume">↩️ 返回目前對局</button>
           <button class="primary-btn" id="btnSanctumStart">🩸 帶著目前梯隊踏入鎮魂場！</button>
         </div>
       </div>

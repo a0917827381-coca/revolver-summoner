@@ -1,7 +1,8 @@
-// 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等與 4 條召喚師血脈天賦
+// 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等、4 條召喚師血脈與「📖 劇情回顧」
 
-import { state, saveMeta } from '../core/state.js';
+import { state, saveMeta, hasSeenStory, resetSeenStories } from '../core/state.js';
 import { MONSTERS, TIER_POOLS } from '../data/monsters.js';
+import { STORY_SCENES, STORY_ORDER } from '../data/story.js';
 import {
   TALENTS,
   MONSTER_UNLOCK_COSTS,
@@ -10,12 +11,15 @@ import {
   getTalentCost
 } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js';
 
-let activeTab = 'monsters'; // 'monsters' | 'talents'
+let activeTab = 'monsters'; // 'monsters' | 'talents' | 'story'
 let onStartRunCb = null;
+let onResumeCb = null;
 
-export function openSanctum(onStartRun) {
+export function openSanctum(onStartRun, onResume = null) {
   onStartRunCb = onStartRun;
+  onResumeCb = onResume;
   state.phase = 'SANCTUM';
   const wrap = document.getElementById('sanctumOverlay');
   if (wrap) {
@@ -34,6 +38,8 @@ export function renderSanctum() {
   const bodyEl = document.getElementById('sanctumBody');
   const tabMon = document.getElementById('tabMonsters');
   const tabTal = document.getElementById('tabTalents');
+  const tabStory = document.getElementById('tabStory');
+  const btnResume = document.getElementById('btnSanctumResume');
   const btnGo = document.getElementById('btnSanctumStart');
 
   if (!bodyEl) return;
@@ -42,11 +48,29 @@ export function renderSanctum() {
   if (tabMon && tabTal) {
     tabMon.classList.toggle('active', activeTab === 'monsters');
     tabTal.classList.toggle('active', activeTab === 'talents');
+    if (tabStory) tabStory.classList.toggle('active', activeTab === 'story');
     tabMon.onclick = () => { activeTab = 'monsters'; SFX.click(); renderSanctum(); };
     tabTal.onclick = () => { activeTab = 'talents'; SFX.click(); renderSanctum(); };
+    if (tabStory) tabStory.onclick = () => { activeTab = 'story'; SFX.click(); renderSanctum(); };
+  }
+
+  if (btnResume) {
+    if (onResumeCb) {
+      btnResume.classList.remove('hidden');
+      btnResume.onclick = () => {
+        SFX.click();
+        closeSanctum();
+        onResumeCb();
+      };
+    } else {
+      btnResume.classList.add('hidden');
+      btnResume.onclick = null;
+    }
   }
 
   if (btnGo) {
+    btnGo.className = onResumeCb ? 'secondary-btn' : 'primary-btn';
+    btnGo.textContent = onResumeCb ? '🔄 套用新梯隊重開一局' : '🩸 帶著目前梯隊踏入鎮魂場！';
     btnGo.onclick = () => {
       SFX.click();
       closeSanctum();
@@ -58,13 +82,14 @@ export function renderSanctum() {
 
   if (activeTab === 'monsters') {
     renderMonstersTab(bodyEl);
-  } else {
+  } else if (activeTab === 'talents') {
     renderTalentsTab(bodyEl);
+  } else {
+    renderStoryTab(bodyEl);
   }
 }
 
 function renderMonstersTab(container) {
-  // 1. 目前出戰梯隊預覽列
   const preview = document.createElement('div');
   preview.className = 'sanctum-loadout';
   const tierTags = ['第 1 槍先鋒', '第 2 槍菁英', '第 3 槍王牌'];
@@ -83,7 +108,6 @@ function renderMonstersTab(container) {
   });
   container.appendChild(preview);
 
-  // 2. 分階展示全部 9 隻怪獸（解鎖 / 設為出戰 / 永久升級）
   TIER_POOLS.forEach((pool, tierIdx) => {
     const secTitle = document.createElement('div');
     secTitle.className = 'sanctum-sec-title';
@@ -119,47 +143,48 @@ function renderMonstersTab(container) {
         const btnUnlock = document.createElement('button');
         btnUnlock.className = 'sc-btn gold';
         btnUnlock.disabled = state.meta.souls < unlockCost;
-        btnUnlock.textContent = `🔓 🕯️${unlockCost}`;
+        btnUnlock.textContent = `🔓 解鎖 🕯️${unlockCost}`;
         btnUnlock.onclick = () => {
           if (state.meta.souls < unlockCost) return;
           state.meta.souls -= unlockCost;
           state.meta.unlocked.push(monId);
           state.meta.monLevels[monId] = 1;
-          state.meta.loadout[tierIdx] = monId;
           saveMeta();
           SFX.upgrade();
+          updateUI();
           renderSanctum();
         };
         actBox.appendChild(btnUnlock);
       } else {
-        const btnEquip = document.createElement('button');
-        btnEquip.className = `sc-btn ${equipped ? 'active' : ''}`;
-        btnEquip.textContent = equipped ? '✔ 出戰中' : '設為出戰';
-        btnEquip.disabled = equipped;
-        btnEquip.onclick = () => {
+        const btnEq = document.createElement('button');
+        btnEq.className = `sc-btn ${equipped ? 'active' : 'equip'}`;
+        btnEq.disabled = equipped;
+        btnEq.textContent = equipped ? '✓ 出戰中' : '設為出戰';
+        btnEq.onclick = () => {
           state.meta.loadout[tierIdx] = monId;
           saveMeta();
           SFX.click();
           renderSanctum();
         };
-        actBox.appendChild(btnEquip);
+        actBox.appendChild(btnEq);
 
         const btnUp = document.createElement('button');
-        btnUp.className = 'sc-btn gold';
-        if (upCost === null) {
-          btnUp.textContent = 'MAX';
-          btnUp.disabled = true;
-        } else {
-          btnUp.textContent = `⬆ 🕯️${upCost}`;
+        btnUp.className = 'sc-btn up';
+        if (upCost !== null) {
           btnUp.disabled = state.meta.souls < upCost;
+          btnUp.textContent = `⬆ 升等 🕯️${upCost}`;
           btnUp.onclick = () => {
             if (state.meta.souls < upCost) return;
             state.meta.souls -= upCost;
             state.meta.monLevels[monId] = lv + 1;
             saveMeta();
             SFX.upgrade();
+            updateUI();
             renderSanctum();
           };
+        } else {
+          btnUp.disabled = true;
+          btnUp.textContent = '👑 MAX';
         }
         actBox.appendChild(btnUp);
       }
@@ -172,51 +197,108 @@ function renderMonstersTab(container) {
 function renderTalentsTab(container) {
   const hint = document.createElement('div');
   hint.className = 'sanctum-hint';
-  hint.textContent = '消耗「🕯️ 鎮魂幣」永久覺醒召喚師血脈，每局都會生效！';
+  hint.textContent = '血脈天賦為永久加成，每局開戰自動生效（局內升級不滅血脈也會立刻提升最大血量）。';
   container.appendChild(hint);
 
   TALENTS.forEach(tal => {
     const lv = state.meta.talents[tal.id] || 0;
     const cost = getTalentCost(tal, lv);
-    const pips = Array.from({ length: tal.maxLv }, (_, i) =>
-      `<span class="tal-pip ${i < lv ? 'lit' : ''}"></span>`
-    ).join('');
-
     const card = document.createElement('div');
-    card.className = 'sanctum-card talent';
+    card.className = 'sanctum-card talent-card';
     card.innerHTML = `
       <div class="sc-left">
-        <div class="sc-thumb-box talent-icon">
+        <div class="sc-thumb-box talent-img-box">
           <img src="${tal.img}" alt="${tal.name}" />
         </div>
         <div class="sc-info">
-          <div class="sc-title">${tal.name} <span class="sc-lv">Lv.${lv}/${tal.maxLv}</span></div>
-          <div class="tal-pips">${pips}</div>
-          <div class="sc-stats">${tal.desc(lv)}</div>
+          <div class="sc-title">${tal.icon} ${tal.name} <span class="sc-lv">Lv.${lv}/${tal.maxLv}</span></div>
+          <div class="sc-stats">${tal.desc}</div>
         </div>
       </div>
       <div class="sc-actions"></div>
     `;
 
     const actBox = card.querySelector('.sc-actions');
-    const btn = document.createElement('button');
-    btn.className = 'sc-btn gold';
-    if (cost === null) {
-      btn.textContent = '已滿級';
-      btn.disabled = true;
-    } else {
-      btn.textContent = `覺醒 🕯️${cost}`;
-      btn.disabled = state.meta.souls < cost;
-      btn.onclick = () => {
+    const btnUp = document.createElement('button');
+    btnUp.className = 'sc-btn gold';
+    if (cost !== null) {
+      btnUp.disabled = state.meta.souls < cost;
+      btnUp.textContent = `覺醒 🕯️${cost}`;
+      btnUp.onclick = () => {
         if (state.meta.souls < cost) return;
         state.meta.souls -= cost;
         state.meta.talents[tal.id] = lv + 1;
+        if (tal.id === 'vitality' && onResumeCb) {
+          state.playerMaxHp += 15;
+          state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
+        }
         saveMeta();
         SFX.upgrade();
+        updateUI();
         renderSanctum();
       };
+    } else {
+      btnUp.disabled = true;
+      btnUp.textContent = '👑 已滿級';
     }
-    actBox.appendChild(btn);
+    actBox.appendChild(btnUp);
     container.appendChild(card);
   });
+}
+
+function renderStoryTab(container) {
+  const seenCount = STORY_ORDER.filter(id => hasSeenStory(id)).length;
+  const hint = document.createElement('div');
+  hint.className = 'sanctum-hint';
+  hint.textContent = `已解鎖 ${seenCount} / ${STORY_ORDER.length} 段〈第一卷：六膛鎮魂場〉劇情。每段只在首次推進時自動播放一次，隨時可在此重看。`;
+  container.appendChild(hint);
+
+  STORY_ORDER.forEach(id => {
+    const scene = STORY_SCENES[id];
+    if (!scene) return;
+    const unlocked = hasSeenStory(id);
+    const card = document.createElement('div');
+    card.className = `story-card-item ${unlocked ? '' : 'locked'}`;
+    card.innerHTML = `
+      <div>
+        <div class="story-card-tag">${scene.tag}</div>
+        <div class="story-card-title">${unlocked ? scene.title : '🔒 尚未解鎖的章節'}</div>
+        <div class="story-card-hint">${unlocked ? '點擊右側按鈕即可重溫過場插畫與劇情' : scene.unlockHint}</div>
+      </div>
+      <div></div>
+    `;
+    const btnWrap = card.lastElementChild;
+    if (unlocked) {
+      const btnPlay = document.createElement('button');
+      btnPlay.className = 'sc-btn gold';
+      btnPlay.textContent = '▶ 重看';
+      btnPlay.onclick = () => {
+        SFX.click();
+        showStoryCard(
+          { ...scene, btn: '↩️ 返回劇情回顧' },
+          () => {
+            hideOverlay();
+            renderSanctum();
+          }
+        );
+      };
+      btnWrap.appendChild(btnPlay);
+    }
+    container.appendChild(card);
+  });
+
+  if (seenCount > 0) {
+    const resetWrap = document.createElement('div');
+    resetWrap.className = 'story-reset-wrap';
+    const btnReset = document.createElement('button');
+    btnReset.className = 'sc-btn';
+    btnReset.textContent = '🔄 重置劇情已讀紀錄（下次推進重新自動播放）';
+    btnReset.onclick = () => {
+      SFX.click();
+      resetSeenStories();
+      renderSanctum();
+    };
+    resetWrap.appendChild(btnReset);
+    container.appendChild(resetWrap);
+  }
 }
