@@ -448,3 +448,69 @@ canvas { width: 100%; height: 100%; display: block; }
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
 }
+
+/* ===== Story Cutscene Full-Bleed Background & Typewriter ===== */
+.overlay.story-mode {
+  justify-content: flex-end;
+  padding: 22px 18px 26px;
+  background: #05070d;
+  overflow: hidden;
+}
+.overlay.story-mode > *:not(.story-bg-layer) {
+  position: relative;
+  z-index: 2;
+}
+.story-bg-layer {
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  background-size: cover;
+  background-position: center top;
+  filter: brightness(0.88) contrast(1.06);
+  animation: storyKenBurns 14s ease-out forwards;
+}
+.story-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 7, 13, 0.12) 0%,
+    rgba(5, 7, 13, 0.35) 38%,
+    rgba(5, 7, 13, 0.88) 64%,
+    rgba(5, 7, 13, 0.98) 100%
+  );
+}
+@keyframes storyKenBurns {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.08); }
+}
+.overlay.story-mode .ov-sub {
+  background: rgba(8, 12, 22, 0.72);
+  border: 1px solid rgba(253, 230, 138, 0.22);
+  border-radius: 12px;
+  padding: 13px 15px;
+  min-height: 112px;
+  width: 100%;
+  text-align: left;
+  line-height: 1.7;
+  color: #f1f5f9;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.type-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  color: #fde047;
+  animation: cursorBlink 0.7s steps(2, start) infinite;
+}
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.story-skip-hint {
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.7);
+  margin-top: -2px;
+  letter-spacing: 0.5px;
+}

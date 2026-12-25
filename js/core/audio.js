@@ -64,6 +64,7 @@ export function toggleSound() {
 }
 
 export const SFX = {
+  typeTick: () => tone(640 + Math.random() * 140, 'triangle', 0.022, 0.032, 320),
   reload: () => [0, 65, 130, 195].forEach((d, i) => tone(520 + i * 80, 'triangle', 0.04, 0.08, 340, d / 1000)),
   heartbeat: () => {
     tone(68, 'sine', 0.14, 0.24, 34, 0);

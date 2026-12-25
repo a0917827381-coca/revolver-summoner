@@ -1,4 +1,4 @@
-// HUD 更新、對手對話氣泡、劇情插卡與戰後梯隊升級
+// HUD 更新、對手對話氣泡、過場背景逐字劇情演出與戰後梯隊升級
 
 import { state } from '../core/state.js';
 import { MONSTERS, TIER_POOLS, starMult, starStr } from '../data/monsters.js';
@@ -44,6 +44,26 @@ export const el = {
 };
 
 let bubbleTimer = null;
+let typeTimer = null;
+let typeSkipFn = null;
+
+function stopTypewriter() {
+  if (typeTimer) {
+    clearTimeout(typeTimer);
+    typeTimer = null;
+  }
+  typeSkipFn = null;
+  el.overlay.onclick = null;
+}
+
+function clearStoryBg() {
+  el.overlay.classList.remove('story-mode');
+  el.overlay.style.removeProperty('--story-bg');
+  const bgLayer = el.overlay.querySelector('.story-bg-layer');
+  if (bgLayer) bgLayer.remove();
+  const skipHint = el.overlay.querySelector('.story-skip-hint');
+  if (skipHint) skipHint.remove();
+}
 
 export function setLog(msg) {
   el.logBar.textContent = msg;
@@ -63,30 +83,94 @@ export function hideEnemyBubble() {
 }
 
 export function hideOverlay() {
+  stopTypewriter();
+  clearStoryBg();
   el.overlay.classList.remove('show');
 }
 
 export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null) {
+  stopTypewriter();
+  clearStoryBg();
+
+  if (scene.bg) {
+    el.overlay.classList.add('story-mode');
+    const bgLayer = document.createElement('div');
+    bgLayer.className = 'story-bg-layer';
+    bgLayer.style.backgroundImage = `url('${scene.bg}')`;
+    el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
+  }
+
   el.ovTag.textContent = scene.tag || '';
   el.ovTag.classList.toggle('hidden', !scene.tag);
   el.ovTitle.textContent = scene.title;
-  el.ovTitle.style.color = '#f59e0b';
-  el.ovSub.textContent = scene.body;
+  el.ovTitle.style.color = '#fde68a';
   el.rewardList.classList.add('hidden');
+
   el.ovBtn.textContent = scene.btn || '繼續';
-  el.ovBtn.classList.remove('hidden');
-  el.ovBtn.onclick = onContinue;
+  el.ovBtn.classList.add('hidden');
+  el.ovBtn.onclick = e => { e.stopPropagation(); onContinue(); };
+
+  el.ovBtn2.classList.add('hidden');
   if (btn2Text && onBtn2) {
     el.ovBtn2.textContent = btn2Text;
-    el.ovBtn2.classList.remove('hidden');
-    el.ovBtn2.onclick = onBtn2;
-  } else {
-    el.ovBtn2.classList.add('hidden');
+    el.ovBtn2.onclick = e => { e.stopPropagation(); onBtn2(); };
   }
+
+  // 逐字打字機浮現效果（點擊畫面可立即顯示全文）
+  const fullText = scene.body || '';
+  const textNode = document.createTextNode('');
+  const cursor = document.createElement('span');
+  cursor.className = 'type-cursor';
+  cursor.textContent = '▌';
+  el.ovSub.innerHTML = '';
+  el.ovSub.appendChild(textNode);
+  el.ovSub.appendChild(cursor);
+
+  const hint = document.createElement('div');
+  hint.className = 'story-skip-hint';
+  hint.textContent = '點擊畫面可加速顯示全文';
+  el.overlay.appendChild(hint);
+
+  let idx = 0;
+  const finishTyping = () => {
+    stopTypewriter();
+    textNode.nodeValue = fullText;
+    cursor.remove();
+    hint.remove();
+    el.ovBtn.classList.remove('hidden');
+    if (btn2Text && onBtn2) el.ovBtn2.classList.remove('hidden');
+  };
+
+  typeSkipFn = finishTyping;
+  el.overlay.onclick = () => {
+    if (typeSkipFn) typeSkipFn();
+  };
+
+  const step = () => {
+    if (idx >= fullText.length) {
+      finishTyping();
+      return;
+    }
+    const ch = fullText[idx];
+    idx += 1;
+    textNode.nodeValue = fullText.slice(0, idx);
+
+    if (idx % 2 === 1 && ch.trim() && SFX.typeTick) {
+      SFX.typeTick();
+    }
+
+    const isPause = '。！？…\n'.includes(ch);
+    const delay = isPause ? 155 : (ch === '，' || ch === '、' || ch === '：' ? 95 : 36);
+    typeTimer = setTimeout(step, delay);
+  };
+
   el.overlay.classList.add('show');
+  typeTimer = setTimeout(step, 180);
 }
 
 export function showRosterUpgrade(onNextStage) {
+  stopTypewriter();
+  clearStoryBg();
   el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = `🏆 擊敗【${state.stageSpec.name}】！`;
   el.ovTitle.style.color = '#22c55e';
@@ -141,6 +225,8 @@ export function showRosterUpgrade(onNextStage) {
 }
 
 export function showGameOver(onRestart) {
+  stopTypewriter();
+  clearStoryBg();
   el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '💀 召喚師落敗…';
   el.ovTitle.style.color = '#ef4444';

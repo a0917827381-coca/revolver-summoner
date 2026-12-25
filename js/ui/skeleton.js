@@ -18,7 +18,11 @@ function getPartImage(url) {
 
 /** 預載全部怪獸的骨骼 PNG 零件，回報 (loaded, total) 進度 */
 export function preloadAllMonsterAssets(onProgress) {
-  const urls = [];
+  const urls = [
+    'assets/bg/story_prologue.jpg',
+    'assets/bg/story_midAct.jpg',
+    'assets/bg/story_ending.jpg'
+  ];
   Object.values(MONSTERS).forEach(def => {
     if (!def.parts) return;
     Object.values(def.parts).forEach(u => {
