@@ -64,7 +64,6 @@ export function beginBattle() {
     if (state.myUnits[i]) {
       const mu = state.myUnits[i];
       mu.frenzyCount = 0;
-    u.shaken = false;
       q.push({ unit: mu, isEcho: false });
       if (mu.mutations?.includes('double_strike')) {
         q.push({ unit: mu, isEcho: true });
