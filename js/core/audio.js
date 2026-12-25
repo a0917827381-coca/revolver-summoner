@@ -1,4 +1,4 @@
-// 離線 Web Audio API 音效合成器（含心跳、轉輪棘輪、擊錘上膛、空擊、震耳槍聲、斬擊與施法音效）
+// 離線 Web Audio API 音效合成器（含點擊、心跳、轉輪棘輪、擊錘上膛、空擊、震耳槍聲、斬擊與施法音效）
 
 let audioCtx = null;
 let soundOn = true;
@@ -64,6 +64,7 @@ export function toggleSound() {
 }
 
 export const SFX = {
+  click: () => tone(780, 'triangle', 0.035, 0.075, 420),
   typeTick: () => tone(640 + Math.random() * 140, 'triangle', 0.022, 0.032, 320),
   reload: () => [0, 65, 130, 195].forEach((d, i) => tone(520 + i * 80, 'triangle', 0.04, 0.08, 340, d / 1000)),
   heartbeat: () => {

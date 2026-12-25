@@ -196,10 +196,15 @@ export const ELDRITCH_COMMANDS = [
 ];
 
 export function drawRandomCommands(count = 3) {
-  const pool = [...ELDRITCH_COMMANDS];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, count);
+  const shuffle = arr => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const usable = ELDRITCH_COMMANDS.filter(c => !c.canUse || c.canUse());
+  const locked = ELDRITCH_COMMANDS.filter(c => c.canUse && !c.canUse());
+  return [...shuffle(usable), ...shuffle(locked)].slice(0, count);
 }
