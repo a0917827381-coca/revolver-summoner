@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>左輪召喚師：六膛鎮魂場</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="phone">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="brand">🔫 六膛鎮魂場</div>
+      <div class="hud-right">
+        <span class="pill" id="hudStage" style="color:#67e8f9;">第 1/6 戰</span>
+        <span class="pill" id="hudRound" style="color:#fde047;">回合 1</span>
+        <button class="icon-btn" id="btnSound" title="開關音效">🔊</button>
+        <button class="icon-btn" id="btnHelp" title="玩法規則">？</button>
+      </div>
+    </header>
+
+    <!-- Enemy Summoner Strip + Speech Bubble -->
+    <section class="hp-strip top">
+      <div class="who">
+        <div class="av enemy" id="avEnemy">🤠</div>
+        <div class="who-info">
+          <div class="who-name" id="enemyName">鐵膽牛仔・阿傑</div>
+          <div class="who-sub" id="enemySub">盯著你手上的左輪…</div>
+        </div>
+      </div>
+      <div class="hp-box">
+        <div class="hp-num"><span style="color:#fca5a5;">敵方血量</span><span id="enemyHpTxt">75/75</span></div>
+        <div class="hp-track"><div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div></div>
+      </div>
+      <div class="speech-bubble hidden" id="enemyBubble"></div>
+    </section>
+
+    <!-- Center Vertical Arena & Shared 6-Chamber Revolver Canvas -->
+    <section class="stage-wrap" id="stageWrap">
+      <div class="odds-pill" id="oddsPill">
+        <span id="ammoTxt">💥 實彈 1 ｜ ⚪ 空彈 5</span>
+        <span class="pct low" id="pctTxt">實彈率 17%</span>
+      </div>
+      <canvas id="gameCanvas"></canvas>
+    </section>
+
+    <!-- Player Summoner Strip -->
+    <section class="hp-strip bot">
+      <div class="who">
+        <div class="av player active" id="avPlayer">🧙</div>
+        <div class="who-info">
+          <div class="who-name">無名召喚師・你</div>
+          <div class="who-sub" id="playerSub">輪到你對自己開槍！</div>
+        </div>
+      </div>
+      <div class="hp-box">
+        <div class="hp-num"><span style="color:#86efac;">我方血量</span><span id="playerHpTxt">100/100</span></div>
+        <div class="hp-track"><div class="hp-fill player" id="playerHpFill" style="width:100%;"></div></div>
+      </div>
+    </section>
+
+    <!-- 3-Tier Courage Summon Roster -->
+    <section class="roster-sec">
+      <div class="roster-head">
+        <span>🔥 勇氣召喚梯隊（對自己開空槍越多發，叫出越強的怪！）</span>
+        <span id="streakTxt" style="color:#fde047;">本輪已開 0 槍</span>
+      </div>
+      <div class="roster-grid" id="rosterGrid"></div>
+    </section>
+
+    <!-- Bottom Thumb Controls -->
+    <section class="thumb-zone">
+      <div class="log-bar" id="logBar">5 空 1 實彈裝填完畢！對自己扣板機召喚第一隻怪獸吧！</div>
+      <div class="btn-pair">
+        <button class="big-btn pull glow" id="btnPull">
+          <span class="bt-main" id="pullMain">🔫 對自己扣板機！</span>
+          <span class="bt-sub" id="pullSub">空彈召喚第 1 槍怪獸｜中實彈血祭開打</span>
+        </button>
+        <button class="big-btn pass" id="btnPass" disabled>
+          <span class="bt-main">✋ 把槍遞給對手</span>
+          <span class="bt-sub" id="passSub">至少先對自己開 1 槍</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Story / Upgrade / Victory / Defeat Overlay -->
+    <div class="overlay" id="overlay">
+      <div class="story-tag hidden" id="ovTag"></div>
+      <div class="ov-title" id="ovTitle"></div>
+      <div class="ov-sub" id="ovSub"></div>
+      <div class="reward-list hidden" id="rewardList"></div>
+      <button class="primary-btn" id="ovBtn">繼續</button>
+      <button class="secondary-btn hidden" id="ovBtn2">重新開局</button>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-bg" id="helpModal">
+    <div class="modal">
+      <h2>🔫 六膛鎮魂場 · 正面對決規則</h2>
+      <ul>
+        <li><strong>只能對自己開槍（零作弊）：</strong>你與對手共用一把 <strong>1 實彈、5 空彈</strong> 的魔導左輪，槍口永遠只能對準自己。</li>
+        <li><strong>空彈（⚪ 咔噠！）＝ 勇氣召喚：</strong>每安全開出 1 槍，依序召喚<strong>第 1 槍先鋒 → 第 2 槍菁英 → 第 3 槍王牌神獸</strong>！你可以繼續賭下一槍，或把槍遞給對手。</li>
+        <li><strong>實彈（💥 砰！）＝ 血祭並立刻開打：</strong>中實彈者扣 15 HP，鮮血凝結成<strong>🩸 狂暴血靈</strong>衝上戰場，雙方怪獸立刻正面衝刺互打！</li>
+        <li><strong>誰先開槍：</strong>第 1 回合固定你先手；第 2 回合起由<strong>上一輪中實彈的人先開槍</strong>（補償最安全的 1/6 起手）。</li>
+        <li><strong>最終勝負：</strong>雙方怪獸正面交鋒，存活怪獸直擊敵方召喚師血量，先打歸零者勝出！</li>
+      </ul>
+      <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
