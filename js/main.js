@@ -261,7 +261,9 @@ window.addEventListener('keydown', e => {
 
 // ===== Ritual Preloader Bootstrap =====
 window.onload = function () {
+  if (window.__BLOCKED_LINE_BROWSER__) return;
   loadBestStage();
+  if (!state.meta.unlockedCh2) state.chapter = 1;
   initCanvas(el.canvas, el.stageWrap);
   setBattleStarter(enterPreBattleOrFight);
   setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen);
@@ -294,12 +296,17 @@ window.onload = function () {
     }
     const btnEnterCh2 = document.getElementById('btnEnterCh2');
     if (btnEnterCh2) {
-      btnEnterCh2.onclick = () => {
-        unlockAudio();
-        state.chapter = 2;
-        if (preloader) preloader.classList.add('done');
-        initGame(false);
-      };
+      if (state.meta.unlockedCh2) {
+        btnEnterCh2.classList.remove('hidden');
+        btnEnterCh2.onclick = () => {
+          unlockAudio();
+          state.chapter = 2;
+          if (preloader) preloader.classList.add('done');
+          initGame(false);
+        };
+      } else {
+        btnEnterCh2.classList.add('hidden');
+      }
     }
     if (btnSanctum) {
       btnSanctum.onclick = () => {

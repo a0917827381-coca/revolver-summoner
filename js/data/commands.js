@@ -196,6 +196,7 @@ export const ELDRITCH_COMMANDS = [
 ,
   {
     id: 'absolute_zero',
+    chapterOnly: 2,
     icon: '❄️',
     name: '絕對零度',
     tag: '冰封王牌・跳過行動',
@@ -216,6 +217,7 @@ export const ELDRITCH_COMMANDS = [
   },
   {
     id: 'boiler_blast',
+    chapterOnly: 2,
     icon: '🔥',
     name: '鍋爐引爆',
     tag: '護盾轉真傷・直轟本體',
@@ -251,7 +253,8 @@ export function drawRandomCommands(count = 3) {
     }
     return a;
   };
-  const usable = ELDRITCH_COMMANDS.filter(c => !c.canUse || c.canUse());
-  const locked = ELDRITCH_COMMANDS.filter(c => c.canUse && !c.canUse());
+  const pool = ELDRITCH_COMMANDS.filter(c => !c.chapterOnly || c.chapterOnly === state.chapter);
+  const usable = pool.filter(c => !c.canUse || c.canUse());
+  const locked = pool.filter(c => c.canUse && !c.canUse());
   return [...shuffle(usable), ...shuffle(locked)].slice(0, count);
 }

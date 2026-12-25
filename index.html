@@ -5,8 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>左輪召喚師：六膛鎮魂場</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var isLine = /\bLine\//i.test(ua);
+      if (!isLine) return;
+      window.__BLOCKED_LINE_BROWSER__ = true;
+      try {
+        var u = new URL(window.location.href);
+        if (u.searchParams.get('openExternalBrowser') !== '1') {
+          u.searchParams.set('openExternalBrowser', '1');
+          window.location.replace(u.toString());
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+  <!-- LINE In-App Browser Blocker Overlay -->
+  <div class="line-block-overlay hidden" id="lineBlockOverlay">
+    <div class="line-block-card">
+      <div class="line-block-ico">🚫</div>
+      <div class="line-block-title">禁止使用 LINE 內建瀏覽器開啟</div>
+      <div class="line-block-desc">
+        為避免遊戲存檔遺失與畫面異常，本遊戲不支援在 LINE 內建視窗遊玩。<br/>
+        請改用 <strong>Chrome、Safari</strong> 或手機預設瀏覽器開啟！
+      </div>
+      <button class="primary-btn" id="btnOpenExtBrowser">🌐 立即用常用瀏覽器開啟</button>
+      <button class="secondary-btn" id="btnCopyExtLink">📋 複製連結（貼在 LINE 點擊自動外開）</button>
+      <div class="line-block-tip" id="lineCopyStatus">
+        若未自動跳轉：請點右下角／右上角「⋮」或分享圖示 → 選擇「以預設瀏覽器開啟」或「在 Safari 開啟」。
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      if (!window.__BLOCKED_LINE_BROWSER__) return;
+      var ov = document.getElementById('lineBlockOverlay');
+      if (ov) ov.classList.remove('hidden');
+      var getExtUrl = function () {
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.set('openExternalBrowser', '1');
+          return u.toString();
+        } catch (e) {
+          return window.location.href + (window.location.href.indexOf('?') >= 0 ? '&' : '?') + 'openExternalBrowser=1';
+        }
+      };
+      var btnOpen = document.getElementById('btnOpenExtBrowser');
+      if (btnOpen) {
+        btnOpen.onclick = function () {
+          var extUrl = getExtUrl();
+          var isAndroid = /Android/i.test(navigator.userAgent || '');
+          if (isAndroid) {
+            try {
+              var u = new URL(extUrl);
+              var intentUrl = 'intent://' + u.host + u.pathname + u.search + u.hash +
+                '#Intent;scheme=' + u.protocol.replace(':', '') +
+                ';action=android.intent.action.VIEW;end';
+              window.location.href = intentUrl;
+              setTimeout(function () { window.location.href = extUrl; }, 600);
+              return;
+            } catch (e) {}
+          }
+          window.location.href = extUrl;
+        };
+      }
+      var btnCopy = document.getElementById('btnCopyExtLink');
+      var statusEl = document.getElementById('lineCopyStatus');
+      if (btnCopy) {
+        btnCopy.onclick = function () {
+          var extUrl = getExtUrl();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(extUrl).then(function () {
+              if (statusEl) statusEl.textContent = '✅ 已複製含自動外開參數的網址！直接貼到 Chrome / Safari 或分享在 LINE 即可自動外開。';
+            }).catch(function () {
+              window.prompt('請長按複製以下網址，貼到外部瀏覽器開啟：', extUrl);
+            });
+          } else {
+            window.prompt('請長按複製以下網址，貼到外部瀏覽器開啟：', extUrl);
+          }
+        };
+      }
+    })();
+  </script>
   <div class="phone">
     <!-- Ritual Asset Preloader -->
     <div class="preloader" id="preloader">
@@ -26,7 +108,7 @@
       </div>
       <div class="loader-btns hidden" id="loaderBtns">
         <button class="primary-btn loader-enter" id="btnEnterGame">🩸 第一章：六膛鎮魂場（5空1實）</button>
-        <button class="primary-btn loader-ch2" id="btnEnterCh2">🚂 第二章：極寒列車（4空2實・雙彈清算）</button>
+        <button class="primary-btn loader-ch2 hidden" id="btnEnterCh2">🚂 第二章：極寒列車（4空2實・雙彈清算）</button>
         <button class="secondary-btn loader-sanctum" id="btnOpenSanctum">🕯️ 進入鎮魂培育室（自選梯隊＆血脈）</button>
       </div>
     </div>

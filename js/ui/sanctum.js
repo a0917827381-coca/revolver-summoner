@@ -90,20 +90,26 @@ export function renderSanctum() {
   }
 }
 
+const CH2_ONLY_MONSTERS = new Set(['frost_guard', 'ice_inquisitor', 'permafrost_mech']);
+
 function renderMonstersTab(container) {
-  const chBar = document.createElement('div');
-  chBar.className = 'sanctum-ch-switch';
-  const b1 = document.createElement('button');
-  b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
-  b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
-  b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
-  const b2 = document.createElement('button');
-  b2.className = `ch-pill-btn ch2 ${state.chapter === 2 ? 'active' : ''}`;
-  b2.textContent = '🚂 第二章：極寒列車 (4空2實)';
-  b2.onclick = () => { state.chapter = 2; SFX.click(); renderSanctum(); };
-  chBar.appendChild(b1);
-  chBar.appendChild(b2);
-  container.appendChild(chBar);
+  if (!state.meta.unlockedCh2) {
+    state.chapter = 1;
+  } else {
+    const chBar = document.createElement('div');
+    chBar.className = 'sanctum-ch-switch';
+    const b1 = document.createElement('button');
+    b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
+    b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
+    b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
+    const b2 = document.createElement('button');
+    b2.className = `ch-pill-btn ch2 ${state.chapter === 2 ? 'active' : ''}`;
+    b2.textContent = '🚂 第二章：極寒列車 (4空2實)';
+    b2.onclick = () => { state.chapter = 2; SFX.click(); renderSanctum(); };
+    chBar.appendChild(b1);
+    chBar.appendChild(b2);
+    container.appendChild(chBar);
+  }
 
   const preview = document.createElement('div');
   preview.className = 'sanctum-loadout';
@@ -130,6 +136,7 @@ function renderMonstersTab(container) {
     container.appendChild(secTitle);
 
     pool.forEach(monId => {
+      if (CH2_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh2) return;
       const def = MONSTERS[monId];
       const unlocked = state.meta.unlocked.includes(monId);
       const equipped = state.meta.loadout[tierIdx] === monId;
@@ -212,7 +219,7 @@ function renderMonstersTab(container) {
 function renderTalentsTab(container) {
   const hint = document.createElement('div');
   hint.className = 'sanctum-hint';
-  hint.textContent = '血脈天賦為永久加成，每局開戰自動生效（局內升級不滅血脈也會立刻提升最大血量）。';
+  hint.textContent = '永久加成，每局自動生效。';
   container.appendChild(hint);
 
   TALENTS.forEach(tal => {
@@ -227,7 +234,7 @@ function renderTalentsTab(container) {
         </div>
         <div class="sc-info">
           <div class="sc-title">${tal.icon} ${tal.name} <span class="sc-lv">Lv.${lv}/${tal.maxLv}</span></div>
-          <div class="sc-stats">${tal.desc}</div>
+          <div class="sc-stats">${typeof tal.desc === 'function' ? tal.desc(lv) : tal.desc}</div>
         </div>
       </div>
       <div class="sc-actions"></div>
@@ -262,45 +269,53 @@ function renderTalentsTab(container) {
 }
 
 function renderStoryTab(container) {
-  const allOrder = [...STORY_ORDER, ...STORY_ORDER_CH2];
+  const allOrder = state.meta.unlockedCh2 ? [...STORY_ORDER, ...STORY_ORDER_CH2] : [...STORY_ORDER];
   const allScenes = { ...STORY_SCENES, ...STORY_SCENES_CH2 };
-  const seenCount = allOrder.filter(id => hasSeenStory(id)).length;
+  const unlockedIds = allOrder.filter(id => hasSeenStory(id));
+  const seenCount = unlockedIds.length;
+
   const hint = document.createElement('div');
   hint.className = 'sanctum-hint';
-  hint.textContent = `已解鎖 ${seenCount} / ${allOrder.length} 段劇情（含第一卷＆第二卷）。每段只在首次推進時自動播放一次，隨時可在此重看。`;
+  hint.textContent = seenCount > 0
+    ? `已收錄 ${seenCount} 段解鎖劇情。每段僅在首次推進時自動播放一次，隨時可在此重溫。`
+    : '尚未解鎖任何劇情。推進主線並擊敗關卡頭目後，看過的章節將自動收錄於此。';
   container.appendChild(hint);
 
-  allOrder.forEach(id => {
+  if (seenCount === 0) {
+    const emptyBox = document.createElement('div');
+    emptyBox.className = 'story-empty-box';
+    emptyBox.innerHTML = '<div style="font-size:28px;margin-bottom:6px;">📜</div><div>踏入鎮魂場推進主線，親眼見證的章節才會出現在這裡。</div>';
+    container.appendChild(emptyBox);
+  }
+
+  unlockedIds.forEach(id => {
     const scene = allScenes[id];
     if (!scene) return;
-    const unlocked = hasSeenStory(id);
     const card = document.createElement('div');
-    card.className = `story-card-item ${unlocked ? '' : 'locked'}`;
+    card.className = 'story-card-item';
     card.innerHTML = `
       <div>
         <div class="story-card-tag">${scene.tag}</div>
-        <div class="story-card-title">${unlocked ? scene.title : '🔒 尚未解鎖的章節'}</div>
-        <div class="story-card-hint">${unlocked ? '點擊右側按鈕即可重溫過場插畫與劇情' : scene.unlockHint}</div>
+        <div class="story-card-title">${scene.title}</div>
+        <div class="story-card-hint">點擊右側按鈕即可重溫過場插畫與劇情</div>
       </div>
       <div></div>
     `;
     const btnWrap = card.lastElementChild;
-    if (unlocked) {
-      const btnPlay = document.createElement('button');
-      btnPlay.className = 'sc-btn gold';
-      btnPlay.textContent = '▶ 重看';
-      btnPlay.onclick = () => {
-        SFX.click();
-        showStoryCard(
-          { ...scene, btn: '↩️ 返回劇情回顧' },
-          () => {
-            hideOverlay();
-            renderSanctum();
-          }
-        );
-      };
-      btnWrap.appendChild(btnPlay);
-    }
+    const btnPlay = document.createElement('button');
+    btnPlay.className = 'sc-btn gold';
+    btnPlay.textContent = '▶ 重看';
+    btnPlay.onclick = () => {
+      SFX.click();
+      showStoryCard(
+        { ...scene, btn: '↩️ 返回劇情回顧' },
+        () => {
+          hideOverlay();
+          renderSanctum();
+        }
+      );
+    };
+    btnWrap.appendChild(btnPlay);
     container.appendChild(card);
   });
 

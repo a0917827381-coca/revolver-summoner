@@ -117,7 +117,7 @@ export const TALENTS = [
     name: '不滅血脈',
     maxLv: 5,
     costs: [25, 45, 70, 100, 140],
-    desc: lv => `開局最大血量 +${lv * 15}（下級 +${(lv + 1) * 15}）`
+    desc: lv => lv >= 5 ? '最大血量 +75（滿級）' : `最大血量 +${lv * 15} → +${(lv + 1) * 15}`
   },
   {
     id: 'ember_soul',
@@ -126,7 +126,7 @@ export const TALENTS = [
     name: '餘燼之瞳',
     maxLv: 2,
     costs: [50, 110],
-    desc: lv => `每戰開局自帶 +${lv} 格瀕死餘燼（下級 +${lv + 1}）`
+    desc: lv => lv >= 2 ? '開局餘燼 +2（滿級）' : `開局餘燼 +${lv} → +${lv + 1}`
   },
   {
     id: 'blood_lord',
@@ -135,7 +135,7 @@ export const TALENTS = [
     name: '血靈契約',
     maxLv: 4,
     costs: [30, 55, 85, 120],
-    desc: lv => `對手爆頭反噬為你凝出的狂暴血靈攻血 +${lv * 25}%（下級 +${(lv + 1) * 25}%）`
+    desc: lv => lv >= 4 ? '血靈攻血 +100%（滿級）' : `血靈攻血 +${lv * 25}% → +${(lv + 1) * 25}%`
   },
   {
     id: 'reroll_eye',
@@ -144,7 +144,7 @@ export const TALENTS = [
     name: '深淵凝視',
     maxLv: 3,
     costs: [35, 65, 100],
-    desc: lv => `戰後進化祭壇可免費重骰 ${lv} 次（下級 ${lv + 1} 次）`
+    desc: lv => lv >= 3 ? '祭壇重骰 3 次（滿級）' : `祭壇重骰 ${lv} → ${lv + 1} 次`
   }
 ];
 

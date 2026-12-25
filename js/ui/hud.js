@@ -1,6 +1,6 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state } from '../core/state.js';
+import { state, saveMeta } from '../core/state.js';
 import { MONSTERS, starMult, starStr } from '../data/monsters.js';
 import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
@@ -75,7 +75,10 @@ function stopTypewriter() {
 function clearStoryBg() {
   el.overlay.classList.remove('story-mode');
   el.overlay.classList.remove('altar-mode');
+  el.overlay.classList.remove('gameover-mode');
   el.overlay.style.removeProperty('--story-bg');
+  el.ovTitle.style.color = '';
+  el.ovSub.innerHTML = '';
   const bgLayer = el.overlay.querySelector('.story-bg-layer');
   if (bgLayer) bgLayer.remove();
   const skipHint = el.overlay.querySelector('.story-skip-hint');
@@ -208,7 +211,7 @@ export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null)
 }
 
 /** 戰後「🧬 深淵培育祭壇」：3 選 1 古神異變器官裝配 ＋ 共鳴進化升星（直衝 3★ 古神化）＋ 免費重骰 */
-export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
+export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = null, washOpen = false) {
   stopTypewriter();
   clearStoryBg();
   const remRerolls = rerollsLeft === null ? (state.meta.talents.reroll_eye || 0) : rerollsLeft;
@@ -344,28 +347,174 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null) {
   }
 
   el.rewardList.appendChild(subRow);
+
+  // 🧪 鎮魂幣洗器官面板（只要任一梯隊已有裝配器官即可開啟：重洗 🕯️15 ／ 摘除騰槽 🕯️10）
+  const hasAnyMut = state.roster.some(r => (r.mutations || []).length > 0);
+  if (hasAnyMut) {
+    const WASH_REROLL_COST = 15;
+    const WASH_REMOVE_COST = 10;
+    const washWrap = document.createElement('div');
+    washWrap.className = 'wash-wrap';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = `secondary-btn wash-toggle-btn ${washOpen ? 'active' : ''}`;
+    toggleBtn.textContent = washOpen
+      ? `▲ 收起鎮魂幣洗器官（持有 🕯️ ${state.meta.souls}）`
+      : `🧪 鎮魂幣洗器官（持有 🕯️ ${state.meta.souls} · 重洗 15 / 摘除 10）`;
+    washWrap.appendChild(toggleBtn);
+
+    const panel = document.createElement('div');
+    panel.className = `wash-panel ${washOpen ? '' : 'hidden'}`;
+
+    if (washNotice) {
+      const note = document.createElement('div');
+      note.className = 'wash-notice';
+      note.textContent = washNotice;
+      panel.appendChild(note);
+    }
+
+    state.roster.forEach((cur, tIdx) => {
+      const equipped = cur.mutations || [];
+      if (equipped.length === 0) return;
+      const def = MONSTERS[cur.id];
+      equipped.forEach((mid, mIdx) => {
+        const mu = MUTATIONS[mid];
+        if (!mu) return;
+        const candidates = chapterMuts.filter(m => !equipped.includes(m.id));
+        const row = document.createElement('div');
+        row.className = 'wash-row';
+        row.innerHTML = `
+          <div class="wash-info">
+            <img class="wash-ico" src="${mu.img}" alt="${mu.name}" />
+            <div>
+              <div class="wash-title">${tierLabels[tIdx]}【${def.name}】· ${mu.icon} ${mu.name}</div>
+              <div class="wash-desc">${mu.desc}</div>
+            </div>
+          </div>
+          <div class="wash-btns"></div>
+        `;
+        const btns = row.querySelector('.wash-btns');
+
+        const btnWash = document.createElement('button');
+        btnWash.className = 'wash-act-btn reroll';
+        btnWash.disabled = state.meta.souls < WASH_REROLL_COST || candidates.length === 0;
+        btnWash.textContent = `🎲 重洗 🕯️${WASH_REROLL_COST}`;
+        btnWash.onclick = () => {
+          if (state.meta.souls < WASH_REROLL_COST || candidates.length === 0) return;
+          state.meta.souls -= WASH_REROLL_COST;
+          const nextMut = candidates[Math.floor(Math.random() * candidates.length)];
+          cur.mutations[mIdx] = nextMut.id;
+          saveMeta();
+          SFX.upgrade();
+          updateUI();
+          showRosterUpgrade(
+            onNextStage,
+            remRerolls,
+            `✨ 已花費 🕯️${WASH_REROLL_COST} 將【${def.name}】的「${mu.name}」洗成「${nextMut.icon} ${nextMut.name}」！`,
+            true
+          );
+        };
+        btns.appendChild(btnWash);
+
+        const btnDel = document.createElement('button');
+        btnDel.className = 'wash-act-btn remove';
+        btnDel.disabled = state.meta.souls < WASH_REMOVE_COST;
+        btnDel.textContent = `✂️ 摘除 🕯️${WASH_REMOVE_COST}`;
+        btnDel.onclick = () => {
+          if (state.meta.souls < WASH_REMOVE_COST) return;
+          state.meta.souls -= WASH_REMOVE_COST;
+          cur.mutations.splice(mIdx, 1);
+          saveMeta();
+          SFX.click();
+          updateUI();
+          showRosterUpgrade(
+            onNextStage,
+            remRerolls,
+            `✂️ 已花費 🕯️${WASH_REMOVE_COST} 摘除【${def.name}】的「${mu.name}」，空出 1 格異變槽！`,
+            true
+          );
+        };
+        btns.appendChild(btnDel);
+
+        panel.appendChild(row);
+      });
+    });
+
+    toggleBtn.onclick = () => {
+      SFX.click();
+      const nowHidden = panel.classList.toggle('hidden');
+      toggleBtn.classList.toggle('active', !nowHidden);
+      toggleBtn.textContent = !nowHidden
+        ? `▲ 收起鎮魂幣洗器官（持有 🕯️ ${state.meta.souls}）`
+        : `🧪 鎮魂幣洗器官（持有 🕯️ ${state.meta.souls} · 重洗 15 / 摘除 10）`;
+    };
+
+    washWrap.appendChild(panel);
+    el.rewardList.appendChild(washWrap);
+  }
+
   el.overlay.classList.add('show');
 }
 
 export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   stopTypewriter();
   clearStoryBg();
-  el.ovTag.textContent = '💀 鎮魂結算';
-  el.ovTag.classList.remove('hidden');
-  el.ovTitle.textContent = '召喚師落敗…';
-  el.ovTitle.style.color = '#ef4444';
 
-  const soulLine = payout
-    ? `\n\n🕯️ 結算獲得 +${payout.total} 鎮魂幣（勝場 +${payout.fromWins} / 空槍 +${payout.fromBlanks} / 孤注一擲 +${payout.fromAllIns}）\n目前持有：🕯️ ${state.meta.souls} 枚`
-    : '';
-  el.ovSub.textContent = `止步第 ${state.stage} 戰（歷史最高第 ${state.bestStage} 戰）\n累計勝場 ${state.stats.wins} · 勇氣空槍 ${state.stats.blanks} 次${soulLine}`;
+  el.overlay.classList.add('gameover-mode');
+  const bgLayer = document.createElement('div');
+  bgLayer.className = 'story-bg-layer gameover-bg-layer';
+  bgLayer.style.backgroundImage = "url('assets/bg/gameover_bg.jpg')";
+  el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
+
+  el.ovTag.textContent = state.chapter === 2 ? '💀 鎮魂清算 · 凍結於極寒列車' : '💀 鎮魂清算 · 命懸六膛';
+  el.ovTag.classList.remove('hidden');
+  el.ovTitle.textContent = '召 喚 師 殞 落';
+
+  const epitaph = state.chapter === 2
+    ? '「極寒列車的汽笛漸遠，你的意識永遠留在了結霜的車廂裡…」'
+    : '「左輪的硝煙尚未散去，你的意識已被深淵徹底吞沒…」';
+
+  const payoutHtml = payout ? `
+    <div class="go-payout">
+      <div class="go-payout-top">
+        <span class="go-payout-label">🕯️ 鎮魂結算</span>
+        <span class="go-payout-gain">+${payout.total} 枚</span>
+        <span class="go-payout-total">持有 🕯️ ${state.meta.souls}</span>
+      </div>
+      <div class="go-payout-detail">勝場 +${payout.fromWins} · 空槍 +${payout.fromBlanks} · 孤注一擲 +${payout.fromAllIns}</div>
+    </div>
+  ` : '';
+
+  el.ovSub.innerHTML = `
+    <div class="go-epitaph">${epitaph}</div>
+    <div class="go-card">
+      <div class="go-stats">
+        <div class="go-stat">
+          <div class="go-stat-lbl">止步關卡</div>
+          <div class="go-stat-val">第 ${state.stage} 戰</div>
+          <div class="go-stat-sub">最高 第 ${state.bestStage} 戰</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-lbl">本局勝場</div>
+          <div class="go-stat-val">${state.stats.wins} 勝</div>
+          <div class="go-stat-sub">${state.chapter === 2 ? '極寒列車' : '六膛鎮魂場'}</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-lbl">勇氣空槍</div>
+          <div class="go-stat-val">${state.stats.blanks} 次</div>
+          <div class="go-stat-sub">孤注 ${state.stats.allIns || 0} 次</div>
+        </div>
+      </div>
+      ${payoutHtml}
+    </div>
+  `;
   el.rewardList.classList.add('hidden');
 
   if (onOpenSanctum) {
     el.ovBtn.textContent = '🕯️ 前往鎮魂培育室（強化血脈＆怪獸）';
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onOpenSanctum;
-    el.ovBtn2.textContent = '🔄 直接再戰一局';
+    el.ovBtn2.textContent = '🔄 擦乾血跡・再戰一局';
     el.ovBtn2.classList.remove('hidden');
     el.ovBtn2.onclick = onRestart;
   } else {
