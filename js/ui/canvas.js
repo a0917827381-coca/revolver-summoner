@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.3';
-import { starStr } from '../data/monsters.js?v=9.3';
-import { MUTATIONS } from '../data/evolution.js?v=9.3';
-import { SFX } from '../core/audio.js?v=9.3';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.3';
+import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.4';
+import { starStr } from '../data/monsters.js?v=9.4';
+import { MUTATIONS } from '../data/evolution.js?v=9.4';
+import { SFX } from '../core/audio.js?v=9.4';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.4';
 
 let canvasEl = null;
 let ctx = null;
@@ -79,7 +79,7 @@ export function setCanvasQteHandlers(handlers) {
 
 /** 畫布互動點擊：開槍心跳壓槍 QTE、戰中破綻補槍／瞬間格擋、戰前換位／集火 */
 export function handleCanvasTap(clientX, clientY) {
-  if (!canvasEl) return null;
+  if (!canvasEl || state.snipe?.active || state.phase === 'FINISHING') return null;
   const rect = canvasEl.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
@@ -1147,6 +1147,12 @@ export function drawCanvas() {
   if (state.phase === 'BATTLE') {
     drawBattleActiveQte(W, H, now);
   }
+  if (state.snipe && state.snipe.active) {
+    drawBulletTimeSnipe(W, H, now);
+  }
+  if (state.phase === 'FINISHING' && state.stageEndPending) {
+    drawFinishingOverlay(W, H);
+  }
 
   if (state.shotSeq) {
     drawShotCinematic();
@@ -1536,4 +1542,206 @@ function drawUltimateFx(W, H) {
 
     ctx.restore();
   });
+}
+
+/** 子彈時間・拖曳狙擊視覺層（慢動作暗角、雷射瞄準線、六膛十字準星與目標鎖定框） */
+function drawBulletTimeSnipe(W, H, now) {
+  const sn = state.snipe;
+  if (!sn || !sn.active) return;
+
+  if (sn.inCancelZone) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 16, 0.36)';
+    ctx.fillRect(0, 0, W, H);
+    const pulseY = Math.sin(now * 10) * 5;
+    ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde047';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 8;
+    ctx.fillText('▲ 繼續往上拖曳進入子彈時間瞄準', W / 2, H - 36 + pulseY);
+    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('（此處放手取消 · 不扣餘燼）', W / 2, H - 16);
+    ctx.restore();
+    return;
+  }
+
+  ctx.save();
+  // 1. 子彈時間深色暗角 + 上下電影黑邊
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.24, W / 2, H / 2, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(6, 10, 22, 0.18)');
+  vg.addColorStop(1, 'rgba(2, 4, 12, 0.68)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+  ctx.fillRect(0, 0, W, 12);
+  ctx.fillRect(0, H - 12, W, 12);
+
+  // 2. 頂部 Boss 本體可狙擊區提示
+  const bossLocked = sn.targetType === 'boss';
+  ctx.save();
+  ctx.strokeStyle = bossLocked ? '#e879f9' : 'rgba(192, 132, 252, 0.45)';
+  ctx.fillStyle = bossLocked ? 'rgba(88, 28, 135, 0.55)' : 'rgba(15, 23, 42, 0.52)';
+  ctx.lineWidth = bossLocked ? 2.5 : 1.5;
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - 78, 16, 156, 26, 999);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = bossLocked ? '#fef08a' : '#e9d5ff';
+  ctx.fillText(bossLocked ? '💀 鎖定本體！放手狙殺' : '💀 瞄準此處直擊本體', W / 2, 33);
+  ctx.restore();
+
+  // 3. 標示可「打斷」的蓄力敵怪與可「融冰」的冰凍我方
+  const anim = state.activeAnim;
+  if (anim && anim.unit && anim.unit.side === 'enemy' && anim.unit.hp > 0 &&
+      (anim.stage === 'windup' || anim.stage === 'lunge' || anim.stage === 'cast')) {
+    const u = anim.unit;
+    ctx.save();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(u.x, u.y, 44 + Math.sin(now * 16) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  state.myUnits.forEach(u => {
+    if (u.hp > 0 && u.frozen) {
+      ctx.save();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(u.x, u.y, 42 + Math.sin(now * 14) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  });
+
+  // 4. 瞄準配色
+  const palette = {
+    counter: { main: '#fde047', glow: '#f59e0b', label: '⚡ 鎖定打斷！1.5× 貫穿' },
+    enemy:   { main: '#ef4444', glow: '#f87171', label: '🎯 無視護盾貫穿狙擊' },
+    thaw:    { main: '#fb923c', glow: '#f97316', label: '🔥 火彈融冰 +25% 狂熱' },
+    boss:    { main: '#e879f9', glow: '#c084fc', label: '💀 直擊敵方本體真傷' },
+    none:    { main: '#cbd5e1', glow: '#94a3b8', label: '拖至目標放手開火' }
+  };
+  const pal = palette[sn.targetType || 'none'] || palette.none;
+
+  // 5. 從底部左輪射出的雷射瞄準線
+  ctx.save();
+  ctx.strokeStyle = pal.main;
+  ctx.lineWidth = sn.targetType && sn.targetType !== 'none' ? 2.6 : 1.6;
+  ctx.globalAlpha = sn.targetType && sn.targetType !== 'none' ? 0.85 : 0.45;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(W / 2, H);
+  ctx.lineTo(sn.x, sn.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 6. 目標鎖定四角括號
+  if (sn.targetUnit && sn.targetUnit.hp > 0) {
+    const tu = sn.targetUnit;
+    const boxR = 38 + Math.sin(now * 20) * 2.5;
+    ctx.save();
+    ctx.translate(tu.x, tu.y);
+    ctx.strokeStyle = pal.main;
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = pal.glow;
+    ctx.shadowBlur = 14;
+    const arm = 13;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.moveTo(sx * boxR, sy * (boxR - arm));
+      ctx.lineTo(sx * boxR, sy * boxR);
+      ctx.lineTo(sx * (boxR - arm), sy * boxR);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // 7. 旋轉六膛十字準星 + 3.5 秒倒數光環
+  const ratio = Math.max(0, Math.min(1, sn.timer / Math.max(0.1, sn.maxTimer || 3.5)));
+  const r = sn.targetType && sn.targetType !== 'none' ? 28 : 32;
+  ctx.save();
+  ctx.translate(sn.x, sn.y);
+
+  // 倒數外環
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = pal.main;
+  ctx.lineWidth = 4.5;
+  ctx.shadowColor = pal.glow;
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+  ctx.stroke();
+
+  // 內圈與旋轉六膛點
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+  ctx.stroke();
+
+  for (let i = 0; i < 6; i++) {
+    const ang = now * 2.4 + (i * Math.PI) / 3;
+    ctx.fillStyle = pal.main;
+    ctx.beginPath();
+    ctx.arc(Math.cos(ang) * (r * 0.8), Math.sin(ang) * (r * 0.8), 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 十字線
+  ctx.strokeStyle = pal.main;
+  ctx.lineWidth = 2.2;
+  [[-r - 12, 0, -r + 5, 0], [r - 5, 0, r + 12, 0], [0, -r - 12, 0, -r + 5], [0, r - 5, 0, r + 12]].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  });
+
+  // 準星上方狀態字
+  ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = pal.main;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 7;
+  ctx.fillText(pal.label, 0, -r - 18);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/** 最後一擊終結停頓暗角過場 */
+function drawFinishingOverlay(W, H) {
+  const pend = state.stageEndPending;
+  if (!pend) return;
+  const p = 1 - Math.max(0, Math.min(1, pend.timer / Math.max(0.1, pend.maxTimer || 1.15)));
+  ctx.save();
+  if (pend.outcome === 'win') {
+    const grad = ctx.createRadialGradient(W / 2, H * 0.3, 20, W / 2, H * 0.4, Math.max(W, H) * 0.8);
+    grad.addColorStop(0, `rgba(253, 224, 71, ${Math.max(0, 0.24 * (1 - p))})`);
+    grad.addColorStop(1, `rgba(4, 6, 14, ${p * 0.58})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = `rgba(30, 4, 8, ${0.18 + p * 0.52})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
 }

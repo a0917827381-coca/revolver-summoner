@@ -1,9 +1,9 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, saveMeta } from '../core/state.js?v=9.3';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=9.3';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=9.3';
-import { SFX } from '../core/audio.js?v=9.3';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=9.4';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=9.4';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=9.4';
+import { SFX } from '../core/audio.js?v=9.4';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -989,10 +989,30 @@ export function updateUI() {
 
   const cBtn = el.btnCenterTrigger;
   const rBtn = el.btnRightAction;
-  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight');
+  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe');
   rBtn.classList.remove('mode-keep');
 
-  if (isPreBattle) {
+  if (state.phase === 'FINISHING') {
+    cBtn.disabled = true;
+    rBtn.disabled = true;
+    el.centerMain.textContent = state.stageEndPending?.outcome === 'win' ? '💀 終結' : '🩸 殞落';
+    el.centerSub.textContent = '結算中…';
+  } else if (state.phase === 'BATTLE') {
+    const snipeReady = isSnipeUnlocked() && state.embers >= 1;
+    cBtn.disabled = !snipeReady;
+    rBtn.disabled = true;
+    if (snipeReady) {
+      cBtn.classList.add('mode-snipe');
+      el.centerMain.textContent = '🎯 狙擊';
+      el.centerSub.textContent = `往上拖 · 餘燼×${state.embers}`;
+    } else {
+      cBtn.classList.add('mode-pull');
+      el.centerMain.textContent = '激戰中';
+      el.centerSub.textContent = isSnipeUnlocked() ? '餘燼 0/3' : '點破綻／格擋';
+    }
+    if (el.rightIco) el.rightIco.textContent = '⚔️';
+    if (el.rightTxt) el.rightTxt.textContent = '交鋒';
+  } else if (isPreBattle) {
     const hasEmbers = state.embers >= 3;
     cBtn.disabled = false;
     if (hasEmbers) {

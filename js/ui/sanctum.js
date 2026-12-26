@@ -1,17 +1,17 @@
 // 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等、4 條召喚師血脈與「📖 劇情回顧」
 
-import { state, saveMeta, getMaxUnlockedStage, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js?v=9.3';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=9.3';
-import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js?v=9.3';
+import { state, saveMeta, getMaxUnlockedStage, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js?v=9.4';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=9.4';
+import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js?v=9.4';
 import {
   TALENTS,
   MONSTER_UNLOCK_COSTS,
   getMonsterLevelMult,
   getMonsterUpgradeCost,
   getTalentCost
-} from '../data/evolution.js?v=9.3';
-import { SFX } from '../core/audio.js?v=9.3';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=9.3';
+} from '../data/evolution.js?v=9.4';
+import { SFX } from '../core/audio.js?v=9.4';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=9.4';
 
 let activeTab = 'monsters'; // 'monsters' | 'talents' | 'story' | 'save'
 let confirmResetArmed = false;

@@ -58,6 +58,8 @@ export const state = {
   shotSeq: null,
   battleWeakpoint: null,
   weakpointCooldown: 0,
+  snipe: null,
+  stageEndPending: null,
   // Visual FX & Combat Juice
   cylAngle: 0,
   cylTargetAngle: 0,
@@ -109,6 +111,11 @@ export function loadMeta() {
       }
     }
   } catch (_) {}
+}
+
+/** 打通第一章（解鎖第二章）後永久解鎖「子彈時間・拖曳狙擊」，回頭重打第一章亦可沿用 */
+export function isSnipeUnlocked() {
+  return Boolean(state.meta?.unlockedCh2 || state.chapter >= 2);
 }
 
 export function getMaxUnlockedStage(chapter = state.chapter) {

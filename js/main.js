@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.3';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.3';
-import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.3';
-import { drawRandomCommands } from './data/commands.js?v=9.3';
-import { getBossBanter } from './data/bossDialogue.js?v=9.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers } from './ui/canvas.js?v=9.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.3';
+import { state, isSnipeUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.4';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.4';
+import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.4';
+import { drawRandomCommands } from './data/commands.js?v=9.4';
+import { getBossBanter } from './data/bossDialogue.js?v=9.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=9.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.4';
 import {
   el,
   setLog,
@@ -18,7 +18,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=9.3';
+} from './ui/hud.js?v=9.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +30,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=9.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.3';
+} from './core/roulette.js?v=9.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.4';
 
 let animId = null;
 let lastTs = 0;
@@ -83,6 +83,8 @@ function startStage() {
   state.allIn = false;
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
+  state.snipe = null;
+  state.stageEndPending = null;
   state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
   state.bossPanicTriggered = false;
   state.roundNum = 1;
@@ -128,6 +130,8 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   state.clearedMain = false;
   state.battleWeakpoint = null;
   state.weakpointCooldown = 0;
+  state.snipe = null;
+  state.stageEndPending = null;
   const bonusHp = (state.meta.talents.vitality || 0) * 15;
   state.playerMaxHp = 120 + bonusHp;
   state.playerHp = state.playerMaxHp;
@@ -170,13 +174,32 @@ function openSanctumScreen(allowResume = false) {
 }
 
 function loop(ts) {
-  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+  const rawDt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
 
-  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.4);
-  if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
-  if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - dt * 0.75);
-  state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, dt * 11);
+  let dt = rawDt;
+  if (state.phase === 'FINISHING' && state.stageEndPending) {
+    dt = rawDt * 0.35;
+    state.stageEndPending.timer -= rawDt;
+    if (state.stageEndPending.timer <= 0) {
+      const outcome = state.stageEndPending.outcome;
+      finalizeStageEnd(outcome);
+    }
+  } else if (state.phase === 'BATTLE' && state.snipe?.active && !state.snipe.inCancelZone) {
+    state.snipe.timer -= rawDt;
+    if (state.snipe.timer <= 0) {
+      state.snipe = null;
+      SFX.dryClick();
+      updateUI();
+    } else {
+      dt = rawDt * 0.15;
+    }
+  }
+
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 1.4);
+  if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - rawDt * 2.2);
+  if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - rawDt * 0.75);
+  state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, rawDt * 11);
 
   if (state.shotSeq || state.pendingCounterShot) {
     stepShotSequence(dt);
@@ -246,7 +269,78 @@ function openEldritchCommandPicker() {
   });
 }
 
+function updateSnipePointer(clientX, clientY) {
+  const sn = state.snipe;
+  if (!sn || !sn.active || !el.canvas) return;
+  const r = el.canvas.getBoundingClientRect();
+  const cx = clientX - r.left;
+  const cy = clientY - r.top;
+  if (cy > viewport.H - 14) {
+    sn.inCancelZone = true;
+    sn.x = Math.max(12, Math.min(viewport.W - 12, cx));
+    sn.y = viewport.H - 10;
+    sn.targetType = null;
+    sn.targetUnit = null;
+    sn.lastLockKey = null;
+    return;
+  }
+  sn.inCancelZone = false;
+  sn.x = Math.max(12, Math.min(viewport.W - 12, cx));
+  sn.y = Math.max(14, Math.min(viewport.H - 14, cy));
+  const hit = resolveSnipeTarget(sn.x, sn.y);
+  sn.targetType = hit.targetType;
+  sn.targetUnit = hit.targetUnit;
+  if (hit.lockKey && hit.lockKey !== sn.lastLockKey) {
+    SFX.spinTick();
+  }
+  sn.lastLockKey = hit.lockKey;
+}
+
+el.btnCenterTrigger.addEventListener('pointerdown', e => {
+  if (state.phase !== 'BATTLE' || state.stageEndPending || !isSnipeUnlocked() || state.embers < 1) return;
+  e.preventDefault();
+  unlockAudio();
+  state.snipe = {
+    active: true,
+    pointerId: e.pointerId,
+    x: viewport.W / 2,
+    y: viewport.H - 10,
+    inCancelZone: true,
+    targetType: null,
+    targetUnit: null,
+    lastLockKey: null,
+    timer: 3.5,
+    maxTimer: 3.5
+  };
+  SFX.snipeEnter();
+  updateSnipePointer(e.clientX, e.clientY);
+});
+
+window.addEventListener('pointermove', e => {
+  if (!state.snipe?.active) return;
+  if (state.snipe.pointerId != null && e.pointerId !== state.snipe.pointerId) return;
+  e.preventDefault();
+  updateSnipePointer(e.clientX, e.clientY);
+}, { passive: false });
+
+function finishSnipePointer(e, isCancel = false) {
+  const sn = state.snipe;
+  if (!sn || !sn.active) return;
+  if (sn.pointerId != null && e.pointerId !== sn.pointerId) return;
+  if (!isCancel) updateSnipePointer(e.clientX, e.clientY);
+  if (isCancel || sn.inCancelZone || !sn.targetType || sn.targetType === 'none') {
+    state.snipe = null;
+    SFX.click();
+    return;
+  }
+  executeSnipeShot(sn);
+}
+
+window.addEventListener('pointerup', e => finishSnipePointer(e, false));
+window.addEventListener('pointercancel', e => finishSnipePointer(e, true));
+
 el.btnCenterTrigger.addEventListener('click', () => {
+  if (state.phase === 'BATTLE' || state.phase === 'FINISHING') return;
   if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
     triggerHeartbeatQte();
     return;

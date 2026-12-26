@@ -113,6 +113,20 @@ export const SFX = {
     tone(220, 'sawtooth', 0.14, 0.1, 55, 0.02);
   },
   upgrade: () => [440, 660, 880, 1320].forEach((f, i) => tone(f, 'triangle', 0.18, 0.13, null, i * 0.06)),
+  snipeEnter: () => {
+    tone(180, 'sine', 0.26, 0.22, 48, 0);
+    tone(920, 'triangle', 0.04, 0.11, 1380, 0.02);
+  },
+  snipeFire: () => {
+    noiseBurst(0.34, 0.34, 1100, 0);
+    tone(240, 'sawtooth', 0.28, 0.26, 36, 0);
+    tone(1180, 'triangle', 0.09, 0.14, 340, 0);
+  },
+  finisher: () => {
+    noiseBurst(0.55, 0.38, 520, 0);
+    tone(140, 'sawtooth', 0.55, 0.28, 26, 0);
+    tone(86, 'sine', 0.65, 0.26, 22, 0.04);
+  },
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 'triangle', 0.22, 0.13, null, i * 0.08)),
   lose: () => [280, 210, 140].forEach((f, i) => tone(f, 'sawtooth', 0.24, 0.13, null, i * 0.11))
 };

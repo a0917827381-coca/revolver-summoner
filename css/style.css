@@ -1743,6 +1743,25 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   background: radial-gradient(circle at 38% 28%, #9a3412, #2e1005 76%);
   box-shadow: 0 0 22px rgba(245, 158, 11, 0.52), 0 8px 20px rgba(0, 0, 0, 0.65);
 }
+.dock-center-btn.mode-snipe {
+  border-color: #fbbf24;
+  background: radial-gradient(circle at 38% 28%, #991b1b, #2c090c 72%);
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.68), 0 0 14px rgba(239, 68, 68, 0.65), 0 8px 20px rgba(0, 0, 0, 0.72);
+  animation: snipePulse 1.35s ease-in-out infinite;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dock-center-btn.mode-snipe .dc-main {
+  color: #fef08a;
+}
+.dock-center-btn.mode-snipe .dc-sub {
+  color: #fed7aa;
+}
+@keyframes snipePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(251, 191, 36, 0.55), 0 0 10px rgba(239, 68, 68, 0.55); }
+  50% { transform: scale(1.06); box-shadow: 0 0 32px rgba(251, 191, 36, 0.88), 0 0 18px rgba(239, 68, 68, 0.82); }
+}
 .dock-side-btn {
   width: 60px;
   height: 60px;
