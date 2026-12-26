@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js';
+import { state, saveMeta } from '../core/state.js?v=9.2';
 
 const P = {
   player: 'assets/portraits/player.png',

@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js';
-import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
-import { SFX } from './audio.js';
-import { viewport, layoutUnits } from '../ui/canvas.js';
-import { getMonsterPartImages } from '../ui/skeleton.js';
-import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js';
-import { getBossBanter } from '../data/bossDialogue.js';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js';
-import { startRouletteRound } from './roulette.js';
+import { state, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=9.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=9.2';
+import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js?v=9.2';
+import { SFX } from './audio.js?v=9.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=9.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=9.2';
+import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=9.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=9.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=9.2';
+import { startRouletteRound } from './roulette.js?v=9.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',

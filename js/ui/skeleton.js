@@ -1,7 +1,7 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js';
+import { MONSTERS } from '../data/monsters.js?v=9.2';
 
 const imageCache = new Map();
 
@@ -357,26 +357,15 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
       ctx.shadowColor = u.fervor ? '#f97316' : (star >= 3 ? '#fbbf24' : (def.accent || def.color));
       ctx.shadowBlur = animState === 'windup' ? 24 : (star >= 3 ? 16 : 11);
     }
-    ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
-    ctx.shadowBlur = 0;
-
-    // 冰封冷藍霜化色調（套在角色本體上）
-    if (u.frozen) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.34)';
-      ctx.fillRect(-drawW / 2, -drawH, drawW, drawH);
-      ctx.restore();
-    }
-
-    // 受擊高對比閃白
+    // 使用 ctx.filter 直接作用於透明底立繪像素，邊緣完全貼合角色輪廓、絕不出現方塊
     if (u.hitFlash > 0.05) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.65, u.hitFlash * 0.65)})`;
-      ctx.fillRect(-drawW / 2, -drawH, drawW, drawH);
-      ctx.restore();
+      ctx.filter = `brightness(${(1 + u.hitFlash * 0.95).toFixed(2)})`;
+    } else if (u.frozen) {
+      ctx.filter = 'saturate(0.35) brightness(1.16) contrast(1.08)';
     }
+    ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+    ctx.filter = 'none';
+    ctx.shadowBlur = 0;
   } else {
     ctx.font = `${Math.round(baseH * 0.55)}px sans-serif`;
     ctx.textAlign = 'center';

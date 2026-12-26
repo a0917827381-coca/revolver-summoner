@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock } from '../core/state.js';
-import { starStr } from '../data/monsters.js';
-import { MUTATIONS } from '../data/evolution.js';
-import { SFX } from '../core/audio.js';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js';
+import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.2';
+import { starStr } from '../data/monsters.js?v=9.2';
+import { MUTATIONS } from '../data/evolution.js?v=9.2';
+import { SFX } from '../core/audio.js?v=9.2';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.2';
 
 let canvasEl = null;
 let ctx = null;
