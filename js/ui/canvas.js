@@ -71,12 +71,51 @@ export function layoutUnits() {
   placeRow(state.myUnits, H * 0.72);
 }
 
-/** 戰前點擊畫布：點我方兩隻怪交換站位（1 號位當主坦）；點敵方怪標記「🎯 集火目標」 */
+let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
+
+export function setCanvasQteHandlers(handlers) {
+  qteHandlers = { ...qteHandlers, ...handlers };
+}
+
+/** 畫布互動點擊：開槍心跳壓槍 QTE、戰中破綻補槍／瞬間格擋、戰前換位／集火 */
 export function handleCanvasTap(clientX, clientY) {
-  if (!canvasEl || (state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return null;
+  if (!canvasEl) return null;
   const rect = canvasEl.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
+  const { W, H } = viewport;
+
+  // A. 心跳壓槍 QTE：玩家開槍特寫期間點畫布任意處觸發
+  if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
+    if (qteHandlers.onHeartbeatQte) qteHandlers.onHeartbeatQte();
+    return null;
+  }
+
+  // B. 戰中主動互動：🛡️ 瞬間格擋 ＆ 🎯 破綻補槍
+  if (state.phase === 'BATTLE') {
+    const a = state.activeAnim;
+    if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
+      const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
+      const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
+      const hitBlock = a.isAoe
+        ? (y >= H * 0.45)
+        : (Math.hypot(x - bx, y - by) <= 84 || (!a.targetUnit && y >= H * 0.58));
+      if (hitBlock && qteHandlers.onBattleBlock) {
+        qteHandlers.onBattleBlock();
+        return null;
+      }
+    }
+    const wp = state.battleWeakpoint;
+    if (wp && wp.unit && wp.unit.hp > 0) {
+      if (Math.hypot(x - wp.unit.x, y - wp.unit.y) <= 64 && qteHandlers.onWeakpointShot) {
+        qteHandlers.onWeakpointShot();
+        return null;
+      }
+    }
+    return null;
+  }
+
+  if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return null;
   const hitR = 44;
 
   // 1. 檢查是否點到我方怪獸（交換站位）
@@ -224,6 +263,12 @@ function drawUnitHUD(u, idx) {
     ctx.fillStyle = u.star >= 3 ? '#fbbf24' : '#fde047';
     ctx.font = '900 10.5px sans-serif';
     ctx.fillText(`${crown}${u.star <= 3 ? starStr(u.star) : `★${u.star}`}`, u.x, Math.max(10, topCursor));
+    topCursor -= 13;
+  }
+  if (u.fervor) {
+    ctx.font = '900 10px sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('🔥狂熱', u.x, Math.max(10, topCursor));
     topCursor -= 13;
   }
   if (u.mutations && u.mutations.length > 0) {
@@ -523,7 +568,56 @@ function drawShotCinematic() {
 
   ctx.restore();
 
-  if (t >= 1.30 && seq.bullet === 'live') {
+  // A. 心跳壓槍 QTE 光圈（純視覺直覺提示，絕不改變子彈機率）
+  const resolveT = seq.resolveT || (seq.isBurstShot ? 0.82 : 1.30);
+  if (isMine && seq.qte && t < resolveT) {
+    const qte = seq.qte;
+    const prog = Math.max(0, Math.min(1, t / resolveT));
+    const sweetMid = (qte.sweetMin + qte.sweetMax) / 2;
+    const targetR = 165 - (sweetMid / resolveT) * 120;
+    const curR = 165 - prog * 120;
+    const inSweet = t >= qte.sweetMin && t <= qte.sweetMax;
+
+    ctx.save();
+    ctx.translate(cx, gunY);
+    if (qte.hit) {
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.95)';
+      ctx.lineWidth = 5;
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, targetR + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (qte.active) {
+      // 黃金目標區光環
+      ctx.strokeStyle = inSweet ? 'rgba(253, 224, 71, 0.96)' : 'rgba(251, 191, 36, 0.42)';
+      ctx.lineWidth = inSweet ? 6 : 3;
+      if (inSweet) {
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 18;
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, targetR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 收縮心跳光圈
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = inSweet ? '#fef08a' : 'rgba(248, 250, 252, 0.78)';
+      ctx.lineWidth = inSweet ? 3.5 : 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(36, curR), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 精簡直覺標籤（不寫說明書）
+      ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = inSweet ? '#fde047' : 'rgba(226, 232, 240, 0.75)';
+      ctx.fillText(inSweet ? '⚡ 點擊壓槍！' : '⚡ 光圈重合時點擊', 0, targetR + 28);
+    }
+    ctx.restore();
+  }
+
+  if (t >= resolveT && seq.bullet === 'live') {
     const crackA = Math.max(0, 1 - (t - 1.30) / 0.95);
     ctx.save();
     ctx.strokeStyle = `rgba(255, 255, 255, ${crackA * 0.75})`;
@@ -978,7 +1072,22 @@ export function drawCanvas() {
     ctx.fillStyle = 'rgba(4, 7, 15, 0.48)';
     ctx.fillRect(0, 0, W, H);
 
-    if (anim.targetUnit && anim.targetUnit.hp > 0) {
+    if (anim.isAoe && !anim.isBetrayal) {
+      const oppUnits = anim.unit?.side === 'mine' ? state.enemyUnits : state.myUnits;
+      oppUnits.forEach((tu) => {
+        if (tu.hp <= 0) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(tu.x, tu.y + 34, 38, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        drawSkeletalMonster(ctx, tu, 'idle', H);
+        drawUnitHUD(tu, -1);
+      });
+    } else if (anim.targetUnit && anim.targetUnit.hp > 0) {
       ctx.save();
       ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
       ctx.lineWidth = 2.5;
@@ -1032,6 +1141,10 @@ export function drawCanvas() {
 
   // v8.0: 戰場中央完全淨空（6 膛狀態改整合至底部圓形板機環，絕不再擋住中間怪獸的頭！）
 
+  if (state.phase === 'BATTLE') {
+    drawBattleActiveQte(W, H, now);
+  }
+
   if (state.shotSeq) {
     drawShotCinematic();
   }
@@ -1079,4 +1192,85 @@ export function drawCanvas() {
 
   // v7.0: 護眼無刺眼全屏閃白（僅保留血祭暗角與局部手繪特效）
   ctx.restore();
+}
+
+/** 戰中主動互動視覺提示：🎯 破綻補槍紅圈 ＆ 🛡️ 瞬間格擋藍金盾環 */
+function drawBattleActiveQte(W, H, now) {
+  // 1. 🎯 破綻補槍（敵方怪獸身上閃爍紅色瞄準環）
+  const wp = state.battleWeakpoint;
+  if (wp && wp.unit && wp.unit.hp > 0) {
+    const u = wp.unit;
+    const ratio = Math.max(0, Math.min(1, wp.life / wp.maxLife));
+    const pulse = 1 + Math.sin(now * 16) * 0.08;
+    const r = 36 * pulse;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 倒數紅金弧
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 4.5;
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.stroke();
+
+    // 十字準星
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    [[-r - 8, 0, -r + 6, 0], [r - 6, 0, r + 8, 0], [0, -r - 8, 0, -r + 6], [0, r - 6, 0, r + 8]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+
+    ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde047';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 6;
+    ctx.fillText('🎯 補槍', 0, -r - 12);
+    ctx.restore();
+  }
+
+  // 2. 🛡️ 瞬間格擋（敵方出招前，我方受擊點亮起藍金盾環）
+  const a = state.activeAnim;
+  if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
+    const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
+    const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
+    const pulse = 1 + Math.sin(now * 18) * 0.09;
+    const r = (a.isAoe ? 52 : 42) * pulse;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4.5;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 7, now * 3, now * 3 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#bae6fd';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 6;
+    ctx.fillText('🛡️ 點擊格擋', 0, -r - 12);
+    ctx.restore();
+  }
 }

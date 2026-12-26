@@ -2799,3 +2799,58 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   background: rgba(239, 68, 68, 0.14);
   border: 1px solid rgba(248, 113, 113, 0.4);
 }
+
+/* ===== v8.8 嚴格已打過關卡 6 點選擇器 ===== */
+.sanctum-stage-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+}
+.sp-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.stage-dot-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stage-dot-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.stage-dot-btn:hover:not(:disabled) {
+  transform: scale(1.08);
+  border-color: #fde047;
+}
+.stage-dot-btn.active {
+  border-color: #fde047;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.55), rgba(30, 41, 59, 0.95));
+  color: #fef3c7;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+}
+.stage-dot-btn.locked {
+  opacity: 0.36;
+  cursor: not-allowed;
+  border-style: dashed;
+  font-size: 10px;
+}

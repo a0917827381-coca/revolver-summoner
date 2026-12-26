@@ -260,6 +260,7 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
   const { remTotal: remBefore, remLive: remLiveBefore } = getRemainingAmmo();
   const isBurstShot = shooter === 'mine' && (fromBurst || state.isTripleBurst);
 
+  const resolveT = isBurstShot ? 0.82 : 1.30;
   state.shotSeq = {
     shooter,
     bullet,
@@ -268,10 +269,19 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
     remLiveBefore,
     liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
     t: 0,
+    resolveT,
     resolved: false,
     ticksDone: 0,
     hb2Played: false,
-    cockPlayed: false
+    cockPlayed: false,
+    qte: shooter === 'mine' ? {
+      active: true,
+      hit: false,
+      missed: false,
+      sweetMin: isBurstShot ? 0.40 : 0.62,
+      sweetMax: isBurstShot ? 0.72 : 1.08,
+      resolvedT: 0
+    } : null
   };
   SFX.heartbeat();
   if (shooter === 'mine') {
@@ -283,6 +293,27 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
     setLog(`🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
   }
   updateUI();
+}
+
+/** 心跳壓槍 QTE（絕不改變實彈機率，純粹獎勵空彈召喚怪 🔥 狂熱 +30% 攻） */
+export function triggerHeartbeatQte() {
+  const seq = state.shotSeq;
+  if (!seq || seq.shooter !== 'mine' || seq.resolved || !seq.qte || !seq.qte.active) return false;
+  const { W, H } = viewport;
+  const qte = seq.qte;
+  qte.active = false;
+  qte.resolvedT = seq.t;
+  if (seq.t >= qte.sweetMin && seq.t <= qte.sweetMax) {
+    qte.hit = true;
+    SFX.upgrade();
+    spawnShock(W / 2, H / 2, '#fbbf24', 155);
+    spawnBurst(W / 2, H / 2, '#fde047', 24);
+    spawnFloat(W / 2, H / 2 - 96, '⚡ 完美壓槍！空彈 +30% 狂熱', '#fde047', 19);
+    return true;
+  }
+  qte.missed = true;
+  SFX.click();
+  return true;
 }
 
 /** 統一實彈重罰（可致命）：支援「自己中彈」與「被對手 50% 命運反殺轟中」 */
@@ -650,6 +681,17 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
+
+      // ⚡ 心跳壓槍「完美壓槍」獎勵：空彈召喚出的怪獸立刻獲得 🔥 狂熱 +30% 攻（絕不影響子彈機率）
+      if (state.shotSeq?.qte?.hit && res.unit) {
+        const fervorAdd = Math.max(3, Math.round(res.unit.atk * 0.30));
+        res.unit.atk += fervorAdd;
+        res.unit.fervor = true;
+        res.unit.powerFlash = 1.0;
+        spawnBurst(res.unit.homeX, res.unit.homeY, '#fbbf24', 22);
+        spawnShock(res.unit.homeX, res.unit.homeY, '#fde047', 84);
+        spawnFloat(res.unit.homeX, res.unit.homeY - 66, `🔥 壓槍狂熱 +${fervorAdd}攻！`, '#fde047', 16);
+      }
 
       // 🔥 第二章極寒列車：連開 2 槍以上空彈觸發「灼熱過載 +25% 攻」
       if (state.chapter === 2 && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {

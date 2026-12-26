@@ -5,7 +5,7 @@ export const STAGES = [
     name: '鐵膽牛仔・阿傑',
     icon: '🤠',
     avatarImg: 'assets/avatars/enemy_1.jpg',
-    hp: 75,
+    hp: 140,
     aiGreed: 0.35,
     roster: ['wolf', 'archer', 'dragon'],
     quotes: {
@@ -19,7 +19,7 @@ export const STAGES = [
     name: '鋼鐵馴獸師・老黑',
     icon: '🛡️',
     avatarImg: 'assets/avatars/enemy_2.jpg',
-    hp: 95,
+    hp: 175,
     aiGreed: 0.42,
     roster: ['golem', 'bomber', 'titan'],
     quotes: {
@@ -33,7 +33,7 @@ export const STAGES = [
     name: '猩紅獵手・凱恩',
     icon: '👹',
     avatarImg: 'assets/avatars/enemy_3.jpg',
-    hp: 115,
+    hp: 210,
     aiGreed: 0.52,
     roster: ['slime', 'vampire', 'reaper'],
     quotes: {
@@ -47,7 +47,7 @@ export const STAGES = [
     name: '狂沙戰將・巴魯',
     icon: '🦁',
     avatarImg: 'assets/avatars/enemy_4.jpg',
-    hp: 140,
+    hp: 250,
     aiGreed: 0.56,
     roster: ['golem', 'archer', 'dragon'],
     quotes: {
@@ -61,7 +61,7 @@ export const STAGES = [
     name: '煉獄召喚師・維恩',
     icon: '😈',
     avatarImg: 'assets/avatars/enemy_5.jpg',
-    hp: 165,
+    hp: 295,
     aiGreed: 0.62,
     roster: ['wolf', 'bomber', 'reaper'],
     quotes: {
@@ -75,7 +75,7 @@ export const STAGES = [
     name: '【最終Boss】黃金大莊家',
     icon: '👑',
     avatarImg: 'assets/avatars/enemy_6.jpg',
-    hp: 210,
+    hp: 360,
     aiGreed: 0.66,
     roster: ['golem', 'vampire', 'dragon'],
     quotes: {
@@ -120,7 +120,7 @@ export const STAGES_CH2 = [
     name: '凍傷檢票員・哈克',
     icon: '🎫',
     avatarImg: 'assets/avatars/enemy_ch2_1.jpg',
-    hp: 95,
+    hp: 170,
     aiGreed: 0.40,
     roster: ['frost_guard', 'archer', 'wolf'],
     quotes: {
@@ -134,7 +134,7 @@ export const STAGES_CH2 = [
     name: '霜刃流浪漢・艾琳',
     icon: '❄️',
     avatarImg: 'assets/avatars/enemy_ch2_2.jpg',
-    hp: 115,
+    hp: 210,
     aiGreed: 0.52,
     roster: ['wolf', 'ice_inquisitor', 'frost_guard'],
     quotes: {
@@ -148,7 +148,7 @@ export const STAGES_CH2 = [
     name: '血宴主廚・莫里斯',
     icon: '🔪',
     avatarImg: 'assets/avatars/enemy_ch2_3.jpg',
-    hp: 135,
+    hp: 250,
     aiGreed: 0.46,
     roster: ['frost_guard', 'bomber', 'reaper'],
     quotes: {
@@ -162,7 +162,7 @@ export const STAGES_CH2 = [
     name: '焦炭火夫・巴爾',
     icon: '🔥',
     avatarImg: 'assets/avatars/enemy_ch2_4.jpg',
-    hp: 160,
+    hp: 295,
     aiGreed: 0.58,
     roster: ['frost_guard', 'ice_inquisitor', 'permafrost_mech'],
     quotes: {
@@ -176,7 +176,7 @@ export const STAGES_CH2 = [
     name: '蒼白伯爵夫人・薇拉',
     icon: '👑',
     avatarImg: 'assets/avatars/enemy_ch2_5.jpg',
-    hp: 185,
+    hp: 340,
     aiGreed: 0.55,
     roster: ['frost_guard', 'ice_inquisitor', 'vampire'],
     quotes: {
@@ -190,7 +190,7 @@ export const STAGES_CH2 = [
     name: '【第二章Boss】冰棺列車長・克羅諾斯',
     icon: '🚂',
     avatarImg: 'assets/avatars/enemy_ch2_6.jpg',
-    hp: 240,
+    hp: 410,
     aiGreed: 0.62,
     roster: ['frost_guard', 'ice_inquisitor', 'permafrost_mech'],
     quotes: {

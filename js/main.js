@@ -1,12 +1,12 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, loadBestStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js';
+import { state, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js';
 import { getStagesForChapter, getAffixesForChapter } from './data/stages.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js';
 import { drawRandomCommands } from './data/commands.js';
 import { getBossBanter } from './data/bossDialogue.js';
 import { SFX, toggleSound, unlockAudio } from './core/audio.js';
-import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers } from './ui/canvas.js';
 import { preloadAllMonsterAssets } from './ui/skeleton.js';
 import { openSanctum, closeSanctum } from './ui/sanctum.js';
 import {
@@ -26,11 +26,12 @@ import {
   spawnMonster,
   pullSelfTrigger,
   triggerTripleBurst,
+  triggerHeartbeatQte,
   stepShotSequence,
   passGun,
   runAiRoulette
 } from './core/roulette.js';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd } from './core/battle.js';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js';
 
 let animId = null;
 let lastTs = 0;
@@ -116,13 +117,18 @@ function resumeSavedRun() {
   setLog(`▶ 已接續存檔：第 ${state.chapter === 2 ? '二' : '一'} 章 · 第 ${state.stage} 戰！`);
 }
 
-function initGame(skipPrologue = false) {
+function initGame(skipPrologue = false, startStageNum = 1) {
   closeSanctum();
   clearRunProgress();
-  state.stage = 1;
+  const maxAllowed = getMaxUnlockedStage(state.chapter);
+  const clampedStage = Math.min(maxAllowed, Math.max(1, Math.floor(Number(startStageNum) || 1)));
+  state.stage = clampedStage;
+  state.selectedStartStage = clampedStage;
   state.clearedMain = false;
+  state.battleWeakpoint = null;
+  state.weakpointCooldown = 0;
   const bonusHp = (state.meta.talents.vitality || 0) * 15;
-  state.playerMaxHp = 100 + bonusHp;
+  state.playerMaxHp = 120 + bonusHp;
   state.playerHp = state.playerMaxHp;
   state.embers = Math.min(3, state.meta.talents.ember_soul || 0);
   state.allIn = false;
@@ -135,7 +141,7 @@ function initGame(skipPrologue = false) {
 
   const proKey = state.chapter === 2 ? 'ch2_prologue' : 'prologue';
   const proScene = state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue;
-  if (skipPrologue || hasSeenStory(proKey)) {
+  if (skipPrologue || clampedStage > 1 || hasSeenStory(proKey)) {
     startStage();
   } else {
     markStorySeen(proKey);
@@ -151,14 +157,14 @@ function openSanctumScreen(allowResume = false) {
   closeCommandPicker();
   if (allowResume && (prevPhase === 'ROULETTE' || prevPhase === 'PRE_BATTLE')) {
     openSanctum(
-      () => initGame(false),
+      (st = 1) => initGame(false, st),
       () => {
         state.phase = prevPhase;
         updateUI();
       }
     );
   } else {
-    openSanctum(() => initGame(false), loadRunProgress() ? () => resumeSavedRun() : null);
+    openSanctum((st = 1) => initGame(false, st), loadRunProgress() ? () => resumeSavedRun() : null);
   }
 }
 
@@ -239,6 +245,10 @@ function openEldritchCommandPicker() {
 }
 
 el.btnCenterTrigger.addEventListener('click', () => {
+  if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
+    triggerHeartbeatQte();
+    return;
+  }
   if (state.phase === 'PRE_BATTLE') {
     if (state.embers >= 3) {
       openEldritchCommandPicker();
@@ -319,6 +329,11 @@ window.addEventListener('keydown', e => {
     if (state.embers < 3) beginBattle();
     return;
   }
+  if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved && e.code === 'Space') {
+    e.preventDefault();
+    triggerHeartbeatQte();
+    return;
+  }
   if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy && !state.shotSeq) {
     if (e.code === 'Space' || e.key === 'a' || e.key === 'A') { e.preventDefault(); pullSelfTrigger('mine'); }
     else if (e.key === 'd' || e.key === 'D') passGun('mine');
@@ -331,6 +346,11 @@ window.onload = function () {
   loadBestStage();
   if (!state.meta.unlockedCh2) state.chapter = 1;
   initCanvas(el.canvas, el.stageWrap);
+  setCanvasQteHandlers({
+    onHeartbeatQte: triggerHeartbeatQte,
+    onBattleBlock: triggerBattleBlock,
+    onWeakpointShot: triggerWeakpointShot
+  });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
   setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen, () => { state.chapter = 2; initGame(false); });
@@ -400,7 +420,7 @@ setStageEndChecker(checkStageEnd);
       btnSanctum.onclick = () => {
         unlockAudio();
         if (preloader) preloader.classList.add('done');
-        openSanctum(() => initGame(false), loadRunProgress() ? () => resumeSavedRun() : null);
+        openSanctum((st = 1) => initGame(false, st), loadRunProgress() ? () => resumeSavedRun() : null);
       };
     }
   });

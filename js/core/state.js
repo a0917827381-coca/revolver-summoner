@@ -11,7 +11,8 @@ const DEFAULT_META = {
   loadout: ['golem', 'archer', 'dragon'],
   talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
   seenStories: [],
-  unlockedCh2: false
+  unlockedCh2: false,
+  unlockedStages: { 1: 1, 2: 1 }
 };
 
 export const state = {
@@ -22,10 +23,11 @@ export const state = {
   thermalState: 'normal',
   enemyThermalState: 'normal',
   clearedMain: false,
-  playerHp: 100,
-  playerMaxHp: 100,
-  enemyHp: 75,
-  enemyMaxHp: 75,
+  playerHp: 120,
+  playerMaxHp: 120,
+  enemyHp: 140,
+  enemyMaxHp: 140,
+  selectedStartStage: 1,
   stageSpec: null,
   altarAffix: null,
   roster: [], // [{ id, star, mutations: [] }]
@@ -54,6 +56,8 @@ export const state = {
   battleQueue: [],
   activeAnim: null,
   shotSeq: null,
+  battleWeakpoint: null,
+  weakpointCooldown: 0,
   // Visual FX & Combat Juice
   cylAngle: 0,
   cylTargetAngle: 0,
@@ -95,11 +99,32 @@ export function loadMeta() {
           loadout: Array.isArray(parsed.loadout) && parsed.loadout.length === 3 ? parsed.loadout : [...DEFAULT_META.loadout],
           talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) },
           seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : [],
-          unlockedCh2: !!parsed.unlockedCh2
+          unlockedCh2: !!parsed.unlockedCh2,
+          unlockedStages: {
+            1: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[1]) || (parsed.unlockedCh2 ? 6 : 1))),
+            2: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[2]) || 1))
+          }
         };
       }
     }
   } catch (_) {}
+}
+
+export function getMaxUnlockedStage(chapter = state.chapter) {
+  const ch = chapter === 2 ? 2 : 1;
+  if (ch === 2 && !state.meta.unlockedCh2) return 1;
+  const raw = Number(state.meta.unlockedStages?.[ch]) || 1;
+  return Math.min(6, Math.max(1, raw));
+}
+
+export function unlockNextStage(chapter, clearedStage) {
+  const ch = chapter === 2 ? 2 : 1;
+  if (!state.meta.unlockedStages) state.meta.unlockedStages = { 1: 1, 2: 1 };
+  const next = Math.min(6, Math.max(1, (clearedStage || 1) + 1));
+  if (next > (state.meta.unlockedStages[ch] || 1)) {
+    state.meta.unlockedStages[ch] = next;
+    saveMeta();
+  }
 }
 
 export function saveMeta() {

@@ -65,19 +65,19 @@ export const MONSTERS = {
   // ===== 第 3 槍+：王牌神獸 =====
   dragon: {
     id: 'dragon', tier: 3, icon: '🐉', name: '星海古龍', color: '#f59e0b', accent: '#fde68a',
-    hp: 66, atk: 30, shield: 12, special: 'cleave', trait: '龍息貫穿雙打',
+    hp: 66, atk: 30, shield: 12, isAoe: true, special: 'cleave', trait: '全體龍息焚燒',
     rigStyle: 'dragon',
     parts: makeParts('dragon')
   },
   titan: {
     id: 'titan', tier: 3, icon: '🦾', name: '星穹古神機', color: '#38bdf8', accent: '#fde047',
-    hp: 82, atk: 26, shield: 28, special: 'armor', trait: '超厚重裝護盾',
+    hp: 82, atk: 26, shield: 28, isAoe: true, special: 'armor', trait: '全體震地重裝',
     rigStyle: 'heavy',
     parts: makeParts('titan')
   },
   reaper: {
     id: 'reaper', tier: 3, icon: '🔥', name: '血月戰神', color: '#ef4444', accent: '#fca5a5',
-    hp: 56, atk: 36, shield: 0, special: 'vamp', trait: '超高攻＋吸血',
+    hp: 56, atk: 36, shield: 0, isAoe: true, special: 'vamp', trait: '全體血月收割',
     rigStyle: 'winged',
     parts: makeParts('reaper')
   },
@@ -97,7 +97,7 @@ export const MONSTERS = {
   },
   permafrost_mech: {
     id: 'permafrost_mech', tier: 3, icon: '🚂', name: '永凍機神', color: '#0ea5e9', accent: '#fde047',
-    hp: 78, atk: 28, shield: 20, special: 'steal_shield', trait: '登場吸取敵全體盾',
+    hp: 78, atk: 28, shield: 20, isAoe: true, special: 'steal_shield', trait: '全體暴雪＋奪盾',
     rigStyle: 'heavy',
     parts: makeSubParts('permafrost_mech')
   },

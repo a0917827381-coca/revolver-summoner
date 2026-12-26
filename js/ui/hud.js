@@ -1012,14 +1012,21 @@ export function updateUI() {
       if (el.rightTxt) el.rightTxt.textContent = '備戰';
     }
   } else {
-    cBtn.disabled = !canAct;
-    if (state.isTripleBurst) cBtn.classList.add('mode-allin');
-    else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
-    else cBtn.classList.add('mode-pull');
-    el.centerMain.textContent = state.isTripleBurst
-      ? '賭命連開'
-      : (state.myShotsThisTurn === 0 ? '扣板機' : '再一槍');
-    el.centerSub.textContent = `實彈 ${pct}%`;
+    const qteReady = !!(state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved && state.shotSeq.qte?.active);
+    cBtn.disabled = !canAct && !qteReady;
+    if (qteReady) {
+      cBtn.classList.add('mode-command');
+      el.centerMain.textContent = '⚡ 壓槍';
+      el.centerSub.textContent = '抓金環 +30%';
+    } else {
+      if (state.isTripleBurst) cBtn.classList.add('mode-allin');
+      else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
+      else cBtn.classList.add('mode-pull');
+      el.centerMain.textContent = state.isTripleBurst
+        ? '賭命連開'
+        : (state.myShotsThisTurn === 0 ? '扣板機' : '再一槍');
+      el.centerSub.textContent = `實彈 ${pct}%`;
+    }
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
     if (el.rightIco) el.rightIco.textContent = '✋';
     if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';

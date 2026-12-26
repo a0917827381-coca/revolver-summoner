@@ -1,6 +1,6 @@
 // 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等、4 條召喚師血脈與「📖 劇情回顧」
 
-import { state, saveMeta, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js';
+import { state, saveMeta, getMaxUnlockedStage, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js';
 import { MONSTERS, TIER_POOLS } from '../data/monsters.js';
 import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js';
 import {
@@ -72,14 +72,20 @@ export function renderSanctum() {
     }
   }
 
+  const maxUnlocked = getMaxUnlockedStage(state.chapter);
+  state.selectedStartStage = Math.min(maxUnlocked, Math.max(1, state.selectedStartStage || 1));
+
   if (btnGo) {
-    const chName = state.chapter === 2 ? '🚂 出征第二章：極寒列車（4空2實）' : '🩸 出征第一章：六膛鎮魂場（5空1實）';
+    const stTag = state.selectedStartStage > 1 ? ` · 第 ${state.selectedStartStage} 戰` : '';
+    const chName = state.chapter === 2
+      ? `🚂 出征第二章${stTag}（4空2實）`
+      : `🩸 出征第一章${stTag}（5空1實）`;
     btnGo.className = onResumeCb ? 'secondary-btn' : 'primary-btn';
     btnGo.textContent = onResumeCb ? `🔄 切換／重開：${chName}` : chName;
     btnGo.onclick = () => {
       SFX.click();
       closeSanctum();
-      if (onStartRunCb) onStartRunCb();
+      if (onStartRunCb) onStartRunCb(state.selectedStartStage);
     };
   }
 
@@ -119,6 +125,37 @@ function renderMonstersTab(container) {
   chBar.appendChild(b1);
   chBar.appendChild(b2);
   container.appendChild(chBar);
+
+  // 嚴格「打過才可選關」：6 戰圓點選擇器（未抵達關卡鎖定，絕不提供空降跳關）
+  const maxSt = getMaxUnlockedStage(state.chapter);
+  state.selectedStartStage = Math.min(maxSt, Math.max(1, state.selectedStartStage || 1));
+  const stagePicker = document.createElement('div');
+  stagePicker.className = 'sanctum-stage-picker';
+  const spLabel = document.createElement('div');
+  spLabel.className = 'sp-label';
+  spLabel.textContent = `起點關卡（已解鎖至第 ${maxSt}/6 戰）`;
+  stagePicker.appendChild(spLabel);
+
+  const dotRow = document.createElement('div');
+  dotRow.className = 'stage-dot-row';
+  for (let s = 1; s <= 6; s++) {
+    const unlockedSt = s <= maxSt;
+    const btn = document.createElement('button');
+    btn.className = `stage-dot-btn ${state.selectedStartStage === s ? 'active' : ''} ${!unlockedSt ? 'locked' : ''}`;
+    btn.disabled = !unlockedSt;
+    btn.textContent = unlockedSt ? `${s}` : '🔒';
+    btn.title = unlockedSt ? `從第 ${s} 戰開始` : `通關第 ${s - 1} 戰後解鎖`;
+    if (unlockedSt) {
+      btn.onclick = () => {
+        state.selectedStartStage = s;
+        SFX.click();
+        renderSanctum();
+      };
+    }
+    dotRow.appendChild(btn);
+  }
+  stagePicker.appendChild(dotRow);
+  container.appendChild(stagePicker);
 
   const preview = document.createElement('div');
   preview.className = 'sanctum-loadout';

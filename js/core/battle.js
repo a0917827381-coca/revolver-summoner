@@ -1,6 +1,6 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, saveMeta, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
+import { state, saveMeta, unlockNextStage, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
 import { SFX } from './audio.js';
@@ -16,7 +16,8 @@ const RANGED_STYLES = {
   bomber: 'bomb',
   dragon: 'beam',
   vampire: 'bat',
-  ice_inquisitor: 'arrow'
+  ice_inquisitor: 'arrow',
+  permafrost_mech: 'frost_wave'
 };
 
 const ATTACK_STYLES = {
@@ -32,7 +33,7 @@ const ATTACK_STYLES = {
   slime: 'jelly',
   frost_guard: 'slam',
   ice_inquisitor: 'volley',
-  permafrost_mech: 'slam'
+  permafrost_mech: 'frost_wave'
 };
 
 const SKILL_LABELS = {
@@ -42,12 +43,12 @@ const SKILL_LABELS = {
   archer: '古神穿透骨箭',
   bomber: '熔岩法球爆破',
   vampire: '血觸手吸魂槍',
-  dragon: '星海古龍吐息',
-  titan: '星穹古戟裁決',
-  reaper: '血月巨鐮處決',
+  dragon: '【全體】星海龍息橫掃',
+  titan: '【全體】星穹震地裁決',
+  reaper: '【全體】血月滿月斬',
   frost_guard: '極寒塔盾猛砸',
   ice_inquisitor: '霜晶三連貫穿',
-  permafrost_mech: '永凍鐵錨裁決',
+  permafrost_mech: '【全體】永凍極寒風暴',
   blood: '血祭狂刃斬擊'
 };
 
@@ -63,9 +64,50 @@ export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null,
   onEnterCh2Cb = onEnterCh2;
 }
 
+export function triggerBattleBlock() {
+  const a = state.activeAnim;
+  if (state.phase !== 'BATTLE' || !a || !a.blockQte || !a.blockQte.active) return false;
+  if (a.stage !== 'windup' && a.stage !== 'lunge' && a.stage !== 'cast') return false;
+  const { W, H } = viewport;
+  a.blockQte.active = false;
+  a.blockQte.blocked = true;
+  const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.homeX : W / 2);
+  const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.homeY : H - 64);
+  SFX.upgrade();
+  spawnShieldBurst(bx, by, false);
+  spawnShock(bx, by, '#38bdf8', 98);
+  spawnBurst(bx, by, '#bae6fd', 20);
+  spawnFloat(bx, by - 54, '🛡️ 完美格擋！減傷 50%', '#7dd3fc', 19);
+  return true;
+}
+
+export function triggerWeakpointShot() {
+  const wp = state.battleWeakpoint;
+  if (state.phase !== 'BATTLE' || !wp || !wp.unit || wp.unit.hp <= 0) return false;
+  const { W, H } = viewport;
+  const target = wp.unit;
+  state.battleWeakpoint = null;
+  state.weakpointCooldown = 1.65;
+  const critDmg = 16 + (state.stage || 1) * 3;
+  SFX.bang();
+  state.shake = Math.max(state.shake, 0.36);
+  spawnBeam(W / 2, H - 38, target.x, target.y, '#ef4444', '#fef08a', 14, 0.28, 'laser');
+  spawnShock(target.x, target.y, '#fbbf24', 86);
+  spawnBurst(target.x, target.y, '#ef4444', 22);
+  damageUnit(target, critDmg);
+  target.recoilY = -24;
+  spawnFloat(target.homeX, target.homeY - 64, `🎯 破綻補槍 -${critDmg}！`, '#fde047', 19);
+  cleanupDead();
+  updateUI();
+  checkStageEnd();
+  return true;
+}
+
 export function beginBattle() {
   state.phase = 'BATTLE';
   state.selectedUnitUid = null;
+  state.battleWeakpoint = null;
+  state.weakpointCooldown = 0.55;
 
   // 🧬 開戰前異變觸發：🛡️ 噬魂護盾（全體我方 +12 護盾）
   const aegisCount = state.myUnits.filter(u => u.mutations?.includes('aegis')).length;
@@ -124,6 +166,8 @@ export function beginBattle() {
 }
 
 function endOfRoundCleanup() {
+  state.battleWeakpoint = null;
+  state.weakpointCooldown = 0;
   state.myUnits = state.myUnits.filter(u => !u.phantom);
   [...state.myUnits, ...state.enemyUnits].forEach(u => {
     if (u.tempAtkBonus) { u.atk = Math.max(1, u.atk - u.tempAtkBonus); u.tempAtkBonus = 0; }
@@ -137,6 +181,7 @@ function endOfRoundCleanup() {
     u.frozen = false;
     u.frostbite = false;
     u.overheated = false;
+    u.fervor = false;
   });
   layoutUnits();
 }
@@ -165,6 +210,23 @@ export function stepBattle(dt) {
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
     return;
+  }
+
+  // 🎯 戰中主動互動：破綻補槍倒數與生成
+  if (state.battleWeakpoint) {
+    state.battleWeakpoint.life -= dt;
+    if (state.battleWeakpoint.life <= 0 || !state.battleWeakpoint.unit || state.battleWeakpoint.unit.hp <= 0) {
+      state.battleWeakpoint = null;
+    }
+  } else {
+    state.weakpointCooldown = Math.max(0, (state.weakpointCooldown || 0) - dt);
+    const enemyAlive = state.enemyUnits.filter(e => e.hp > 0);
+    const busyBlocking = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
+    if (state.weakpointCooldown <= 0 && enemyAlive.length > 0 && !busyBlocking) {
+      const pickEnemy = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
+      state.battleWeakpoint = { unit: pickEnemy, life: 1.35, maxLife: 1.35 };
+      state.weakpointCooldown = 1.95;
+    }
   }
 
   [...state.myUnits, ...state.enemyUnits].forEach(u => {
@@ -219,10 +281,17 @@ export function stepBattle(dt) {
       : `${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
 
     const attackStyle = ATTACK_STYLES[next.monId] || (isRanged ? 'volley' : 'dash');
+    const isAoe = !!(MONSTERS[next.monId]?.isAoe && !pick.isBetrayal);
+    const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
+    const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
+    const windupDur = isAoe
+      ? (isEnemyStrike ? 0.56 : 0.50)
+      : (isEnemyStrike ? 0.44 : (isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32)));
     state.activeAnim = {
       unit: next,
       isEcho,
       isFrenzy,
+      isAoe,
       targetUnit,
       hitEnemySummoner: pick.hitEnemySummoner,
       isBetrayal: pick.isBetrayal,
@@ -231,13 +300,18 @@ export function stepBattle(dt) {
       attackStyle,
       ghostTimer: 0,
       stage: 'windup',
-      timer: isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32),
-      dur: isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32),
-      tx: targetX,
-      ty: isRanged ? targetY : meleeStopY,
-      hitX: targetX,
-      hitY: targetY
+      timer: windupDur,
+      dur: windupDur,
+      tx: isAoe && !isRanged ? W / 2 : targetX,
+      ty: isAoe && !isRanged ? (targetUnit ? oppLaneY - dirY * 32 : meleeStopY) : (isRanged ? targetY : meleeStopY),
+      hitX: isAoe ? W / 2 : targetX,
+      hitY: isAoe ? (targetUnit ? oppLaneY : targetY) : targetY,
+      blockQte: isEnemyStrike ? { active: true, blocked: false, missed: false } : null
     };
+    if (isAoe) {
+      SFX.cast();
+      spawnShock(next.homeX, next.homeY, MONSTERS[next.monId]?.accent || '#fbbf24', 110);
+    }
   }
 
   const a = state.activeAnim;
@@ -268,13 +342,34 @@ export function stepBattle(dt) {
           a.timer = 0.40;
           a.dur = 0.40;
         } else if (a.attackStyle === 'beam') {
-          const beamEndY = a.hitEnemySummoner ? 24 : (a.targetUnit ? (u.side === 'mine' ? 24 : H - 24) : a.hitY);
-          spawnBeam(u.homeX, u.homeY + dir * 14, a.hitX, beamEndY, fxColor, '#fef9c3', (u.star || 1) >= 3 ? 28 : 20, 0.44, 'laser');
-          spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 16);
-          state.shake = Math.max(state.shake, 0.42);
+          const beamEndY = u.side === 'mine' ? 24 : H - 24;
+          if (a.isAoe) {
+            [W * 0.16, W * 0.50, W * 0.84].forEach((bx) => {
+              spawnBeam(u.homeX, u.homeY + dir * 14, bx, beamEndY, '#f97316', '#fef08a', (u.star || 1) >= 3 ? 30 : 22, 0.48, 'laser');
+            });
+            spawnShock(W / 2, a.hitY, '#f59e0b', 165);
+            spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 26);
+            state.shake = Math.max(state.shake, 0.65);
+          } else {
+            spawnBeam(u.homeX, u.homeY + dir * 14, a.hitX, beamEndY, fxColor, '#fef9c3', (u.star || 1) >= 3 ? 28 : 20, 0.44, 'laser');
+            spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 16);
+            state.shake = Math.max(state.shake, 0.42);
+          }
           a.stage = 'cast';
-          a.timer = 0.34;
-          a.dur = 0.34;
+          a.timer = a.isAoe ? 0.38 : 0.34;
+          a.dur = a.timer;
+        } else if (a.attackStyle === 'frost_wave') {
+          const beamEndY = u.side === 'mine' ? 24 : H - 24;
+          [W * 0.16, W * 0.50, W * 0.84].forEach((bx) => {
+            spawnBeam(u.homeX, u.homeY + dir * 14, bx, beamEndY, '#0ea5e9', '#e0f2fe', (u.star || 1) >= 3 ? 28 : 20, 0.48, 'laser');
+          });
+          spawnShock(W / 2, a.hitY, '#38bdf8', 175);
+          spawnBurst(W / 2, a.hitY, '#bae6fd', 32);
+          spawnGroundCrack(W / 2, a.hitY + 12, '#38bdf8', 90);
+          state.shake = Math.max(state.shake, 0.62);
+          a.stage = 'cast';
+          a.timer = 0.38;
+          a.dur = 0.38;
         } else if (a.attackStyle === 'siphon') {
           [-34, -12, 12, 34].forEach((cx, i) => {
             spawnProjectile(u.homeX, u.homeY + dir * 12, a.hitX, a.hitY, '#c084fc', 'bat', 0.34, { delay: i * 0.045, curveX: cx });
@@ -324,15 +419,32 @@ export function stepBattle(dt) {
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
       const slashScale = 1.25 + Math.min(0.6, ((u.star || 1) - 1) * 0.18);
       if (a.attackStyle === 'slam') {
-        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale * 1.15, 'heavy');
-        spawnShock(a.hitX, a.hitY, fxColor, 108);
-        spawnShock(a.hitX, a.hitY, '#fde047', 66);
-        spawnGroundCrack(a.hitX, a.hitY + 14, fxColor, 62);
-        spawnBurst(a.hitX, a.hitY, '#94a3b8', 14);
-        state.shake = Math.max(state.shake, 0.58);
+        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale * (a.isAoe ? 1.55 : 1.15), 'heavy');
+        spawnShock(a.hitX, a.hitY, fxColor, a.isAoe ? 175 : 108);
+        spawnShock(a.hitX, a.hitY, '#fde047', a.isAoe ? 115 : 66);
+        spawnGroundCrack(a.hitX, a.hitY + 14, fxColor, a.isAoe ? 110 : 62);
+        if (a.isAoe) {
+          spawnGroundCrack(W * 0.22, a.hitY + 14, '#38bdf8', 68);
+          spawnGroundCrack(W * 0.78, a.hitY + 14, '#38bdf8', 68);
+          spawnBurst(W / 2, a.hitY, '#fde047', 34);
+        } else {
+          spawnBurst(a.hitX, a.hitY, '#94a3b8', 14);
+        }
+        state.shake = Math.max(state.shake, a.isAoe ? 0.78 : 0.58);
       } else if (a.attackStyle === 'dash') {
-        spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale, 'cross');
-        spawnBurst(a.hitX, a.hitY, '#f87171', 12);
+        if (a.isAoe) {
+          const foes = u.side === 'mine' ? state.enemyUnits : state.myUnits;
+          foes.filter(f => f.hp > 0).forEach(f => {
+            spawnSlash(f.homeX, f.homeY, '#ef4444', dir, slashScale * 1.25, 'cross');
+            spawnBurst(f.homeX, f.homeY, '#f87171', 16);
+          });
+          spawnSlash(W / 2, a.hitY, '#ef4444', dir, slashScale * 1.6, 'heavy');
+          spawnShock(W / 2, a.hitY, '#ef4444', 170);
+          state.shake = Math.max(state.shake, 0.72);
+        } else {
+          spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale, 'cross');
+          spawnBurst(a.hitX, a.hitY, '#f87171', 12);
+        }
       } else if (a.attackStyle === 'jelly') {
         spawnShock(a.hitX, a.hitY, '#22d3ee', 74);
         spawnBurst(a.hitX, a.hitY, '#67e8f9', 22);
@@ -395,81 +507,92 @@ export function stepBattle(dt) {
 function resolveMonsterStrike(u, anim) {
   const { W, H } = viewport;
   const isMine = u.side === 'mine';
+  if (anim.blockQte) anim.blockQte.active = false;
   let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
   if (u.mutations?.includes('boiler_core') && (u.shield || 0) > 0) {
     const boilerBonus = Math.max(2, Math.round(u.shield * 0.5));
     dmg += boilerBonus;
     spawnFloat(u.homeX, u.homeY - 66, `⚙️ 鍋爐灼熱 +${boilerBonus}`, '#fb923c', 15);
   }
-  const target = anim.targetUnit && anim.targetUnit.hp > 0 ? anim.targetUnit : null;
+  if (anim.blockQte?.blocked) {
+    dmg = Math.max(1, Math.round(dmg * 0.5));
+  }
+
+  const oppList = isMine ? state.enemyUnits : state.myUnits;
+  const aoeTargets = (anim.isAoe && !anim.isBetrayal)
+    ? oppList.filter(t => t.hp > 0)
+    : [];
+  const singleTarget = anim.targetUnit && anim.targetUnit.hp > 0 ? anim.targetUnit : null;
+  const hitTargets = aoeTargets.length > 0 ? aoeTargets : (singleTarget ? [singleTarget] : []);
 
   SFX.hit();
-  state.hitstop = 0.13;
-  state.shake = Math.max(state.shake, (u.star || 1) >= 3 ? 0.52 : 0.36);
+  state.hitstop = anim.isAoe ? 0.16 : 0.13;
+  state.shake = Math.max(state.shake, anim.isAoe ? 0.68 : ((u.star || 1) >= 3 ? 0.52 : 0.36));
 
-  if (target) {
-    let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
-    const hadShieldBefore = (target.shield || 0) > 0;
-    if (u.special === 'shatter' && hadShieldBefore) {
-      effectiveDmg = Math.round(effectiveDmg * 2);
-      spawnFloat(target.homeX, target.homeY - 64, '❄️ 破盾雙倍冰傷！', '#7dd3fc', 16);
-    }
-    // 💎 第 2 章異變「碎冰共振」：攻擊護盾或凍傷目標傷害 +45%
-    if (u.mutations?.includes('ice_shatter') && (hadShieldBefore || target.chilled || target.frostbite)) {
-      effectiveDmg = Math.round(effectiveDmg * 1.45);
-      spawnFloat(target.homeX, target.homeY - 76, '💎 碎冰共振 +45%！', '#67e8f9', 15);
-    }
-    // ❄️ 第 2 章異變「永霜血脈」：對護盾目標額外 +25% 冰傷
-    if (u.mutations?.includes('frost_vein') && hadShieldBefore) {
-      effectiveDmg = Math.round(effectiveDmg * 1.25);
-    }
-    const totalPool = target.hp + (target.shield || 0);
-    damageUnit(target, effectiveDmg);
-
-    // 💎 碎冰共振：擊碎護盾瞬間直擊敵方召喚師 10 傷
-    if (hadShieldBefore && target.shield <= 0 && isMine && u.mutations?.includes('ice_shatter')) {
-      state.enemyHp = Math.max(0, state.enemyHp - 10);
-      spawnBurst(W / 2, 26, '#22d3ee', 22);
-      spawnFloat(W / 2, 34, '💎 碎冰貫穿 -10！', '#67e8f9', 18);
-    }
-    // ❄️ 永霜血脈：命中敵怪使其凍傷（永久 -20% 攻）
-    if (u.mutations?.includes('frost_vein') && target.hp > 0) {
-      const fDrop = Math.max(2, Math.round(target.atk * 0.2));
-      target.atk = Math.max(2, target.atk - fDrop);
-      target.chilled = true;
-      spawnBurst(target.homeX, target.homeY, '#7dd3fc', 14);
-      spawnFloat(target.homeX, target.homeY - 58, `❄️ 永霜凍傷 -${fDrop}攻`, '#7dd3fc', 14);
-    }
-    if (target.special === 'chill' && u.hp > 0) {
-      const drop = Math.max(2, Math.round(u.atk * 0.2));
-      u.atk = Math.max(2, u.atk - drop);
-      spawnFloat(u.homeX, u.homeY - 58, `🧊 霜骸反凍 -${drop}攻`, '#7dd3fc', 14);
-    }
-    target.recoilY = target.side === 'enemy' ? -28 : 28;
-
-    // 🌵 異變「荊棘外殼」：挨打反彈 40% 傷害給攻擊者！
-    if (target.mutations?.includes('thorns') && u.hp > 0) {
-      const refl = Math.max(2, Math.round(effectiveDmg * 0.4));
-      damageUnit(u, refl);
-      spawnShock(target.homeX, target.homeY, '#84cc16', 62);
-      spawnFloat(u.homeX, u.homeY - 62, `🌵 荊棘反傷 -${refl}`, '#a3e635', 16);
-    }
-
-    // 🩸 異變「斬殺狂潮」：擊殺敵怪後立刻追加 1 次追擊！
-    if (isMine && target.hp <= 0 && u.mutations?.includes('frenzy') && (u.frenzyCount || 0) < 2 && u.hp > 0) {
-      u.frenzyCount = (u.frenzyCount || 0) + 1;
-      state.battleQueue.unshift({ unit: u, isFrenzy: true });
-      spawnFloat(u.homeX, u.homeY - 62, '🩸 斬殺狂潮！再攻一次！', '#f87171', 16);
-    }
-
-    // 🩸 古神禁術「溢出貫穿」
-    if (u.overkill && effectiveDmg > totalPool) {
-      const overflow = Math.round(effectiveDmg - totalPool);
-      if (overflow > 0) {
-        state.enemyHp = Math.max(0, state.enemyHp - overflow);
-        spawnBurst(W / 2, 26, '#ef4444', 24);
-        spawnFloat(W / 2, 36, `🩸 溢出貫穿 -${overflow}!`, '#fca5a5', 20);
+  if (hitTargets.length > 0) {
+    let triggeredFrenzy = false;
+    hitTargets.forEach((target) => {
+      let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
+      const hadShieldBefore = (target.shield || 0) > 0;
+      if (u.special === 'shatter' && hadShieldBefore) {
+        effectiveDmg = Math.round(effectiveDmg * 2);
+        spawnFloat(target.homeX, target.homeY - 64, '❄️ 破盾雙倍冰傷！', '#7dd3fc', 16);
       }
+      if (u.mutations?.includes('ice_shatter') && (hadShieldBefore || target.chilled || target.frostbite)) {
+        effectiveDmg = Math.round(effectiveDmg * 1.45);
+        spawnFloat(target.homeX, target.homeY - 76, '💎 碎冰共振 +45%！', '#67e8f9', 15);
+      }
+      if (u.mutations?.includes('frost_vein') && hadShieldBefore) {
+        effectiveDmg = Math.round(effectiveDmg * 1.25);
+      }
+      const totalPool = target.hp + (target.shield || 0);
+      damageUnit(target, effectiveDmg);
+
+      if (hadShieldBefore && target.shield <= 0 && isMine && u.mutations?.includes('ice_shatter')) {
+        state.enemyHp = Math.max(0, state.enemyHp - 10);
+        spawnBurst(W / 2, 26, '#22d3ee', 22);
+        spawnFloat(W / 2, 34, '💎 碎冰貫穿 -10！', '#67e8f9', 18);
+      }
+      if (u.mutations?.includes('frost_vein') && target.hp > 0) {
+        const fDrop = Math.max(2, Math.round(target.atk * 0.2));
+        target.atk = Math.max(2, target.atk - fDrop);
+        target.chilled = true;
+        spawnBurst(target.homeX, target.homeY, '#7dd3fc', 14);
+        spawnFloat(target.homeX, target.homeY - 58, `❄️ 永霜凍傷 -${fDrop}攻`, '#7dd3fc', 14);
+      }
+      if (target.special === 'chill' && u.hp > 0) {
+        const drop = Math.max(2, Math.round(u.atk * 0.2));
+        u.atk = Math.max(2, u.atk - drop);
+        spawnFloat(u.homeX, u.homeY - 58, `🧊 霜骸反凍 -${drop}攻`, '#7dd3fc', 14);
+      }
+      target.recoilY = target.side === 'enemy' ? -28 : 28;
+
+      if (target.mutations?.includes('thorns') && u.hp > 0) {
+        const refl = Math.max(2, Math.round(effectiveDmg * 0.4));
+        damageUnit(u, refl);
+        spawnShock(target.homeX, target.homeY, '#84cc16', 62);
+        spawnFloat(u.homeX, u.homeY - 62, `🌵 荊棘反傷 -${refl}`, '#a3e635', 16);
+      }
+
+      if (!triggeredFrenzy && isMine && target.hp <= 0 && u.mutations?.includes('frenzy') && (u.frenzyCount || 0) < 2 && u.hp > 0) {
+        triggeredFrenzy = true;
+        u.frenzyCount = (u.frenzyCount || 0) + 1;
+        state.battleQueue.unshift({ unit: u, isFrenzy: true });
+        spawnFloat(u.homeX, u.homeY - 62, '🩸 斬殺狂潮！再攻一次！', '#f87171', 16);
+      }
+
+      if (u.overkill && effectiveDmg > totalPool) {
+        const overflow = Math.round(effectiveDmg - totalPool);
+        if (overflow > 0) {
+          state.enemyHp = Math.max(0, state.enemyHp - overflow);
+          spawnBurst(W / 2, 26, '#ef4444', 24);
+          spawnFloat(W / 2, 36, `🩸 溢出貫穿 -${overflow}!`, '#fca5a5', 20);
+        }
+      }
+    });
+
+    if (anim.isAoe && hitTargets.length > 1) {
+      spawnFloat(W / 2, isMine ? H * 0.19 : H * 0.80, `💥 全體大招命中 ${hitTargets.length} 體！`, '#fde047', 17);
     }
 
     if (!anim.isBetrayal) {
@@ -480,11 +603,11 @@ function resolveMonsterStrike(u, anim) {
         spawnFloat(W / 2, isMine ? 30 : H - 26, `🏹 穿透直傷 -${pDmg}`, '#fde047', 17);
       }
       if (u.special === 'cleave') {
-        const cDmg = Math.round(dmg * 0.55);
+        const cDmg = Math.round(dmg * 0.45);
         if (isMine) state.enemyHp = Math.max(0, state.enemyHp - cDmg);
         else state.playerHp = Math.max(0, state.playerHp - cDmg);
         spawnBurst(W / 2, isMine ? 28 : H - 28, '#fbbf24', 22);
-        spawnFloat(W / 2, isMine ? 34 : H - 30, `🐉 古龍焚燒 -${cDmg}`, '#fbbf24', 18);
+        spawnFloat(W / 2, isMine ? 34 : H - 30, `🐉 龍息灼燒 -${cDmg}`, '#fbbf24', 18);
       }
     }
   } else {
@@ -502,7 +625,7 @@ function resolveMonsterStrike(u, anim) {
       state.bloodVignette = Math.max(state.bloodVignette, 0.65);
       spawnBurst(W / 2, H - 26, '#ef4444', 32);
       spawnShock(W / 2, H - 26, '#ef4444', 96);
-      spawnFloat(W / 2, H - 42, `🩸 遭受直擊 -${dmg}!`, '#fca5a5', 23);
+      spawnFloat(W / 2, H - 42, anim.blockQte?.blocked ? `🛡️ 格擋直擊 -${dmg}` : `🩸 遭受直擊 -${dmg}!`, anim.blockQte?.blocked ? '#7dd3fc' : '#fca5a5', 22);
     }
   }
 
@@ -619,6 +742,7 @@ export function checkStageEnd() {
     state.stats.wins += 1;
     SFX.win();
     state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 25);
+    unlockNextStage(state.chapter, state.stage);
     saveBestStage();
     updateUI();
 
