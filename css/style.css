@@ -2971,3 +2971,20 @@ body {
     padding-bottom: 4px;
   }
 }
+
+/* ===== v10.0 Chapter 3 Crimson Belfry Theme ===== */
+.phone.chapter-3 {
+  border-color: rgba(225, 29, 72, 0.55);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82), inset 0 0 0 1px rgba(244, 63, 94, 0.22);
+}
+.ch-pill-btn.ch3.active {
+  border-color: #f43f5e;
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.72), rgba(69, 10, 28, 0.85));
+  color: #ffe4e6;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.45);
+}
+.loader-ch3:not(:disabled) {
+  background: linear-gradient(135deg, #be123c, #7f1d1d);
+  border-color: #fb7185;
+  color: #fff1f2;
+}

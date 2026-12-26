@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat } from './state.js?v=9.5';
-import { MONSTERS, starMult } from '../data/monsters.js?v=9.5';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=9.5';
-import { SFX } from './audio.js?v=9.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=9.5';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=9.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=9.5';
+import { state, spawnBurst, spawnShock, spawnFloat } from './state.js?v=10.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=10.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=10.0';
+import { SFX } from './audio.js?v=10.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=10.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=10.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=10.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -213,10 +213,15 @@ export function startRouletteRound() {
   state.thermalState = 'normal';
   state.enemyThermalState = 'normal';
 
+  state.soulLink = null;
+  state.soulLinkDrag = null;
+  const isCh3 = state.chapter === 3;
   const isCh2 = state.chapter === 2;
-  const arr = isCh2
-    ? ['live', 'live', 'blank', 'blank', 'blank', 'blank']
-    : ['live', 'blank', 'blank', 'blank', 'blank', 'blank'];
+  const arr = isCh3
+    ? ['live', 'live', 'live', 'blank', 'blank', 'blank']
+    : (isCh2
+      ? ['live', 'live', 'blank', 'blank', 'blank', 'blank']
+      : ['live', 'blank', 'blank', 'blank', 'blank', 'blank']);
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -237,10 +242,11 @@ export function startRouletteRound() {
     });
   }
 
-  const ammoLbl = isCh2 ? '4 空 2 實（雙彈清算）' : '5 空 1 實';
+  const ammoLbl = isCh3 ? '3 空 3 實（三彈終審）' : (isCh2 ? '4 空 2 實（雙彈清算）' : '5 空 1 實');
+  const shortAmmo = isCh3 ? '3 空 3 實' : (isCh2 ? '4 空 2 實' : '5 空 1 實');
   const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
   setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】對自己開槍！`);
-  spawnFloat(W / 2, H / 2, `🔄 ${isCh2 ? '4 空 2 實' : '5 空 1 實'} · ${firstLbl}`, isCh2 ? '#7dd3fc' : '#fde047', 16);
+  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstLbl}`, isCh3 ? '#fda4af' : (isCh2 ? '#7dd3fc' : '#fde047'), 16);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }
@@ -649,7 +655,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     spawnShock(W / 2, H / 2, '#6ee7b7', 120);
 
     let bonusStar = 0;
-    if (affix === 'brink_grace' && liveProbBefore >= 0.5) bonusStar += 1;
+    if ((affix === 'brink_grace' || affix === 'blood_eclipse') && liveProbBefore >= 0.5) bonusStar += 1;
 
     // 偵測是否撐過「最後兩膛（1 空 1 實，50% 生死局）」→ 預約反殺射向對手（雙方公平適用）
     const triggeredCounter = (remBefore === 2 && remLiveBefore === 1);
@@ -660,7 +666,9 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       const isBrink = liveProbBefore >= 0.5;
-      const emberGain = isBrink ? 2 : 1;
+      const ch3Bonus = state.chapter === 3 ? 1 : 0;
+      const eclipseBonus = (affix === 'blood_eclipse' && isBrink) ? 1 : 0;
+      const emberGain = (isBrink ? 2 : 1) + ch3Bonus + eclipseBonus;
       state.embers = Math.min(3, state.embers + emberGain);
       if (isBrink) {
         spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！餘燼 +${emberGain}！`, '#fde047', 18);
@@ -674,13 +682,21 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 8);
         spawnFloat(W * 0.25, H * 0.85, '🕯️ 深淵回響 +8 HP', '#86efac', 14);
       }
+      if (affix === 'belfry_toll' && isFirstBlank) {
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 12);
+        spawnFloat(W * 0.25, H * 0.85, '🔔 喪鐘迴響 +12 HP', '#fde68a', 14);
+      }
 
       let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
-      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15;
+      if (affix === 'belfry_toll' && isFirstBlank) bonusShield += 12;
+      if (state.chapter >= 2 && tierIdx >= 1) bonusShield += 15;
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
+      if (affix === 'clockwork_accel' && tierIdx >= 1 && res.unit) {
+        res.unit.atk = Math.round(res.unit.atk * 1.2);
+      }
 
       // ⚡ 心跳壓槍「完美壓槍」獎勵：空彈召喚出的怪獸立刻獲得 🔥 狂熱 +30% 攻（絕不影響子彈機率）
       if (state.shotSeq?.qte?.hit && res.unit) {

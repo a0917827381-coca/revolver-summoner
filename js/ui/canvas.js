@@ -1,15 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.5';
-import { starStr } from '../data/monsters.js?v=9.5';
-import { MUTATIONS } from '../data/evolution.js?v=9.5';
-import { SFX } from '../core/audio.js?v=9.5';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.5';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked } from '../core/state.js?v=10.0';
+import { starStr } from '../data/monsters.js?v=10.0';
+import { MUTATIONS } from '../data/evolution.js?v=10.0';
+import { SFX } from '../core/audio.js?v=10.0';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=10.0';
 
 let canvasEl = null;
 let ctx = null;
 let bgImg = null;
 let bgImgCh2 = null;
+let bgImgCh3 = null;
 
 // 飄浮餘燼火星（增加祭壇氛圍）
 const ambientEmbers = Array.from({ length: 18 }, () => ({
@@ -33,6 +34,9 @@ export function initCanvas(canvas, stageWrap) {
   const img2 = new Image();
   img2.src = 'assets/bg/arena_ch2_bg.jpg';
   img2.onload = () => { bgImgCh2 = img2; };
+  const img3 = new Image();
+  img3.src = 'assets/bg/arena_ch3_bg.jpg';
+  img3.onload = () => { bgImgCh3 = img3; };
 
   const resize = () => {
     const r = stageWrap.getBoundingClientRect();
@@ -821,6 +825,7 @@ function drawSlashes() {
       ctx.beginPath();
       ctx.arc(0, 0, 42 + p * 18, -1.05, 0.85);
       ctx.stroke();
+
     }
     ctx.restore();
   });
@@ -993,7 +998,7 @@ export function drawCanvas() {
   }
 
   // 黑曜石古神祭壇背景（等比例裁切不變形＋暗角壓深）
-  const curBg = state.chapter === 2 && bgImgCh2 ? bgImgCh2 : bgImg;
+  const curBg = state.chapter === 3 && bgImgCh3 ? bgImgCh3 : (state.chapter === 2 && bgImgCh2 ? bgImgCh2 : bgImg);
   if (curBg) {
     drawCoverImage(curBg, W, H);
     const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
@@ -1148,6 +1153,7 @@ export function drawCanvas() {
 
   // v8.0: 戰場中央完全淨空（6 膛狀態改整合至底部圓形板機環，絕不再擋住中間怪獸的頭！）
 
+  drawSoulLinkOverlay(W, H, now);
   if (state.phase === 'BATTLE') {
     drawBattleActiveQte(W, H, now);
   }
@@ -1542,6 +1548,34 @@ function drawUltimateFx(W, H) {
       ctx.moveTo(W / 2 - 140 * sp, ty);
       ctx.lineTo(W / 2 + 140 * sp, ty);
       ctx.stroke();
+    } else if (fx.type === 'seraph_judgment') {
+      // 🌟 血月天罰・六翼隕滅（黑金審判光柱＋墜落猩紅羽刃）
+      ctx.fillStyle = `rgba(40, 4, 16, ${0.42 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      [0.2, 0.5, 0.8].forEach((xr, idx) => {
+        const px = W * xr;
+        const bw = (idx === 1 ? 58 : 34) * (1 - p * 0.35);
+        const grad = ctx.createLinearGradient(px - bw, 0, px + bw, 0);
+        grad.addColorStop(0, 'rgba(244, 63, 94, 0)');
+        grad.addColorStop(0.35, `rgba(244, 63, 94, ${0.78 * fade})`);
+        grad.addColorStop(0.5, `rgba(254, 240, 138, ${0.95 * fade})`);
+        grad.addColorStop(0.65, `rgba(244, 63, 94, ${0.78 * fade})`);
+        grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(px - bw, 0, bw * 2, ty + 48);
+      });
+      for (let i = 0; i < 12; i++) {
+        const fxX = W * (0.08 + ((i * 37 + fx.seed * 13) % 84) / 100);
+        const fxY = ((p * 1.4 + i * 0.09) % 1) * (ty + 90);
+        ctx.save();
+        ctx.translate(fxX, fxY);
+        ctx.rotate(-0.4 + Math.sin(p * 8 + i) * 0.35);
+        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${fade})` : `rgba(244, 63, 94, ${fade})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     ctx.restore();
@@ -1748,4 +1782,98 @@ function drawFinishingOverlay(W, H) {
     ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();
+}
+
+/** 第三章永久解鎖「一筆劃雙魔合擊（靈魂血契）」連線視覺層 */
+function drawSoulLinkOverlay(W, H, now) {
+  const canDrawPre = (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE') && isSoulLinkUnlocked() && state.myUnits.length >= 2 && !state.shotSeq;
+
+  // 1. 已締結的靈魂血契鎖鏈（戰前＆戰鬥觸發前持續顯示）
+  if (state.soulLink && !state.soulLink.triggered) {
+    const a = state.myUnits.find(u => u.uid === state.soulLink.aUid && u.hp > 0);
+    const b = state.myUnits.find(u => u.uid === state.soulLink.bUid && u.hp > 0);
+    if (a && b) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.5, '#f43f5e');
+      grad.addColorStop(1, '#fde047');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4.5 + Math.sin(now * 10) * 1.2;
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 14;
+      ctx.setLineDash([10, 6]);
+      ctx.lineDashOffset = -now * 48;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 22, b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      [a, b].forEach(u => {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y + 8, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2 - 18;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(15, 10, 24, 0.88)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(mx - 44, my - 10, 88, 20, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('⚡ 雙魔合擊', mx, my + 3.5);
+      ctx.restore();
+    }
+  } else if (canDrawPre && !state.soulLinkDrag) {
+    // 尚未結契時的極簡提示（不佔版面）
+    ctx.save();
+    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(253, 224, 71, ${0.55 + Math.sin(now * 5) * 0.25})`;
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 5;
+    ctx.fillText('⚡ 拖曳連兩隻我方怪獸 → 締結雙魔合擊', W / 2, H - 12);
+    ctx.restore();
+  }
+
+  // 2. 正在一筆劃拖曳連線中
+  const drag = state.soulLinkDrag;
+  if (drag && drag.fromUnit && drag.moved) {
+    const u = drag.fromUnit;
+    ctx.save();
+    ctx.strokeStyle = drag.hoverUnit ? '#fde047' : '#fb7185';
+    ctx.lineWidth = drag.hoverUnit ? 5 : 3.5;
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 14;
+    ctx.setLineDash([8, 5]);
+    ctx.beginPath();
+    ctx.moveTo(u.x, u.y);
+    ctx.lineTo(drag.hoverUnit ? drag.hoverUnit.x : drag.x, drag.hoverUnit ? drag.hoverUnit.y : drag.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (drag.hoverUnit) {
+      const h = drag.hoverUnit;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 40 + Math.sin(now * 16) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('⚡ 放手結契！', h.x, h.y - 48);
+    }
+    ctx.restore();
+  }
 }

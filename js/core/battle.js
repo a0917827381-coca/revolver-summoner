@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=9.5';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=9.5';
-import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js?v=9.5';
-import { SFX } from './audio.js?v=9.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=9.5';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=9.5';
-import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=9.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=9.5';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=9.5';
-import { startRouletteRound } from './roulette.js?v=9.5';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=10.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=10.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=10.0';
+import { SFX } from './audio.js?v=10.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=10.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=10.0';
+import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=10.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=10.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=10.0';
+import { startRouletteRound } from './roulette.js?v=10.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -17,7 +17,9 @@ const RANGED_STYLES = {
   dragon: 'beam',
   vampire: 'bat',
   ice_inquisitor: 'arrow',
-  permafrost_mech: 'frost_wave'
+  permafrost_mech: 'frost_wave',
+  crimson_nun: 'siphon',
+  fallen_seraph: 'beam'
 };
 
 const ATTACK_STYLES = {
@@ -49,6 +51,9 @@ const SKILL_LABELS = {
   frost_guard: '極寒塔盾猛砸',
   ice_inquisitor: '霜晶三連貫穿',
   permafrost_mech: '【全體】永凍極寒風暴',
+  clockwork_knight: '齒輪重槌破盾',
+  crimson_nun: '猩紅血鏈聖詠',
+  fallen_seraph: '【全體】六翼血月天罰',
   blood: '血祭狂刃斬擊'
 };
 
@@ -56,12 +61,14 @@ let onNextStageCb = null;
 let onRestartCb = null;
 let onOpenSanctumCb = null;
 let onEnterCh2Cb = null;
+let onEnterCh3Cb = null;
 
-export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null, onEnterCh2 = null) {
+export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null, onEnterCh2 = null, onEnterCh3 = null) {
   onNextStageCb = onNextStage;
   onRestartCb = onRestart;
   onOpenSanctumCb = onOpenSanctum;
   onEnterCh2Cb = onEnterCh2;
+  onEnterCh3Cb = onEnterCh3;
 }
 
 export function triggerBattleBlock() {
@@ -153,6 +160,8 @@ export function resolveSnipeTarget(cx, cy) {
 export function executeSnipeShot(snipe) {
   if (state.phase !== 'BATTLE' || state.stageEndPending || !isSnipeUnlocked() || state.embers < 1) {
     state.snipe = null;
+  state.soulLink = null;
+  state.soulLinkDrag = null;
     return false;
   }
   if (!snipe || !snipe.targetType || snipe.targetType === 'none') {
@@ -269,6 +278,18 @@ export function beginBattle() {
       spawnFloat(u.homeX, u.homeY - 54, '⚙️ 鍋爐核心 +18 盾', '#fdba74', 15);
     }
   });
+  // ⚙️ 第 3 章異變「鐘樓發條心」：開戰獲得 +20 護盾
+  state.myUnits.forEach(u => {
+    if (u.mutations?.includes('clockwork_gear')) {
+      u.shield = (u.shield || 0) + 20;
+      u.thornsAura = true;
+      u.powerFlash = 0.9;
+      spawnShock(u.homeX, u.homeY, '#f59e0b', 64);
+      spawnFloat(u.homeX, u.homeY - 58, '⚙️ 鐘樓發條心 +20 盾', '#fde68a', 15);
+    }
+  });
+  state.soulLinkDrag = null;
+  if (state.soulLink) state.soulLink.triggered = false;
 
   // 重置本回合連殺計數並建立出招佇列（支援 ⚡ 雙重殘影）
   const q = [];
@@ -430,8 +451,27 @@ export function stepBattle(dt) {
       : `${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
 
     const attackStyle = ATTACK_STYLES[next.monId] || (isRanged ? 'volley' : 'dash');
-    const star3AoeIds = new Set(['frost_guard', 'vampire', 'archer', 'bomber', 'ice_inquisitor']);
-    const isAoe = !pick.isBetrayal && (!!MONSTERS[next.monId]?.isAoe || ((next.star || 1) >= 3 && star3AoeIds.has(next.monId)));
+    // ⚡ 第三章解鎖「一筆劃雙魔合擊（靈魂血契）」：輪到連線中的任一我方怪獸時，雙魔同步合體發動！
+    let linkPartner = null;
+    if (next.side === 'mine' && !pick.isBetrayal && state.soulLink && !state.soulLink.triggered) {
+      const { aUid, bUid } = state.soulLink;
+      if (next.uid === aUid || next.uid === bUid) {
+        const otherUid = next.uid === aUid ? bUid : aUid;
+        const cand = state.myUnits.find(x => x.uid === otherUid && x.hp > 0 && !x.frozen);
+        if (cand) {
+          linkPartner = cand;
+          state.soulLink.triggered = true;
+          skillName = `⚡ 雙魔合擊・${next.name}×${cand.name}`;
+        }
+      }
+    }
+    const partnerDef = linkPartner ? (MONSTERS[linkPartner.monId] || MONSTERS.blood) : null;
+    const star3AoeIds = new Set(['frost_guard', 'vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun']);
+    const isAoe = !pick.isBetrayal && (
+      !!MONSTERS[next.monId]?.isAoe ||
+      !!(partnerDef && partnerDef.isAoe) ||
+      ((next.star || 1) >= 3 && star3AoeIds.has(next.monId))
+    );
     const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
     const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
     const windupDur = isAoe
@@ -442,6 +482,8 @@ export function stepBattle(dt) {
       isEcho,
       isFrenzy,
       isAoe,
+      isSoulLink: Boolean(linkPartner),
+      partnerUnit: linkPartner,
       targetUnit,
       hitEnemySummoner: pick.hitEnemySummoner,
       isBetrayal: pick.isBetrayal,
@@ -640,9 +682,17 @@ export function stepBattle(dt) {
     const sy = a.isRanged ? u.homeY : a.ty;
     u.x = sx + (u.homeX - sx) * p;
     u.y = sy + (u.homeY - sy) * p;
+    if (a.partnerUnit && a.partnerUnit.hp > 0) {
+      a.partnerUnit.x = a.partnerUnit.homeX + (u.x - u.homeX) * 0.55;
+      a.partnerUnit.y = a.partnerUnit.homeY + (u.y - u.homeY) * 0.55;
+    }
     if (a.timer <= 0) {
       u.x = u.homeX;
       u.y = u.homeY;
+      if (a.partnerUnit) {
+        a.partnerUnit.x = a.partnerUnit.homeX;
+        a.partnerUnit.y = a.partnerUnit.homeY;
+      }
       a.stage = 'pause';
       a.timer = 0.20;
       a.dur = 0.20;
@@ -662,6 +712,83 @@ function resolveMonsterStrike(u, anim) {
   if (anim.blockQte) anim.blockQte.active = false;
 
   let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
+  if (anim.isSoulLink && anim.partnerUnit && anim.partnerUnit.hp > 0) {
+    const pU = anim.partnerUnit;
+    dmg = Math.round((u.atk + pU.atk) * 1.35);
+    spawnBeam(u.homeX, u.homeY, pU.homeX, pU.homeY, '#fde047', '#ffffff', 12, 0.55, 'laser');
+    spawnShock(W / 2, H * 0.52, '#fde047', 145);
+    spawnFloat(W / 2, H * 0.52, '⚡ 雙魔合擊・靈魂處決！', '#fef08a', 22);
+    if (anim.isAoe) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.92 });
+    const ids = [u.monId, pU.monId];
+    const hasTank = ids.some(id => ['golem', 'slime', 'frost_guard', 'clockwork_knight'].includes(id));
+    const hasHealer = ids.some(id => ['vampire', 'crimson_nun', 'reaper'].includes(id));
+    if (hasTank) {
+      state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 16; });
+      spawnFloat(W / 2, H * 0.66, '🛡️ 合擊共振！全隊 +16 護盾', '#fde68a', 16);
+    }
+    if (hasHealer) {
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18);
+      spawnFloat(W / 2, H * 0.78, '🩸 合擊血契！本體 +18 HP', '#86efac', 16);
+    }
+    if (!hasTank && !hasHealer) {
+      state.enemyHp = Math.max(0, state.enemyHp - 22);
+      spawnShock(W / 2, 30, '#fde047', 95);
+      spawnFloat(W / 2, 40, '⚡ 雙輸出連攜貫穿 -22！', '#fde047', 18);
+    }
+  }
+  if (u.mutations?.includes('blood_chalice')) {
+    dmg = Math.round(dmg * 1.25);
+    const heal = Math.max(4, Math.round(dmg * 0.35));
+    if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
+    spawnFloat(u.homeX, u.homeY - 64, `🍷 猩紅聖杯 +${heal} HP`, '#fda4af', 15);
+  }
+  if (u.mutations?.includes('eclipse_halo') && isMine) {
+    state.enemyHp = Math.max(0, state.enemyHp - 12);
+    spawnFloat(W / 2, 34, '🌘 血月審判環 -12！', '#e9d5ff', 16);
+  }
+  if (u.monId === 'clockwork_knight' && !anim.isBetrayal) {
+    if (star === 1) {
+      u.shield = (u.shield || 0) + 10;
+    } else if (star === 2) {
+      u.shield = (u.shield || 0) + 14;
+      u.thornsAura = true;
+    } else {
+      const allies = isMine ? state.myUnits : state.enemyUnits;
+      allies.forEach(ally => { if (ally.hp > 0) { ally.shield = (ally.shield || 0) + 18; ally.thornsAura = true; } });
+      spawnFloat(W / 2, isMine ? H * 0.66 : H * 0.32, '⚙️ 鐘擺神聖壁壘 全隊 +18 盾', '#fde68a', 16);
+    }
+  }
+  if (u.monId === 'crimson_nun' && !anim.isBetrayal) {
+    if (star === 1) {
+      if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10);
+      else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 10);
+      spawnFloat(u.homeX, u.homeY - 58, '🩸 猩紅香爐 +10 HP', '#fda4af', 15);
+    } else if (star === 2) {
+      const allies = (isMine ? state.myUnits : state.enemyUnits).filter(x => x.hp > 0);
+      if (allies.length > 0) {
+        const hurt = allies.reduce((best, c) => (c.hp < best.hp ? c : best), allies[0]);
+        hurt.hp = Math.min(hurt.maxHp, hurt.hp + 18);
+        spawnFloat(hurt.homeX, hurt.homeY - 52, '🩸 血淚聖療 +18 HP', '#fda4af', 15);
+      }
+    } else {
+      if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18);
+      else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 18);
+      const allies = isMine ? state.myUnits : state.enemyUnits;
+      allies.forEach(ally => { ally.frozen = false; ally.bleed = 0; ally.frostbite = false; });
+      spawnFloat(W / 2, isMine ? H * 0.66 : H * 0.32, '🩸 血月淨化聖詠 +18 HP · 全隊淨化！', '#fecaca', 16);
+    }
+  }
+  if (u.monId === 'fallen_seraph' && !anim.isBetrayal) {
+    if (star >= 2) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.95 });
+    const pDmg = star >= 3 ? 24 : (star === 2 ? 16 : 10);
+    if (isMine) state.enemyHp = Math.max(0, state.enemyHp - pDmg);
+    else state.playerHp = Math.max(0, state.playerHp - pDmg);
+    spawnFloat(W / 2, isMine ? 34 : H - 34, `🌟 六翼天罰穿透 -${pDmg}！`, '#fde047', 18);
+    if (star >= 3) {
+      const allies = isMine ? state.myUnits : state.enemyUnits;
+      allies.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 12; });
+    }
+  }
   if (u.mutations?.includes('boiler_core') && (u.shield || 0) > 0) {
     const boilerBonus = Math.max(2, Math.round(u.shield * 0.5));
     dmg += boilerBonus;
@@ -1156,27 +1283,35 @@ export function finalizeStageEnd(outcome) {
     saveBestStage();
     updateUI();
 
+    const isCh3 = state.chapter === 3;
     const isCh2 = state.chapter === 2;
-    const pool = isCh2 ? STORY_SCENES_CH2 : STORY_SCENES;
-    const endKey = isCh2 ? 'ch2_ending' : 'ending';
+    const pool = isCh3 ? STORY_SCENES_CH3 : (isCh2 ? STORY_SCENES_CH2 : STORY_SCENES);
+    const endKey = isCh3 ? 'ch3_ending' : (isCh2 ? 'ch2_ending' : 'ending');
 
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
       clearRunProgress();
-      if (!isCh2) {
+      if (!isCh2 && !isCh3) {
         state.meta.unlockedCh2 = true;
+        saveMeta();
+      } else if (isCh2) {
+        state.meta.unlockedCh3 = true;
         saveMeta();
       }
       const payout = grantRunSouls(true);
       const endScene = pool[endKey];
       const settlement = `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`;
 
-      const primaryBtn = isCh2 ? '🕯️ 返回鎮魂培育室' : '🚂 躍上極寒列車（進入第二章）';
-      const primaryAction = isCh2
+      const primaryBtn = isCh3
+        ? '🕯️ 返回鎮魂培育室'
+        : (isCh2 ? '🔔 踏入猩紅鐘樓（進入第三章）' : '🚂 躍上極寒列車（進入第二章）');
+      const primaryAction = isCh3
         ? (onOpenSanctumCb || onRestartCb)
-        : (onEnterCh2Cb || onRestartCb);
-      const secondaryBtn = isCh2 ? '🚂 重新挑戰極寒列車' : '🕯️ 先回鎮魂培育室整裝';
-      const secondaryAction = isCh2
+        : (isCh2 ? (onEnterCh3Cb || onRestartCb) : (onEnterCh2Cb || onRestartCb));
+      const secondaryBtn = isCh3
+        ? '🔔 重新挑戰猩紅鐘樓'
+        : '🕯️ 先回鎮魂培育室整裝';
+      const secondaryAction = isCh3
         ? onRestartCb
         : (onOpenSanctumCb || onRestartCb);
 
@@ -1191,17 +1326,19 @@ export function finalizeStageEnd(outcome) {
       } else {
         showStoryCard(
           {
-            tag: isCh2 ? '再度征服極寒列車' : '再度稱霸六膛鎮魂場',
-            title: isCh2 ? '擊敗冰棺列車長' : '擊敗黃金大莊家',
+            tag: isCh3 ? '再度征服猩紅鐘樓' : (isCh2 ? '再度征服極寒列車' : '再度稱霸六膛鎮魂場'),
+            title: isCh3 ? '擊敗鐘樓大主教・索倫' : (isCh2 ? '擊敗冰棺列車長' : '擊敗黃金大莊家'),
             bg: endScene.bg,
             beats: [
               {
                 side: 'right',
                 speaker: '你',
                 portrait: 'assets/portraits/player.png',
-                text: isCh2
-                  ? '（冰棺列車長再次在你槍口下崩解，永夜風雪為你讓路。）'
-                  : '（黃金大莊家再次倒下——北方冰原的汽笛聲正從門外傳來，下一站是極寒列車。）'
+                text: isCh3
+                  ? '（血月再次在你槍口下崩碎，猩紅鐘樓的巨型齒輪徹底歸於寂靜。）'
+                  : (isCh2
+                    ? '（冰棺列車長再次在你槍口下崩解，遠方猩紅鐘樓的喪鐘正為你敲響。）'
+                    : '（黃金大莊家再次倒下——北方冰原的汽笛聲正從門外傳來，下一站是極寒列車。）')
               }
             ],
             settlementNote: settlement,
@@ -1226,9 +1363,11 @@ export function finalizeStageEnd(outcome) {
       showRosterUpgrade(onNextStageCb);
     };
 
-    const stageStoryMap = isCh2
-      ? { 1: 'ch2_stage1_clear', 2: 'ch2_stage2_clear', 3: 'ch2_midAct', 4: 'ch2_stage4_clear', 5: 'ch2_stage5_clear' }
-      : { 1: 'stage1_clear', 2: 'stage2_clear', 3: 'midAct', 4: 'stage4_clear', 5: 'stage5_clear' };
+    const stageStoryMap = isCh3
+      ? { 1: 'ch3_stage1_clear', 2: 'ch3_stage2_clear', 3: 'ch3_midAct', 4: 'ch3_stage4_clear', 5: 'ch3_stage5_clear' }
+      : (isCh2
+        ? { 1: 'ch2_stage1_clear', 2: 'ch2_stage2_clear', 3: 'ch2_midAct', 4: 'ch2_stage4_clear', 5: 'ch2_stage5_clear' }
+        : { 1: 'stage1_clear', 2: 'stage2_clear', 3: 'midAct', 4: 'stage4_clear', 5: 'stage5_clear' });
     const sceneId = stageStoryMap[state.stage];
     if (sceneId && pool[sceneId] && !hasSeenStory(sceneId)) {
       markStorySeen(sceneId);

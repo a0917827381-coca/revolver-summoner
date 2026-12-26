@@ -1,9 +1,9 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=9.5';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=9.5';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=9.5';
-import { SFX } from '../core/audio.js?v=9.5';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=10.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=10.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=10.0';
+import { SFX } from '../core/audio.js?v=10.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -551,7 +551,7 @@ export function showNarrativeEvent(ev, onContinue) {
   renderDialogueScene({
     tag: ev.tag || '',
     title: ev.title || '',
-    bg: ev.bg || (state.chapter === 2 ? 'assets/bg/story_ch2_mid.jpg' : 'assets/bg/altar_evolve_bg.jpg'),
+    bg: ev.bg || (state.chapter === 3 ? 'assets/bg/story_ch3_belfry.jpg' : (state.chapter === 2 ? 'assets/bg/story_ch2_mid.jpg' : 'assets/bg/altar_evolve_bg.jpg')),
     beats,
     choices: Array.isArray(ev.choices) ? ev.choices : [],
     isEvent: true,
@@ -825,9 +825,11 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '召 喚 師 殞 落';
 
-  const epitaph = state.chapter === 2
-    ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
-    : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」';
+  const epitaph = state.chapter === 3
+    ? '「猩紅鐘樓的喪鐘敲響，你的名字成為齒輪上的最後一道刻痕…」'
+    : (state.chapter === 2
+      ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
+      : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」');
 
   const soulLine = payout
     ? `止步 第 ${state.stage} 戰　·　🕯️ +${payout.total}（持有 ${state.meta.souls}）`
@@ -856,9 +858,12 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
 }
 
 export function updateUI() {
-  if (el.hudBrand) el.hudBrand.textContent = state.chapter === 2 ? '🚂 極寒列車' : '🔫 六膛鎮魂場';
+  if (el.hudBrand) el.hudBrand.textContent = state.chapter === 3 ? '🔔 猩紅鐘樓' : (state.chapter === 2 ? '🚂 極寒列車' : '🔫 六膛鎮魂場');
   const phoneEl = document.querySelector('.phone');
-  if (phoneEl) phoneEl.classList.toggle('chapter-2', state.chapter === 2);
+  if (phoneEl) {
+    phoneEl.classList.toggle('chapter-2', state.chapter === 2);
+    phoneEl.classList.toggle('chapter-3', state.chapter === 3);
+  }
   el.hudStage.textContent = state.stage <= 6 ? `${state.stage}/6` : `無盡${state.stage}`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
   if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls} ▾`;

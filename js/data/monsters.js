@@ -56,6 +56,18 @@ export const MONSTERS = {
       { name: '極地冰牢槍陣', desc: '全場冰刺重擊＋凍結敵方 1 號位 1 回合' }
     ]
   },
+  clockwork_knight: {
+    id: 'clockwork_knight', tier: 1, icon: '⚙️', name: '齒輪聖騎', color: '#f59e0b', accent: '#fde68a',
+    hp: 52, atk: 13, shield: 18, special: 'clockwork', trait: '★升星：重槌→齒輪反震→鐘擺全隊盾',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/clockwork_knight.png',
+    parts: makeChibiParts('clockwork_knight'),
+    skills: [
+      { name: '齒輪重槌', desc: '重擊單體破盾雙倍傷＋自身 +10 護盾' },
+      { name: '發條反震甲', desc: '猛擊單體並開啟反傷齒輪（挨打反彈 50% 傷）' },
+      { name: '鐘擺神聖壁壘', desc: '震擊敵前排 2 體＋全隊 +18 護盾並附加反傷' }
+    ]
+  },
 
   // ===== 第 2 槍：菁英 =====
   vampire: {
@@ -104,6 +116,18 @@ export const MONSTERS = {
       { name: '冰錐齊射', desc: '三連冰錐，對護盾目標雙倍傷' },
       { name: '碎冰爆裂', desc: '擊碎護盾觸發全場冰爆 +14 傷並直擊 Boss 12 傷' },
       { name: '絕對零度星環', desc: '巨大冰晶法陣壓下轟擊全場＋隨機冰封 1 隻敵怪' }
+    ]
+  },
+  crimson_nun: {
+    id: 'crimson_nun', tier: 2, icon: '🩸', name: '猩紅修女', color: '#dc2626', accent: '#fecaca',
+    hp: 46, atk: 20, shield: 6, special: 'blood_hymn', trait: '★升星：血鏈→聖療→血月聖詠',
+    rigStyle: 'winged',
+    sprite: 'assets/chibi/crimson_nun.png',
+    parts: makeChibiParts('crimson_nun'),
+    skills: [
+      { name: '猩紅香爐鞭', desc: '鎖鏈香爐鞭擊單體並替召喚師回復 +10 HP' },
+      { name: '血淚聖療', desc: '鞭擊敵方前排 2 體＋替最殘血友軍回血 18 點' },
+      { name: '血月淨化聖詠', desc: '猩紅聖光席捲敵全體＋召喚師 +18 HP 並解除全隊冰凍流血' }
     ]
   },
 
@@ -156,6 +180,18 @@ export const MONSTERS = {
       { name: '❄️ 永凍天隕冰槍', desc: '【全體】天降寒冰巨槍齊射＋強制凍結敵方最高攻怪 1 回合' }
     ]
   },
+  fallen_seraph: {
+    id: 'fallen_seraph', tier: 3, icon: '🌟', name: '墮落熾天使', color: '#f43f5e', accent: '#fde047',
+    hp: 74, atk: 33, shield: 16, isAoe: true, special: 'seraph_judgment', trait: '全場大招：黑羽→黑焰→🌟六翼天罰',
+    rigStyle: 'winged',
+    sprite: 'assets/chibi/fallen_seraph.png',
+    parts: makeChibiParts('fallen_seraph'),
+    skills: [
+      { name: '審判黑羽斬', desc: '【全體】黑金聖槍橫掃敵全場＋穿透 Boss 10 傷' },
+      { name: '雙翼黑焰灼燒', desc: '【全體】黑焰羽毛灑落全場＋敵全體流血並降攻 15%' },
+      { name: '🌟 血月天罰・六翼隕滅', desc: '【全體】黑金天罰光柱貫穿全場＋重創 Boss 24 傷＋全隊 +12 盾' }
+    ]
+  },
 
   // ===== 中實彈血祭反噬怪 =====
   blood: {
@@ -173,9 +209,9 @@ export const MONSTERS = {
 };
 
 export const TIER_POOLS = [
-  ['golem', 'wolf', 'slime', 'frost_guard'],
-  ['vampire', 'archer', 'bomber', 'ice_inquisitor'],
-  ['dragon', 'titan', 'reaper', 'permafrost_mech']
+  ['golem', 'wolf', 'slime', 'frost_guard', 'clockwork_knight'],
+  ['vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun'],
+  ['dragon', 'titan', 'reaper', 'permafrost_mech', 'fallen_seraph']
 ];
 
 export function getMonsterSkill(monId, star = 1) {

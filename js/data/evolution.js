@@ -85,6 +85,37 @@ export const MUTATIONS = {
     chapterOnly: 2,
     desc: '攻擊護盾或凍傷目標傷害 +45%；擊碎護盾瞬間直擊敵方召喚師 10 傷',
     shortDesc: '對盾/凍傷 +45% 傷'
+  },
+  // ===== 第三章《猩紅鐘樓・三彈終審》專屬異變器官 =====
+  clockwork_gear: {
+    id: 'clockwork_gear',
+    icon: '⚙️',
+    img: 'assets/mutations/boiler_core.jpg',
+    name: '鐘樓發條心',
+    tag: '反傷護盾',
+    chapterOnly: 3,
+    desc: '開戰獲得 +20 護盾；受擊時反彈 50% 傷害並替召喚師回復 +4 HP',
+    shortDesc: '開戰 +20 盾並反傷回血'
+  },
+  blood_chalice: {
+    id: 'blood_chalice',
+    icon: '🍷',
+    img: 'assets/mutations/frenzy.jpg',
+    name: '猩紅聖杯',
+    tag: '吸血處決',
+    chapterOnly: 3,
+    desc: '攻擊傷害 +25% 並將 35% 傷害轉為召喚師生命值',
+    shortDesc: '傷害 +25% 並吸血 35%'
+  },
+  eclipse_halo: {
+    id: 'eclipse_halo',
+    icon: '🌘',
+    img: 'assets/mutations/soul_bomb.jpg',
+    name: '血月審判環',
+    tag: '真傷貫穿',
+    chapterOnly: 3,
+    desc: '每次攻擊無視護盾額外直擊敵方召喚師 12 點真實傷害',
+    shortDesc: '每次出手直擊 Boss 12 傷'
   }
 };
 
@@ -114,6 +145,9 @@ export const EVOLVED_TITLES = {
   titan: '👑 審判女武神',
   reaper: '👑 血月冥王',
   permafrost_mech: '👑 永凍龍騎皇',
+  clockwork_knight: '👑 黃金發條聖皇',
+  crimson_nun: '👑 血月大修女長',
+  fallen_seraph: '👑 六翼終焉熾天使',
   blood: '👑 猩紅惡魔皇'
 };
 
@@ -170,7 +204,10 @@ export const MONSTER_UNLOCK_COSTS = {
   reaper: 90,
   frost_guard: 35,
   ice_inquisitor: 50,
-  permafrost_mech: 75
+  permafrost_mech: 75,
+  clockwork_knight: 45,
+  crimson_nun: 65,
+  fallen_seraph: 95
 };
 
 export function getMonsterLevelMult(lv = 1) {

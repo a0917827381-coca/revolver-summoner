@@ -12,7 +12,8 @@ const DEFAULT_META = {
   talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
   seenStories: [],
   unlockedCh2: false,
-  unlockedStages: { 1: 1, 2: 1 }
+  unlockedCh3: false,
+  unlockedStages: { 1: 1, 2: 1, 3: 1 }
 };
 
 export const state = {
@@ -59,6 +60,8 @@ export const state = {
   battleWeakpoint: null,
   weakpointCooldown: 0,
   snipe: null,
+  soulLink: null,
+  soulLinkDrag: null,
   stageEndPending: null,
   // Visual FX & Combat Juice
   cylAngle: 0,
@@ -103,9 +106,11 @@ export function loadMeta() {
           talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) },
           seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : [],
           unlockedCh2: !!parsed.unlockedCh2,
+          unlockedCh3: Boolean(parsed.unlockedCh3 || (Array.isArray(parsed.seenStories) && parsed.seenStories.includes('ch2_ending'))),
           unlockedStages: {
             1: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[1]) || (parsed.unlockedCh2 ? 6 : 1))),
-            2: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[2]) || 1))
+            2: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[2]) || 1)),
+            3: Math.min(6, Math.max(1, Number(parsed.unlockedStages?.[3]) || 1))
           }
         };
       }
@@ -118,16 +123,22 @@ export function isSnipeUnlocked() {
   return Boolean(state.meta?.unlockedCh2 || state.chapter >= 2);
 }
 
+/** 打通第二章（解鎖第三章）後永久解鎖「一筆劃雙魔合擊（靈魂血契）」，前兩章亦可沿用 */
+export function isSoulLinkUnlocked() {
+  return Boolean(state.meta?.unlockedCh3 || state.chapter >= 3);
+}
+
 export function getMaxUnlockedStage(chapter = state.chapter) {
-  const ch = chapter === 2 ? 2 : 1;
+  const ch = chapter === 3 ? 3 : (chapter === 2 ? 2 : 1);
   if (ch === 2 && !state.meta.unlockedCh2) return 1;
+  if (ch === 3 && !state.meta.unlockedCh3) return 1;
   const raw = Number(state.meta.unlockedStages?.[ch]) || 1;
   return Math.min(6, Math.max(1, raw));
 }
 
 export function unlockNextStage(chapter, clearedStage) {
-  const ch = chapter === 2 ? 2 : 1;
-  if (!state.meta.unlockedStages) state.meta.unlockedStages = { 1: 1, 2: 1 };
+  const ch = chapter === 3 ? 3 : (chapter === 2 ? 2 : 1);
+  if (!state.meta.unlockedStages) state.meta.unlockedStages = { 1: 1, 2: 1, 3: 1 };
   const next = Math.min(6, Math.max(1, (clearedStage || 1) + 1));
   if (next > (state.meta.unlockedStages[ch] || 1)) {
     state.meta.unlockedStages[ch] = next;
@@ -187,7 +198,7 @@ export function saveRunProgress() {
   try {
     if (!state.roster || state.roster.length !== 3 || state.playerHp <= 0) return;
     const payload = {
-      chapter: state.chapter === 2 ? 2 : 1,
+      chapter: state.chapter === 3 ? 3 : (state.chapter === 2 ? 2 : 1),
       stage: Math.max(1, state.stage || 1),
       clearedMain: !!state.clearedMain,
       playerHp: Math.max(1, Math.round(state.playerHp)),
@@ -222,7 +233,7 @@ export function loadRunProgress() {
     if (!Array.isArray(p.roster) || p.roster.length !== 3) return null;
     if (typeof p.stage !== 'number' || p.stage < 1) return null;
     if (typeof p.playerHp !== 'number' || p.playerHp <= 0) return null;
-    const ch = (p.chapter === 2 && state.meta.unlockedCh2) ? 2 : 1;
+    const ch = (p.chapter === 3 && state.meta.unlockedCh3) ? 3 : ((p.chapter === 2 && state.meta.unlockedCh2) ? 2 : 1);
     return { ...p, chapter: ch };
   } catch (_) {
     return null;
@@ -277,7 +288,8 @@ export function importSaveCode(rawCode) {
       localStorage.removeItem(RUN_KEY);
     }
     loadBestStage();
-    if (!state.meta.unlockedCh2) state.chapter = 1;
+    if (state.chapter === 3 && !state.meta.unlockedCh3) state.chapter = state.meta.unlockedCh2 ? 2 : 1;
+    if (state.chapter === 2 && !state.meta.unlockedCh2) state.chapter = 1;
     return { ok: true, msg: '✅ 存檔還原成功！所有養成與續關進度已載入。' };
   } catch (_) {
     return { ok: false, msg: '存檔碼解碼失敗，請確認是否完整複製。' };

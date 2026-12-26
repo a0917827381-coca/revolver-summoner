@@ -229,10 +229,127 @@ export const CH2_AFFIXES = [
   }
 ];
 
+// ===== 第三章〈猩紅鐘樓・三彈終審〉6 戰 Boss 與專屬詞綴 =====
+export const STAGES_CH3 = [
+  {
+    name: '敲鐘傀儡・多米尼克',
+    icon: '🔔',
+    avatarImg: 'assets/avatars/ch3_enemy_1.jpg',
+    hp: 220,
+    aiGreed: 0.42,
+    roster: ['clockwork_knight', 'archer', 'titan'],
+    quotes: {
+      intro: '「鐺——三發實彈已入膛。膽敢踏入鐘樓者，先聽喪鐘三響！」',
+      onPlayerTier3: '「齒輪都在哀鳴…三彈局裡你竟敢連開三槍？！」',
+      onPlayerBang: '「鐺——審判已下，你的靈魂歸齒輪所有。」',
+      onSelfBang: '「嘎吱…青銅外殼竟裂開了！」'
+    }
+  },
+  {
+    name: '血淚修女・維羅妮卡',
+    icon: '🩸',
+    avatarImg: 'assets/avatars/ch3_enemy_2.jpg',
+    hp: 265,
+    aiGreed: 0.48,
+    roster: ['golem', 'crimson_nun', 'vampire'],
+    quotes: {
+      intro: '「可憐的旅人，把左輪放下吧……讓我用血淚替你洗淨罪孽。」',
+      onPlayerTier3: '「主啊…這名賭徒眼中毫無畏懼！」',
+      onPlayerBang: '「願這發實彈帶你安息於血月之下。」',
+      onSelfBang: '「嗚…連我也逃不過三彈的試煉嗎…」'
+    }
+  },
+  {
+    name: '齒輪處刑人・克羅諾斯',
+    icon: '⚙️',
+    avatarImg: 'assets/avatars/ch3_enemy_3.jpg',
+    hp: 315,
+    aiGreed: 0.54,
+    roster: ['clockwork_knight', 'wolf', 'reaper'],
+    quotes: {
+      intro: '「每一個在極寒列車上僥倖生還的人，最後都會在這裡被剪斷時針。」',
+      onPlayerTier3: '「好快的決斷！你的心跳比鐘擺還穩！」',
+      onPlayerBang: '「時辰已到，處刑完畢。」',
+      onSelfBang: '「哼！一點廢鐵火花罷了！」'
+    }
+  },
+  {
+    name: '猩紅魅影・塞壬',
+    icon: '🎭',
+    avatarImg: 'assets/avatars/ch3_enemy_4.jpg',
+    hp: 365,
+    aiGreed: 0.58,
+    roster: ['crimson_nun', 'bomber', 'reaper'],
+    quotes: {
+      intro: '「歡迎來到午夜最終幕！三空三實，每一聲槍響都是最美的詠嘆調。」',
+      onPlayerTier3: '「太精彩了！全場觀眾都在為你的瘋狂起立鼓掌！」',
+      onPlayerBang: '「謝幕囉，親愛的召喚師～」',
+      onSelfBang: '「哎呀，面具被硝煙燻黑了呢！」'
+    }
+  },
+  {
+    name: '墮落審判翼・路西法爾',
+    icon: '🌟',
+    avatarImg: 'assets/avatars/ch3_enemy_5.jpg',
+    hp: 420,
+    aiGreed: 0.62,
+    roster: ['clockwork_knight', 'crimson_nun', 'fallen_seraph'],
+    quotes: {
+      intro: '「跨過極寒來到鐘樓頂層……就讓我用六翼黑焰稱量你的靈魂！」',
+      onPlayerTier3: '「竟然在三彈絕境喚出王牌……你確實配見大主教！」',
+      onPlayerBang: '「凡人終究會折翼於血月之前。」',
+      onSelfBang: '「唔…這把左輪的因果竟凌駕於天罰之上！」'
+    }
+  },
+  {
+    name: '【第三章終極Boss】鐘樓大主教・索倫',
+    icon: '👑',
+    avatarImg: 'assets/avatars/ch3_enemy_6.jpg',
+    hp: 490,
+    aiGreed: 0.65,
+    roster: ['clockwork_knight', 'crimson_nun', 'fallen_seraph'],
+    quotes: {
+      intro: '「六膛鎮魂場、極寒列車、猩紅鐘樓……皆是吾手鑄成的靈魂篩網。扣下扳機吧，終審開始！」',
+      onPlayerTier3: '「不可思議……你在三顆實彈的凝視下，反而燃起比血月更耀眼的餘燼！」',
+      onPlayerBang: '「歸位吧，你將成為鐘樓最完美的最後一枚齒輪。」',
+      onSelfBang: '「不可能！！身為規則制定者，吾竟也會被三彈吞噬？！」'
+    }
+  }
+];
+
+export const CH3_AFFIXES = [
+  {
+    id: 'belfry_toll',
+    name: '喪鐘迴響',
+    icon: '🔔',
+    desc: '每輪首發空彈為開槍者回復 +12 HP 並召喚怪 +12 護盾'
+  },
+  {
+    id: 'blood_eclipse',
+    name: '血月終審',
+    icon: '🌘',
+    desc: '實彈率 ≥ 50% 開出空彈，召喚怪直接 +1★ 且額外 +1 餘燼'
+  },
+  {
+    id: 'clockwork_accel',
+    name: '齒輪超頻',
+    icon: '⚙️',
+    desc: '第 2 槍與第 3 槍召喚出的怪獸攻擊力額外 +20%'
+  },
+  {
+    id: 'blood_moon',
+    name: '猩紅反噬',
+    icon: '🩸',
+    desc: '中實彈反噬給對手的血刃小鬼攻血 1.8 倍'
+  }
+];
+
 export function getStagesForChapter(ch) {
+  if (ch === 3) return STAGES_CH3;
   return ch === 2 ? STAGES_CH2 : STAGES;
 }
 
 export function getAffixesForChapter(ch) {
+  if (ch === 3) return CH3_AFFIXES;
   return ch === 2 ? CH2_AFFIXES : ALTAR_AFFIXES;
 }

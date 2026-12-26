@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=9.5';
+import { state, saveMeta } from '../core/state.js?v=10.0';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -631,6 +631,156 @@ export const STORY_SCENES_CH2 = {
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（你收起仍在發燙的左輪，海風夾雜著潮汐鐘聲在耳畔迴盪。）' }
         ]
+      }
+    ]
+  }
+};
+
+
+// ===== 第三章〈猩紅鐘樓・三彈終審〉主線劇情 =====
+export const STORY_ORDER_CH3 = [
+  'ch3_prologue',
+  'ch3_stage1_clear',
+  'ch3_stage2_clear',
+  'ch3_midAct',
+  'ch3_stage4_clear',
+  'ch3_stage5_clear',
+  'ch3_ending'
+];
+
+export const STORY_SCENES_CH3 = {
+  ch3_prologue: {
+    id: 'ch3_prologue',
+    tag: '第三章・序幕',
+    title: '猩紅鐘樓・三彈終審',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '🔔 踏入猩紅鐘樓（第 1 戰）',
+    beats: [
+      {
+        side: 'right',
+        speaker: '你',
+        portrait: 'assets/portraits/player.png',
+        text: '（極寒列車撞開終點鐵閘，車外不是黎明，而是一輪把整座哥德高塔染成血紅的日蝕。）'
+      },
+      {
+        side: 'left',
+        speaker: '鐘樓大主教・索倫',
+        portrait: 'assets/portraits/ch3_enemy_6.jpg',
+        text: '「歡迎抵達終點，無名召喚師。六膛鎮魂場與極寒列車不過是篩選——這裡的左輪，從第一發就是三空三實。」'
+      },
+      {
+        side: 'right',
+        speaker: '你',
+        portrait: 'assets/portraits/player.png',
+        text: '「三顆實彈？剛好。把這場遊戲的帳，在這裡一次算清。」'
+      }
+    ]
+  },
+  ch3_stage1_clear: {
+    id: 'ch3_stage1_clear',
+    tag: '第三章・第 1 戰後',
+    title: '青銅喪鐘停擺',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '繼續登塔',
+    beats: [
+      {
+        side: 'left',
+        speaker: '敲鐘傀儡・多米尼克',
+        portrait: 'assets/portraits/ch3_enemy_1.jpg',
+        text: '「鐺……齒輪卡死了。上層的血淚修女已聽見你的槍聲……」'
+      },
+      {
+        side: 'right',
+        speaker: '你',
+        portrait: 'assets/portraits/player.png',
+        text: '（戰前將兩隻怪獸一筆劃連成靈魂血契的感覺越來越清晰——這座塔的力量，我也能拿來用。）'
+      }
+    ]
+  },
+  ch3_stage2_clear: {
+    id: 'ch3_stage2_clear',
+    tag: '第三章・第 2 戰後',
+    title: '血淚祭壇的真相',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '前往齒輪刑場',
+    beats: [
+      {
+        side: 'left',
+        speaker: '血淚修女・維羅妮卡',
+        portrait: 'assets/portraits/ch3_enemy_2.jpg',
+        text: '「這座鐘樓每轉動一圈，就吞噬一名輸家的名字。你贏得越多，大主教越想把你鑄進核心……」'
+      }
+    ]
+  },
+  ch3_midAct: {
+    id: 'ch3_midAct',
+    tag: '第三章・中盤轉折',
+    title: '齒輪刑場崩裂',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '闖入猩紅歌劇廳',
+    beats: [
+      {
+        side: 'left',
+        speaker: '齒輪處刑人・克羅諾斯',
+        portrait: 'assets/portraits/ch3_enemy_3.jpg',
+        text: '「連三彈輪盤都斬不斷你的命線……前方是歌劇魅影與六翼審判者，別死在半路了！」'
+      }
+    ]
+  },
+  ch3_stage4_clear: {
+    id: 'ch3_stage4_clear',
+    tag: '第三章・第 4 戰後',
+    title: '午夜詠嘆調謝幕',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '迎戰墮落熾天使',
+    beats: [
+      {
+        side: 'left',
+        speaker: '猩紅魅影・塞壬',
+        portrait: 'assets/portraits/ch3_enemy_4.jpg',
+        text: '「呵呵……面具碎了。下一個站在血月前的，是連天使都墮落的六翼守門人。」'
+      }
+    ]
+  },
+  ch3_stage5_clear: {
+    id: 'ch3_stage5_clear',
+    tag: '第三章・最終戰前',
+    title: '鐘樓之巔・血月降臨',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '👑 決戰鐘樓大主教・索倫',
+    beats: [
+      {
+        side: 'left',
+        speaker: '墮落審判翼・路西法爾',
+        portrait: 'assets/portraits/ch3_enemy_5.jpg',
+        text: '「我的黑焰也攔不住你……去吧，大主教索倫就在鐘樓最高處等你扣下最後一發扳機。」'
+      },
+      {
+        side: 'right',
+        speaker: '你',
+        portrait: 'assets/portraits/player.png',
+        text: '（推開最後一道彩繪玻璃門，血月正懸在巨型左輪權杖之後。）'
+      }
+    ]
+  },
+  ch3_ending: {
+    id: 'ch3_ending',
+    tag: '第三章・完全通關',
+    title: '血月崩碎・鎮魂終結',
+    bg: 'assets/bg/story_ch3_belfry.jpg',
+    btn: '🕯️ 返回鎮魂培育室',
+    beats: [
+      {
+        side: 'left',
+        speaker: '鐘樓大主教・索倫',
+        portrait: 'assets/portraits/ch3_enemy_6.jpg',
+        text: '「三顆實彈竟全數偏向吾身……原來你才是這場鎮魂局真正的破局者……」'
+      },
+      {
+        side: 'right',
+        speaker: '你',
+        portrait: 'assets/portraits/player.png',
+        text: '（巨型青銅齒輪轟然停轉，血色日蝕裂開一道金光。你收起滾燙的左輪——所有被奪走的名字，終於重歸自由。）'
       }
     ]
   }

@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.5';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.5';
-import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.5';
-import { drawRandomCommands } from './data/commands.js?v=9.5';
-import { getBossBanter } from './data/bossDialogue.js?v=9.5';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.5';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=9.5';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.5';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.5';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=10.0';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=10.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=10.0';
+import { drawRandomCommands } from './data/commands.js?v=10.0';
+import { getBossBanter } from './data/bossDialogue.js?v=10.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=10.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=10.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=10.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=10.0';
 import {
   el,
   setLog,
@@ -18,7 +18,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=9.5';
+} from './ui/hud.js?v=10.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +30,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=9.5';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.5';
+} from './core/roulette.js?v=10.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=10.0';
 
 let animId = null;
 let lastTs = 0;
@@ -117,7 +117,7 @@ function resumeSavedRun() {
   state.allIn = false;
   state.bossPanicTriggered = false;
   startStage();
-  setLog(`▶ 已接續存檔：第 ${state.chapter === 2 ? '二' : '一'} 章 · 第 ${state.stage} 戰！`);
+  setLog(`▶ 已接續存檔：第 ${state.chapter === 3 ? '三' : (state.chapter === 2 ? '二' : '一')} 章 · 第 ${state.stage} 戰！`);
 }
 
 function initGame(skipPrologue = false, startStageNum = 1) {
@@ -144,8 +144,8 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   state.nextStagePenalty = null;
   state.nextStageBuff = null;
 
-  const proKey = state.chapter === 2 ? 'ch2_prologue' : 'prologue';
-  const proScene = state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue;
+  const proKey = state.chapter === 3 ? 'ch3_prologue' : (state.chapter === 2 ? 'ch2_prologue' : 'prologue');
+  const proScene = state.chapter === 3 ? STORY_SCENES_CH3.ch3_prologue : (state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue);
   if (skipPrologue || clampedStage > 1 || hasSeenStory(proKey)) {
     startStage();
   } else {
@@ -389,7 +389,77 @@ if (el.btnCloseRoster && el.rosterModal) {
 el.btnCloseCmd.addEventListener('click', () => closeCommandPicker());
 el.cmdModal.addEventListener('click', e => { if (e.target === el.cmdModal) closeCommandPicker(); });
 
+let suppressNextCanvasClick = false;
+
+function findAllyAtClient(clientX, clientY, excludeUid = null) {
+  const r = el.canvas.getBoundingClientRect();
+  const cx = clientX - r.left;
+  const cy = clientY - r.top;
+  let best = null;
+  let bestD = 56;
+  for (const u of state.myUnits) {
+    if (u.hp <= 0 || u.uid === excludeUid) continue;
+    const d = Math.hypot(cx - u.x, cy - u.y);
+    if (d < bestD) { bestD = d; best = u; }
+  }
+  return { unit: best, cx, cy };
+}
+
+el.canvas.addEventListener('pointerdown', e => {
+  if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return;
+  if (!isSoulLinkUnlocked() || state.myUnits.length < 2) return;
+  const { unit, cx, cy } = findAllyAtClient(e.clientX, e.clientY);
+  if (!unit) return;
+  state.soulLinkDrag = {
+    fromUnit: unit,
+    startX: cx,
+    startY: cy,
+    x: cx,
+    y: cy,
+    hoverUnit: null,
+    moved: false,
+    pointerId: e.pointerId
+  };
+});
+
+window.addEventListener('pointermove', e => {
+  const d = state.soulLinkDrag;
+  if (!d || (d.pointerId != null && e.pointerId !== d.pointerId)) return;
+  const { unit, cx, cy } = findAllyAtClient(e.clientX, e.clientY, d.fromUnit.uid);
+  d.x = cx;
+  d.y = cy;
+  if (!d.moved && Math.hypot(cx - d.startX, cy - d.startY) > 18) {
+    d.moved = true;
+    SFX.click();
+  }
+  if (d.moved) {
+    if (unit && d.hoverUnit !== unit) SFX.spinTick();
+    d.hoverUnit = unit;
+  }
+});
+
+window.addEventListener('pointerup', e => {
+  const d = state.soulLinkDrag;
+  if (!d || (d.pointerId != null && e.pointerId !== d.pointerId)) return;
+  state.soulLinkDrag = null;
+  if (d.moved) {
+    suppressNextCanvasClick = true;
+    setTimeout(() => { suppressNextCanvasClick = false; }, 80);
+    if (d.hoverUnit && d.hoverUnit.uid !== d.fromUnit.uid) {
+      state.soulLink = { aUid: d.fromUnit.uid, bUid: d.hoverUnit.uid, triggered: false };
+      SFX.upgrade();
+      setLog(`⚡ 締結雙魔合擊：【${d.fromUnit.name} × ${d.hoverUnit.name}】！開戰時同步發動合體技！`, 2800);
+      updateUI();
+    }
+  }
+});
+
+window.addEventListener('pointercancel', () => {
+  state.soulLinkDrag = null;
+});
+
 el.canvas.addEventListener('click', e => {
+  if (suppressNextCanvasClick) { suppressNextCanvasClick = false; return; }
   const msg = handleCanvasTap(e.clientX, e.clientY);
   if (msg) setLog(msg);
   updateUI();
@@ -479,7 +549,7 @@ window.onload = function () {
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen, () => { state.chapter = 2; initGame(false); });
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');
@@ -503,7 +573,7 @@ setStageEndChecker(checkStageEnd);
     const savedRun = loadRunProgress();
     if (btnResumeRun) {
       if (savedRun) {
-        const chTag = savedRun.chapter === 2 ? '第二章' : '第一章';
+        const chTag = savedRun.chapter === 3 ? '第三章' : (savedRun.chapter === 2 ? '第二章' : '第一章');
         const stTag = savedRun.stage <= 6 ? `第 ${savedRun.stage}/6 戰` : `無盡第 ${savedRun.stage} 戰`;
         btnResumeRun.textContent = `▶ 繼續對局（${chTag} · ${stTag}）`;
         btnResumeRun.classList.remove('hidden');
@@ -540,6 +610,24 @@ setStageEndChecker(checkStageEnd);
         btnEnterCh2.disabled = true;
         btnEnterCh2.textContent = '🔒 第二章：未解鎖（通關第一章第 6 戰開啟）';
         btnEnterCh2.onclick = null;
+      }
+    }
+    const btnEnterCh3 = document.getElementById('btnEnterCh3');
+    if (btnEnterCh3) {
+      btnEnterCh3.classList.remove('hidden');
+      if (state.meta.unlockedCh3) {
+        btnEnterCh3.disabled = false;
+        btnEnterCh3.textContent = '🔔 第三章：猩紅鐘樓（3空3實・三彈終審）';
+        btnEnterCh3.onclick = () => {
+          unlockAudio();
+          state.chapter = 3;
+          if (preloader) preloader.classList.add('done');
+          initGame(false);
+        };
+      } else {
+        btnEnterCh3.disabled = true;
+        btnEnterCh3.textContent = '🔒 第三章：未解鎖（通關第二章第 6 戰開啟）';
+        btnEnterCh3.onclick = null;
       }
     }
     if (btnSanctum) {

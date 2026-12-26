@@ -1,17 +1,17 @@
 // 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等、4 條召喚師血脈與「📖 劇情回顧」
 
-import { state, saveMeta, getMaxUnlockedStage, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js?v=9.5';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=9.5';
-import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js?v=9.5';
+import { state, saveMeta, getMaxUnlockedStage, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js?v=10.0';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=10.0';
+import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2, STORY_SCENES_CH3, STORY_ORDER_CH3 } from '../data/story.js?v=10.0';
 import {
   TALENTS,
   MONSTER_UNLOCK_COSTS,
   getMonsterLevelMult,
   getMonsterUpgradeCost,
   getTalentCost
-} from '../data/evolution.js?v=9.5';
-import { SFX } from '../core/audio.js?v=9.5';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=9.5';
+} from '../data/evolution.js?v=10.0';
+import { SFX } from '../core/audio.js?v=10.0';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=10.0';
 
 let activeTab = 'monsters'; // 'monsters' | 'talents' | 'story' | 'save'
 let confirmResetArmed = false;
@@ -77,9 +77,11 @@ export function renderSanctum() {
 
   if (btnGo) {
     const stTag = state.selectedStartStage > 1 ? ` · 第 ${state.selectedStartStage} 戰` : '';
-    const chName = state.chapter === 2
-      ? `🚂 出征第二章${stTag}（4空2實）`
-      : `🩸 出征第一章${stTag}（5空1實）`;
+    const chName = state.chapter === 3
+      ? `🔔 出征第三章${stTag}（3空3實）`
+      : (state.chapter === 2
+        ? `🚂 出征第二章${stTag}（4空2實）`
+        : `🩸 出征第一章${stTag}（5空1實）`);
     btnGo.className = onResumeCb ? 'secondary-btn' : 'primary-btn';
     btnGo.textContent = onResumeCb ? `🔄 切換／重開：${chName}` : chName;
     btnGo.onclick = () => {
@@ -103,27 +105,40 @@ export function renderSanctum() {
 }
 
 const CH2_ONLY_MONSTERS = new Set(['frost_guard', 'ice_inquisitor', 'permafrost_mech']);
+const CH3_ONLY_MONSTERS = new Set(['clockwork_knight', 'crimson_nun', 'fallen_seraph']);
 
 function renderMonstersTab(container) {
-  if (!state.meta.unlockedCh2) state.chapter = 1;
+  if (state.chapter === 3 && !state.meta.unlockedCh3) state.chapter = state.meta.unlockedCh2 ? 2 : 1;
+  if (state.chapter === 2 && !state.meta.unlockedCh2) state.chapter = 1;
   const chBar = document.createElement('div');
-  chBar.className = 'sanctum-ch-switch';
+  chBar.className = 'sanctum-ch-switch ch-3-grid';
   const b1 = document.createElement('button');
   b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
-  b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
+  b1.textContent = '🔫 第一章 (5空1實)';
   b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
   const b2 = document.createElement('button');
   if (state.meta.unlockedCh2) {
     b2.className = `ch-pill-btn ch2 ${state.chapter === 2 ? 'active' : ''}`;
-    b2.textContent = '🚂 第二章：極寒列車 (4空2實)';
+    b2.textContent = '🚂 第二章 (4空2實)';
     b2.onclick = () => { state.chapter = 2; SFX.click(); renderSanctum(); };
   } else {
     b2.className = 'ch-pill-btn locked';
     b2.disabled = true;
-    b2.textContent = '🔒 第二章（通關第 6 戰解鎖）';
+    b2.textContent = '🔒 第二章';
+  }
+  const b3 = document.createElement('button');
+  if (state.meta.unlockedCh3) {
+    b3.className = `ch-pill-btn ch3 ${state.chapter === 3 ? 'active' : ''}`;
+    b3.textContent = '🔔 第三章 (3空3實)';
+    b3.onclick = () => { state.chapter = 3; SFX.click(); renderSanctum(); };
+  } else {
+    b3.className = 'ch-pill-btn locked';
+    b3.disabled = true;
+    b3.textContent = '🔒 第三章';
   }
   chBar.appendChild(b1);
   chBar.appendChild(b2);
+  chBar.appendChild(b3);
   container.appendChild(chBar);
 
   // 嚴格「打過才可選關」：6 戰圓點選擇器（未抵達關卡鎖定，絕不提供空降跳關）
@@ -183,6 +198,7 @@ function renderMonstersTab(container) {
 
     pool.forEach(monId => {
       if (CH2_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh2) return;
+      if (CH3_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh3) return;
       const def = MONSTERS[monId];
       const unlocked = state.meta.unlocked.includes(monId);
       const equipped = state.meta.loadout[tierIdx] === monId;
@@ -315,8 +331,12 @@ function renderTalentsTab(container) {
 }
 
 function renderStoryTab(container) {
-  const allOrder = state.meta.unlockedCh2 ? [...STORY_ORDER, ...STORY_ORDER_CH2] : [...STORY_ORDER];
-  const allScenes = { ...STORY_SCENES, ...STORY_SCENES_CH2 };
+  const allOrder = [
+    ...STORY_ORDER,
+    ...(state.meta.unlockedCh2 ? STORY_ORDER_CH2 : []),
+    ...(state.meta.unlockedCh3 ? STORY_ORDER_CH3 : [])
+  ];
+  const allScenes = { ...STORY_SCENES, ...STORY_SCENES_CH2, ...STORY_SCENES_CH3 };
   const unlockedIds = allOrder.filter(id => hasSeenStory(id));
   const seenCount = unlockedIds.length;
 
@@ -390,14 +410,14 @@ function renderSaveTab(container) {
   statusCard.className = 'save-panel-card';
 
   const runLine = savedRun
-    ? `${savedRun.chapter === 2 ? '第二章' : '第一章'} · 第 ${savedRun.stage} 戰（HP ${savedRun.playerHp}/${savedRun.playerMaxHp}）`
+    ? `${savedRun.chapter === 3 ? '第三章' : (savedRun.chapter === 2 ? '第二章' : '第一章')} · 第 ${savedRun.stage} 戰（HP ${savedRun.playerHp}/${savedRun.playerMaxHp}）`
     : '目前無進行中對局';
 
   statusCard.innerHTML = `
     <div class="save-card-title">💾 本機自動存檔狀態</div>
     <div class="save-stat-row"><span>永久鎮魂幣</span><strong>🕯️ ${state.meta.souls}</strong></div>
     <div class="save-stat-row"><span>已解鎖怪獸</span><strong>${state.meta.unlocked.length} 隻</strong></div>
-    <div class="save-stat-row"><span>章節解鎖</span><strong>${state.meta.unlockedCh2 ? '第一章 ＋ 第二章' : '第一章（通關第 6 戰解鎖第二章）'}</strong></div>
+    <div class="save-stat-row"><span>章節解鎖</span><strong>${state.meta.unlockedCh3 ? '第一章 ＋ 第二章 ＋ 第三章' : (state.meta.unlockedCh2 ? '第一章 ＋ 第二章' : '第一章（通關第 6 戰解鎖第二章）')}</strong></div>
     <div class="save-stat-row"><span>局內自動續關</span><strong>${runLine}</strong></div>
     <div class="save-tip">每進入新關卡時會自動儲存對局起點，重整網頁可直接續玩；陣亡後清除當局進度。</div>
   `;
