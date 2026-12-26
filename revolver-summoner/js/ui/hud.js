@@ -534,59 +534,33 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   bgLayer.style.backgroundImage = "url('assets/bg/gameover_bg.jpg')";
   el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
 
-  el.ovTag.textContent = state.chapter === 2 ? '💀 鎮魂清算 · 凍結於極寒列車' : '💀 鎮魂清算 · 命懸六膛';
-  el.ovTag.classList.remove('hidden');
+  el.ovTag.textContent = '';
+  el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '召 喚 師 殞 落';
 
   const epitaph = state.chapter === 2
-    ? '「極寒列車的汽笛漸遠，你的意識永遠留在了結霜的車廂裡…」'
-    : '「左輪的硝煙尚未散去，你的意識已被深淵徹底吞沒…」';
+    ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
+    : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」';
 
-  const payoutHtml = payout ? `
-    <div class="go-payout">
-      <div class="go-payout-top">
-        <span class="go-payout-label">🕯️ 鎮魂結算</span>
-        <span class="go-payout-gain">+${payout.total} 枚</span>
-        <span class="go-payout-total">持有 🕯️ ${state.meta.souls}</span>
-      </div>
-      <div class="go-payout-detail">勝場 +${payout.fromWins} · 空槍 +${payout.fromBlanks} · 孤注一擲 +${payout.fromAllIns}</div>
-    </div>
-  ` : '';
+  const soulLine = payout
+    ? `止步 第 ${state.stage} 戰　·　🕯️ +${payout.total}（持有 ${state.meta.souls}）`
+    : `止步 第 ${state.stage} 戰`;
 
   el.ovSub.innerHTML = `
     <div class="go-epitaph">${epitaph}</div>
-    <div class="go-card">
-      <div class="go-stats">
-        <div class="go-stat">
-          <div class="go-stat-lbl">止步關卡</div>
-          <div class="go-stat-val">第 ${state.stage} 戰</div>
-          <div class="go-stat-sub">最高 第 ${state.bestStage} 戰</div>
-        </div>
-        <div class="go-stat">
-          <div class="go-stat-lbl">本局勝場</div>
-          <div class="go-stat-val">${state.stats.wins} 勝</div>
-          <div class="go-stat-sub">${state.chapter === 2 ? '極寒列車' : '六膛鎮魂場'}</div>
-        </div>
-        <div class="go-stat">
-          <div class="go-stat-lbl">勇氣空槍</div>
-          <div class="go-stat-val">${state.stats.blanks} 次</div>
-          <div class="go-stat-sub">孤注 ${state.stats.allIns || 0} 次</div>
-        </div>
-      </div>
-      ${payoutHtml}
-    </div>
+    <div class="go-meta-line">${soulLine}</div>
   `;
   el.rewardList.classList.add('hidden');
 
   if (onOpenSanctum) {
-    el.ovBtn.textContent = '🕯️ 前往鎮魂培育室（強化血脈＆怪獸）';
+    el.ovBtn.textContent = '🕯️ 鎮魂培育室';
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onOpenSanctum;
-    el.ovBtn2.textContent = '🔄 擦乾血跡・再戰一局';
+    el.ovBtn2.textContent = '🔄 再戰一局';
     el.ovBtn2.classList.remove('hidden');
     el.ovBtn2.onclick = onRestart;
   } else {
-    el.ovBtn.textContent = '🔄 重新開局';
+    el.ovBtn.textContent = '🔄 再戰一局';
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onRestart;
     el.ovBtn2.classList.add('hidden');
