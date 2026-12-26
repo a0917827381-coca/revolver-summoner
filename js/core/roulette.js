@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat } from './state.js?v=10.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=10.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=10.0';
-import { SFX } from './audio.js?v=10.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=10.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=10.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=10.0';
+import { state, spawnBurst, spawnShock, spawnFloat, isSoulLinkUnlocked } from './state.js?v=10.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=10.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=10.1';
+import { SFX } from './audio.js?v=10.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=10.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=10.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=10.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -215,6 +215,7 @@ export function startRouletteRound() {
 
   state.soulLink = null;
   state.soulLinkDrag = null;
+  state.myRoundBlanks = 0;
   const isCh3 = state.chapter === 3;
   const isCh2 = state.chapter === 2;
   const arr = isCh3
@@ -665,6 +666,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
 
     if (shooter === 'mine') {
       state.stats.blanks += 1;
+      state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      if (state.myRoundBlanks === 1 && isSoulLinkUnlocked() && state.myUnits.length >= 2) {
+        spawnFloat(viewport.W / 2, viewport.H * 0.72, '⚡ 雙魔合擊充能完成！', '#fde047', 16);
+      }
       const isBrink = liveProbBefore >= 0.5;
       const ch3Bonus = state.chapter === 3 ? 1 : 0;
       const eclipseBonus = (affix === 'blood_eclipse' && isBrink) ? 1 : 0;

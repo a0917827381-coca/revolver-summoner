@@ -62,6 +62,7 @@ export const state = {
   snipe: null,
   soulLink: null,
   soulLinkDrag: null,
+  myRoundBlanks: 0,
   stageEndPending: null,
   // Visual FX & Combat Juice
   cylAngle: 0,
@@ -126,6 +127,11 @@ export function isSnipeUnlocked() {
 /** 打通第二章（解鎖第三章）後永久解鎖「一筆劃雙魔合擊（靈魂血契）」，前兩章亦可沿用 */
 export function isSoulLinkUnlocked() {
   return Boolean(state.meta?.unlockedCh3 || state.chapter >= 3);
+}
+
+/** 雙魔合擊充能條件：已解鎖且本回合自己至少開過 1 發空槍 */
+export function isSoulLinkReady() {
+  return isSoulLinkUnlocked() && (state.myRoundBlanks || 0) >= 1;
 }
 
 export function getMaxUnlockedStage(chapter = state.chapter) {

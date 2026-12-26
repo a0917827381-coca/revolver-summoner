@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=10.0';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=10.0';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=10.0';
-import { drawRandomCommands } from './data/commands.js?v=10.0';
-import { getBossBanter } from './data/bossDialogue.js?v=10.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=10.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=10.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=10.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=10.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=10.1';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=10.1';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=10.1';
+import { drawRandomCommands } from './data/commands.js?v=10.1';
+import { getBossBanter } from './data/bossDialogue.js?v=10.1';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=10.1';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=10.1';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=10.1';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=10.1';
 import {
   el,
   setLog,
@@ -18,7 +18,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=10.0';
+} from './ui/hud.js?v=10.1';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +30,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=10.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=10.0';
+} from './core/roulette.js?v=10.1';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=10.1';
 
 let animId = null;
 let lastTs = 0;
@@ -446,10 +446,17 @@ window.addEventListener('pointerup', e => {
     suppressNextCanvasClick = true;
     setTimeout(() => { suppressNextCanvasClick = false; }, 80);
     if (d.hoverUnit && d.hoverUnit.uid !== d.fromUnit.uid) {
-      state.soulLink = { aUid: d.fromUnit.uid, bUid: d.hoverUnit.uid, triggered: false };
-      SFX.upgrade();
-      setLog(`⚡ 締結雙魔合擊：【${d.fromUnit.name} × ${d.hoverUnit.name}】！開戰時同步發動合體技！`, 2800);
-      updateUI();
+      if (!isSoulLinkReady()) {
+        SFX.click();
+        spawnFloat((d.fromUnit.x + d.hoverUnit.x) / 2, Math.min(d.fromUnit.y, d.hoverUnit.y) - 34, '🔒 需先開 1 發空槍充能！', '#fca5a5', 14);
+        setLog('🔒 雙魔合擊需本回合先開過 1 發空槍充能才能連線！', 2400);
+        updateUI();
+      } else {
+        state.soulLink = { aUid: d.fromUnit.uid, bUid: d.hoverUnit.uid, triggered: false };
+        SFX.upgrade();
+        setLog(`⚡ 締結雙魔合擊：【${d.fromUnit.name} × ${d.hoverUnit.name}】！開戰時同步發動合體技！`, 2800);
+        updateUI();
+      }
     }
   }
 });

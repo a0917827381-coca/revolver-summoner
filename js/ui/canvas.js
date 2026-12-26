@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked } from '../core/state.js?v=10.0';
-import { starStr } from '../data/monsters.js?v=10.0';
-import { MUTATIONS } from '../data/evolution.js?v=10.0';
-import { SFX } from '../core/audio.js?v=10.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=10.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=10.1';
+import { starStr } from '../data/monsters.js?v=10.1';
+import { MUTATIONS } from '../data/evolution.js?v=10.1';
+import { SFX } from '../core/audio.js?v=10.1';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=10.1';
 
 let canvasEl = null;
 let ctx = null;
@@ -1294,7 +1294,7 @@ function drawBattleActiveQte(W, H, now) {
   }
 }
 
-/** v9.0 帥氣全場終極大招特效渲染層（隕石雨／審判天雷／血月十字斬／天隕冰槍／永夜血雨／賢者核彈／絕對零度星環／深淵十字） */
+/** v10.1 電影級全場終極大招特效渲染層（多層加光混合、衝擊波、法陣、碎裂殘影與粒子） */
 function drawUltimateFx(W, H) {
   const list = state.ultimateFx || [];
   if (list.length === 0) return;
@@ -1303,279 +1303,723 @@ function drawUltimateFx(W, H) {
     const p = Math.max(0, Math.min(1, fx.t / Math.max(0.01, fx.dur)));
     const fade = p < 0.72 ? 1 : Math.max(0, (1 - p) / 0.28);
     const ty = fx.targetY;
+    const seed = fx.seed || 7;
     ctx.save();
 
-    if (fx.type === 'meteor_rain') {
-      // 暗紅末日天幕
-      ctx.fillStyle = `rgba(127, 29, 29, ${0.38 * fade})`;
+    // 共用電影感暗角與初期閃白脈衝輔助函式
+    const drawVignette = (rgb, strength) => {
+      const vg = ctx.createRadialGradient(W / 2, ty, Math.min(W, H) * 0.16, W / 2, H / 2, Math.max(W, H) * 0.78);
+      vg.addColorStop(0, `rgba(${rgb}, ${strength * 0.18 * fade})`);
+      vg.addColorStop(1, `rgba(${rgb}, ${strength * fade})`);
+      ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
+      // 上下極細電影黑邊
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * fade})`;
+      ctx.fillRect(0, 0, W, 10);
+      ctx.fillRect(0, H - 10, W, 10);
+    };
+
+    const drawGroundRing = (cx, cy, rx, ry, color, alpha, lw = 3.5) => {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (fx.type === 'meteor_rain') {
+      // 🔥 滅世熔岩隕石雨：暗紅末日天幕 + 地面熔岩裂縫 + 拖尾火球 + 雙環衝擊波 + 噴濺火星
+      drawVignette('90, 12, 8', 0.72);
       const n = fx.count || 5;
+
+      // 地面高溫預警裂紋
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) {
-        const delay = i * 0.09;
-        const mp = Math.max(0, Math.min(1, (p - delay) / 0.48));
+        const lx = W * (0.12 + (i / Math.max(1, n - 1)) * 0.76);
+        const glow = ctx.createRadialGradient(lx, ty + 10, 2, lx, ty + 10, 44);
+        glow.addColorStop(0, `rgba(251, 146, 60, ${0.55 * fade})`);
+        glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(lx, ty + 10, 44, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      for (let i = 0; i < n; i++) {
+        const delay = i * 0.085;
+        const mp = Math.max(0, Math.min(1, (p - delay) / 0.52));
         if (mp <= 0) continue;
-        const landX = W * (0.14 + (i / Math.max(1, n - 1)) * 0.72);
-        const startX = landX + 95;
-        const startY = -55;
-        if (mp < 0.72) {
-          const fp = mp / 0.72;
-          const x = startX + (landX - startX) * fp;
-          const y = startY + (ty - startY) * fp;
-          // 烈焰尾跡
-          const grad = ctx.createLinearGradient(x, y, x + 55, y - 90);
-          grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-          grad.addColorStop(0.45, 'rgba(249, 115, 22, 0.85)');
-          grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 22;
+        const landX = W * (0.12 + (i / Math.max(1, n - 1)) * 0.76);
+        const startX = landX + 115;
+        const startY = -65;
+
+        if (mp < 0.62) {
+          const fp = mp / 0.62;
+          const ease = fp * fp;
+          const x = startX + (landX - startX) * ease;
+          const y = startY + (ty - startY) * ease;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          // 外層廣域火焰尾跡
+          const gradOut = ctx.createLinearGradient(x, y, x + 78, y - 125);
+          gradOut.addColorStop(0, 'rgba(254, 240, 138, 0.98)');
+          gradOut.addColorStop(0.35, 'rgba(249, 115, 22, 0.85)');
+          gradOut.addColorStop(0.75, 'rgba(220, 38, 38, 0.45)');
+          gradOut.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.strokeStyle = gradOut;
+          ctx.lineWidth = 30;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x + 55, y - 90);
+          ctx.lineTo(x + 78, y - 125);
           ctx.stroke();
-          // 隕石熔岩核心
+
+          // 內層熾白氣流核心
+          ctx.strokeStyle = 'rgba(255, 251, 235, 0.92)';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 38, y - 62);
+          ctx.stroke();
+          ctx.restore();
+
+          // 熔岩黑曜石核
           ctx.fillStyle = '#451a03';
           ctx.strokeStyle = '#fb923c';
           ctx.lineWidth = 3.5;
           ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 22;
+          ctx.shadowBlur = 24;
           ctx.beginPath();
-          ctx.arc(x, y, 19, 0, Math.PI * 2);
+          ctx.arc(x, y, 18, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.shadowBlur = 0;
-          ctx.fillStyle = '#fef08a';
+          ctx.fillStyle = '#fef9c3';
           ctx.beginPath();
           ctx.arc(x - 4, y + 4, 8, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          // 墜地爆炎環
-          const ep = (mp - 0.72) / 0.28;
+          // 墜地超熱爆炎柱 + 雙層衝擊波 + 飛濺熔岩火星
+          const ep = (mp - 0.62) / 0.38;
           const ea = Math.max(0, 1 - ep);
-          const bg = ctx.createRadialGradient(landX, ty, 4, landX, ty, 30 + ep * 75);
-          bg.addColorStop(0, `rgba(254, 249, 195, ${ea})`);
-          bg.addColorStop(0.5, `rgba(249, 115, 22, ${ea * 0.85})`);
-          bg.addColorStop(1, 'rgba(185, 28, 28, 0)');
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          // 衝天火柱
+          const colW = (28 + ep * 24) * ea;
+          const colG = ctx.createLinearGradient(landX, ty + 16, landX, ty - 140);
+          colG.addColorStop(0, `rgba(254, 249, 195, ${ea * 0.95})`);
+          colG.addColorStop(0.45, `rgba(249, 115, 22, ${ea * 0.78})`);
+          colG.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = colG;
+          ctx.fillRect(landX - colW, ty - 140, colW * 2, 156);
+
+          // 球形爆炎
+          const bg = ctx.createRadialGradient(landX, ty, 4, landX, ty, 32 + ep * 88);
+          bg.addColorStop(0, `rgba(255, 251, 235, ${ea})`);
+          bg.addColorStop(0.4, `rgba(251, 146, 60, ${ea * 0.9})`);
+          bg.addColorStop(0.75, `rgba(220, 38, 38, ${ea * 0.5})`);
+          bg.addColorStop(1, 'rgba(127, 29, 29, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
-          ctx.arc(landX, ty, 30 + ep * 75, 0, Math.PI * 2);
+          ctx.arc(landX, ty, 32 + ep * 88, 0, Math.PI * 2);
           ctx.fill();
+
+          // 地面雙環衝擊波
+          drawGroundRing(landX, ty + 12, 24 + ep * 82, 9 + ep * 24, '#fde047', ea * 0.9, 4 * ea + 1);
+          drawGroundRing(landX, ty + 12, 14 + ep * 54, 6 + ep * 16, '#fb923c', ea * 0.75, 2.5);
+
+          // 飛濺火星
+          for (let k = 0; k < 6; k++) {
+            const ang = -Math.PI * (0.15 + (k / 5) * 0.7);
+            const dist = 18 + ep * (55 + ((i * 19 + k * 23) % 45));
+            const sx = landX + Math.cos(ang) * dist;
+            const sy = ty + Math.sin(ang) * dist + ep * ep * 28;
+            ctx.fillStyle = k % 2 === 0 ? `rgba(254, 240, 138, ${ea})` : `rgba(249, 115, 22, ${ea})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2 * ea + 1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         }
       }
+
     } else if (fx.type === 'thunder_storm') {
-      // 雷雲壓暗＋瞬間白金電閃
-      const flash = p < 0.22 ? (1 - p / 0.22) * 0.36 : 0;
-      ctx.fillStyle = `rgba(7, 12, 28, ${0.52 * fade})`;
-      ctx.fillRect(0, 0, W, H);
+      // ⚡ 審判天雷風暴：雷雲壓境 + 雙次頻閃 + 主幹分叉閃電 + 電漿漩渦 + 地面電弧炸裂
+      drawVignette('8, 18, 42', 0.78);
+      const flash = (p < 0.14 ? (1 - p / 0.14) * 0.42 : 0) + (p > 0.28 && p < 0.38 ? (1 - (p - 0.28) / 0.1) * 0.26 : 0);
       if (flash > 0) {
-        ctx.fillStyle = `rgba(186, 230, 253, ${flash})`;
+        ctx.fillStyle = `rgba(224, 242, 254, ${flash})`;
         ctx.fillRect(0, 0, W, H);
       }
+
+      // 頂部雷雲電磁光暈
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const cloudG = ctx.createRadialGradient(W / 2, 0, 10, W / 2, 0, W * 0.65);
+      cloudG.addColorStop(0, `rgba(125, 211, 252, ${0.48 * fade})`);
+      cloudG.addColorStop(0.55, `rgba(56, 189, 248, ${0.22 * fade})`);
+      cloudG.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = cloudG;
+      ctx.fillRect(0, 0, W, 110);
+
       const n = fx.count || 5;
       for (let i = 0; i < n; i++) {
-        const delay = i * 0.06;
+        const delay = i * 0.055;
         const bp = Math.max(0, Math.min(1, (p - delay) / 0.65));
         if (bp <= 0 || bp >= 1) continue;
         const ba = Math.sin(bp * Math.PI);
-        const bx = W * (0.12 + (i / Math.max(1, n - 1)) * 0.76);
-        const segs = 7;
-        const pts = [{ x: bx + (i % 2 ? 12 : -12), y: 0 }];
+        const bx = W * (0.11 + (i / Math.max(1, n - 1)) * 0.78);
+        const segs = 8;
+        const pts = [{ x: bx + (i % 2 ? 14 : -14), y: 0 }];
         for (let s = 1; s < segs; s++) {
-          const jitter = Math.sin(fx.seed + i * 7 + s * 13) * 24;
-          pts.push({ x: bx + jitter, y: (ty / segs) * s });
+          const jitter = Math.sin(seed + i * 7 + s * 13 + Math.floor(p * 18)) * 22;
+          pts.push({ x: bx + jitter, y: ((ty + 14) / segs) * s });
         }
-        pts.push({ x: bx, y: ty + 18 });
+        pts.push({ x: bx, y: ty + 14 });
 
         // 藍金粗電光外暈
-        ctx.strokeStyle = `rgba(56, 189, 248, ${ba * 0.85})`;
-        ctx.lineWidth = 14;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${ba * 0.88})`;
+        ctx.lineWidth = 18;
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 24;
+        ctx.shadowBlur = 26;
+        ctx.lineJoin = 'bevel';
         ctx.beginPath();
         pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
         ctx.stroke();
+
+        // 分叉次級雷弧（從第 2、4、6 節點分出）
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = `rgba(186, 230, 253, ${ba * 0.85})`;
+        [2, 4, 6].forEach(bi => {
+          const basePt = pts[bi];
+          const dir = (bi + i) % 2 === 0 ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(basePt.x, basePt.y);
+          ctx.lineTo(basePt.x + dir * 24, basePt.y + 22);
+          ctx.lineTo(basePt.x + dir * 42, basePt.y + 44);
+          ctx.stroke();
+        });
 
         // 純白金雷柱核心
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(254, 249, 195, ${ba})`;
-        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${ba})`;
+        ctx.lineWidth = 5;
         ctx.beginPath();
         pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
         ctx.stroke();
 
-        // 落點電弧圈
-        ctx.strokeStyle = `rgba(253, 224, 71, ${ba})`;
-        ctx.lineWidth = 3;
+        // 落點電漿爆炸 + 雙電弧環
+        const lg = ctx.createRadialGradient(bx, ty + 12, 2, bx, ty + 12, 48);
+        lg.addColorStop(0, `rgba(254, 249, 195, ${ba})`);
+        lg.addColorStop(0.5, `rgba(56, 189, 248, ${ba * 0.7})`);
+        lg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = lg;
         ctx.beginPath();
-        ctx.ellipse(bx, ty + 18, 22 + bp * 36, 9 + bp * 12, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(bx, ty + 12, 48, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawGroundRing(bx, ty + 14, 18 + bp * 52, 7 + bp * 16, '#fde047', ba, 3.2);
+        drawGroundRing(bx, ty + 14, 10 + bp * 34, 4 + bp * 10, '#e0f2fe', ba * 0.8, 2);
       }
+      ctx.restore();
+
     } else if (fx.type === 'blood_moon') {
-      // 巨型血月升起＋全屏紅黑十字斬
-      ctx.fillStyle = `rgba(15, 2, 8, ${0.58 * fade})`;
-      ctx.fillRect(0, 0, W, H);
-      const moonY = ty - 28;
-      const moonR = 54 + Math.min(1, p * 2.5) * 24;
-      const mg = ctx.createRadialGradient(W / 2, moonY, 8, W / 2, moonY, moonR * 1.45);
-      mg.addColorStop(0, `rgba(254, 202, 202, ${0.9 * fade})`);
-      mg.addColorStop(0.45, `rgba(220, 38, 38, ${0.85 * fade})`);
+      // 🌑 猩紅血月・十字空間斬：巨型日蝕血月 + 旋轉血咒符環 + 全屏空間裂縫雙斬 + 飛散血羽花瓣
+      drawVignette('28, 2, 12', 0.85);
+      const moonY = ty - 26;
+      const moonR = 48 + Math.min(1, p * 2.6) * 26;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // 血月日冕光環
+      const mg = ctx.createRadialGradient(W / 2, moonY, moonR * 0.45, W / 2, moonY, moonR * 1.9);
+      mg.addColorStop(0, `rgba(254, 202, 202, ${0.95 * fade})`);
+      mg.addColorStop(0.38, `rgba(220, 38, 38, ${0.88 * fade})`);
+      mg.addColorStop(0.7, `rgba(153, 27, 27, ${0.42 * fade})`);
       mg.addColorStop(1, 'rgba(127, 29, 29, 0)');
       ctx.fillStyle = mg;
       ctx.beginPath();
-      ctx.arc(W / 2, moonY, moonR * 1.45, 0, Math.PI * 2);
+      ctx.arc(W / 2, moonY, moonR * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // 兩道全屏交叉血月巨刃
-      const sp = Math.min(1, p / 0.55);
-      const lines = [
-        [W * 0.04, ty - 75, W * 0.96, ty + 75],
-        [W * 0.96, ty - 75, W * 0.04, ty + 75]
+      // 旋轉血月符文環
+      ctx.save();
+      ctx.translate(W / 2, moonY);
+      ctx.rotate(p * 1.9);
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.72 * fade})`;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, moonR * 1.28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      ctx.restore();
+
+      // 中心黑蝕月核（製造強烈暗黑高對比）
+      ctx.fillStyle = `rgba(12, 2, 8, ${0.88 * fade})`;
+      ctx.beginPath();
+      ctx.arc(W / 2, moonY, moonR * 0.66, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 兩道全屏空間裂縫十字斬（先劃第一刀、0.12 秒後補第二刀交叉引爆）
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const slashes = [
+        { x1: W * 0.02, y1: ty - 92, x2: W * 0.98, y2: ty + 88, delay: 0.04 },
+        { x1: W * 0.98, y1: ty - 92, x2: W * 0.02, y2: ty + 88, delay: 0.16 }
       ];
-      lines.forEach(([x1, y1, x2, y2]) => {
-        const cx2 = x1 + (x2 - x1) * sp;
-        const cy2 = y1 + (y2 - y1) * sp;
-        ctx.strokeStyle = `rgba(239, 68, 68, ${0.92 * fade})`;
-        ctx.lineWidth = 22 * fade;
+      slashes.forEach(sl => {
+        const sp = Math.max(0, Math.min(1, (p - sl.delay) / 0.38));
+        if (sp <= 0) return;
+        const cx2 = sl.x1 + (sl.x2 - sl.x1) * sp;
+        const cy2 = sl.y1 + (sl.y2 - sl.y1) * sp;
+        const mx = (sl.x1 + cx2) / 2;
+        const my = (sl.y1 + cy2) / 2;
+        const ang = Math.atan2(sl.y2 - sl.y1, sl.x2 - sl.x1);
+        const len = Math.hypot(cx2 - sl.x1, cy2 - sl.y1);
+
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        // 寬紅月弧刃（兩端尖細）
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.9 * fade})`;
         ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 24;
-        ctx.lineCap = 'round';
+        ctx.shadowBlur = 26;
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(cx2, cy2);
+        ctx.moveTo(-len / 2, 0);
+        ctx.quadraticCurveTo(0, -18 * fade, len / 2, 0);
+        ctx.quadraticCurveTo(0, 18 * fade, -len / 2, 0);
+        ctx.fill();
+
+        // 熾白內刃
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = `rgba(255, 241, 242, ${fade})`;
+        ctx.beginPath();
+        ctx.moveTo(-len / 2, 0);
+        ctx.quadraticCurveTo(0, -5 * fade, len / 2, 0);
+        ctx.quadraticCurveTo(0, 5 * fade, -len / 2, 0);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 十字交點爆裂衝擊環 + 飛散血火花
+      if (p > 0.22) {
+        const bp = Math.min(1, (p - 0.22) / 0.78);
+        drawGroundRing(W / 2, ty, 22 + bp * 155, 10 + bp * 48, '#fb7185', (1 - bp) * 0.95, 4);
+        for (let k = 0; k < 20; k++) {
+          const a = (k / 20) * Math.PI * 2 + seed;
+          const r = 18 + bp * (75 + (k % 4) * 34);
+          ctx.fillStyle = k % 2 === 0 ? `rgba(254, 202, 202, ${(1 - bp)})` : `rgba(239, 68, 68, ${(1 - bp)})`;
+          ctx.beginPath();
+          ctx.ellipse(W / 2 + Math.cos(a) * r, ty + Math.sin(a) * r * 0.55, 6, 2.2, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+    } else if (fx.type === 'ice_lances') {
+      // ❄️ 永凍天隕・極冰槍陣：空中冰晶法陣 + 立體寒冰長槍齊墜 + 地面爆裂冰刺叢 + 鑽石碎雪
+      drawVignette('6, 28, 58', 0.72);
+      const n = fx.count || 6;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < n; i++) {
+        const delay = i * 0.055;
+        const lp = Math.max(0, Math.min(1, (p - delay) / 0.56));
+        if (lp <= 0) continue;
+        const lx = W * (0.1 + (i / Math.max(1, n - 1)) * 0.8);
+
+        // 空中召喚六角冰法陣
+        const gateAlpha = lp < 0.7 ? fade * 0.85 : Math.max(0, (1 - lp) / 0.3);
+        drawGroundRing(lx, 26, 20, 7, '#7dd3fc', gateAlpha, 2.2);
+
+        const hitT = 0.55;
+        const dropFrac = Math.min(1, lp / hitT);
+        const ly = 26 + (ty - 14) * (dropFrac * dropFrac);
+
+        // 寒冰氣流尾跡
+        const trailG = ctx.createLinearGradient(lx, ly, lx, ly - 92);
+        trailG.addColorStop(0, `rgba(186, 230, 253, ${0.85 * fade})`);
+        trailG.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = trailG;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx, ly - 92);
         ctx.stroke();
 
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(255, 241, 242, ${fade})`;
-        ctx.lineWidth = 6 * fade;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(cx2, cy2);
-        ctx.stroke();
-      });
-    } else if (fx.type === 'ice_lances') {
-      // 永凍天隕冰槍齊射
-      ctx.fillStyle = `rgba(8, 30, 56, ${0.38 * fade})`;
-      ctx.fillRect(0, 0, W, H);
-      const n = fx.count || 5;
-      for (let i = 0; i < n; i++) {
-        const delay = i * 0.06;
-        const lp = Math.max(0, Math.min(1, (p - delay) / 0.55));
-        if (lp <= 0) continue;
-        const lx = W * (0.14 + (i / Math.max(1, n - 1)) * 0.72);
-        const ly = -60 + (ty + 75) * Math.min(1, lp * 1.45);
+        // 雙面立體冰槍本體
         ctx.save();
         ctx.translate(lx, ly);
-        ctx.fillStyle = `rgba(186, 230, 253, ${0.95 * fade})`;
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
         ctx.shadowColor = '#38bdf8';
         ctx.shadowBlur = 18;
+        ctx.fillStyle = `rgba(224, 242, 254, ${0.96 * fade})`;
         ctx.beginPath();
-        ctx.moveTo(0, 26);
-        ctx.lineTo(-11, -38);
-        ctx.lineTo(0, -56);
-        ctx.lineTo(11, -38);
-        ctx.closePath();
+        ctx.moveTo(0, 32);
+        ctx.lineTo(-10, -24);
+        ctx.lineTo(0, -54);
+        ctx.lineTo(0, 32);
         ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.9 * fade})`;
+        ctx.beginPath();
+        ctx.moveTo(0, 32);
+        ctx.lineTo(10, -24);
+        ctx.lineTo(0, -54);
+        ctx.lineTo(0, 32);
+        ctx.fill();
+        ctx.restore();
+
+        // 落地爆裂冰刺叢 + 霜霧衝擊環
+        if (lp >= hitT) {
+          const ep = (lp - hitT) / (1 - hitT);
+          const ea = Math.max(0, 1 - ep);
+          drawGroundRing(lx, ty + 14, 16 + ep * 52, 6 + ep * 16, '#bae6fd', ea, 3);
+          for (let s = -2; s <= 2; s++) {
+            const h = (26 + (2 - Math.abs(s)) * 12) * Math.min(1, ep * 3.5) * ea;
+            ctx.fillStyle = s % 2 === 0 ? `rgba(224, 242, 254, ${ea})` : `rgba(56, 189, 248, ${ea * 0.9})`;
+            ctx.beginPath();
+            ctx.moveTo(lx + s * 10 - 5, ty + 16);
+            ctx.lineTo(lx + s * 14, ty + 16 - h);
+            ctx.lineTo(lx + s * 10 + 5, ty + 16);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+      // 滿屏飄散冰晶碎鑽
+      for (let k = 0; k < 24; k++) {
+        const sx = ((k * 47 + seed * 31) % W);
+        const sy = ((k * 37 + p * 260) % (ty + 80));
+        ctx.fillStyle = `rgba(224, 242, 254, ${0.75 * fade})`;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(p * 5 + k);
+        ctx.fillRect(-2.5, -2.5, 5, 5);
         ctx.restore();
       }
+      ctx.restore();
+
     } else if (fx.type === 'blood_rain') {
-      // 永夜血雨
-      ctx.fillStyle = `rgba(88, 10, 32, ${0.34 * fade})`;
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = `rgba(244, 63, 94, ${0.82 * fade})`;
-      ctx.lineWidth = 2.6;
-      for (let i = 0; i < 26; i++) {
-        const rx = ((i * 53 + fx.seed * 19) % W);
-        const ry = ((i * 41 + p * 420) % (ty + 110));
-        ctx.beginPath();
-        ctx.moveTo(rx, ry - 26);
-        ctx.lineTo(rx - 10, ry);
-        ctx.stroke();
-      }
-    } else if (fx.type === 'alch_nuke') {
-      // 末日賢者紫金核爆
-      const r = 24 + p * 185;
-      const g = ctx.createRadialGradient(W / 2, ty, 6, W / 2, ty, r);
-      g.addColorStop(0, `rgba(254, 240, 138, ${fade})`);
-      g.addColorStop(0.45, `rgba(168, 85, 247, ${fade * 0.85})`);
-      g.addColorStop(1, 'rgba(88, 28, 135, 0)');
-      ctx.fillStyle = g;
+      // 🩸 永夜血雨・猩紅領域：底部旋轉血池漩渦 + 42 道高速血矛暴雨 + 地面血花飛濺環
+      drawVignette('76, 5, 25', 0.78);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 敵陣腳下猩紅血陣漩渦
+      const poolG = ctx.createRadialGradient(W / 2, ty + 16, 12, W / 2, ty + 16, W * 0.48);
+      poolG.addColorStop(0, `rgba(244, 63, 94, ${0.72 * fade})`);
+      poolG.addColorStop(0.55, `rgba(190, 18, 60, ${0.42 * fade})`);
+      poolG.addColorStop(1, 'rgba(136, 19, 55, 0)');
+      ctx.fillStyle = poolG;
       ctx.beginPath();
-      ctx.arc(W / 2, ty, r, 0, Math.PI * 2);
+      ctx.ellipse(W / 2, ty + 16, W * 0.48, 36, 0, 0, Math.PI * 2);
       ctx.fill();
-    } else if (fx.type === 'frost_ring') {
-      // 絕對零度星環法陣
+      drawGroundRing(W / 2, ty + 16, 40 + p * 125, 12 + p * 26, '#fb7185', fade * 0.85, 3);
+
+      // 42 道高速斜刺血矛雨
+      for (let i = 0; i < 42; i++) {
+        const rx = ((i * 53 + seed * 19) % (W + 40)) - 20;
+        const speed = 360 + (i % 5) * 85;
+        const ry = ((i * 41 + p * speed) % (ty + 95));
+        const len = 26 + (i % 3) * 14;
+        const lg = ctx.createLinearGradient(rx, ry, rx + len * 0.35, ry - len);
+        lg.addColorStop(0, `rgba(255, 228, 230, ${0.95 * fade})`);
+        lg.addColorStop(0.45, `rgba(244, 63, 94, ${0.88 * fade})`);
+        lg.addColorStop(1, 'rgba(159, 18, 57, 0)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = i % 4 === 0 ? 4 : 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + len * 0.35, ry - len);
+        ctx.stroke();
+
+        // 落地血花漣漪
+        if (ry > ty - 14 && ry < ty + 32) {
+          drawGroundRing(rx, ty + 14, 10 + (i % 4) * 6, 4 + (i % 3) * 2, '#fda4af', fade * 0.8, 1.8);
+        }
+      }
+      ctx.restore();
+
+    } else if (fx.type === 'alch_nuke') {
+      // ⚛️ 末日賢者・煉金超新星：雙層旋轉煉金法陣收縮 → 紫金光柱核爆 + 雙衝擊環 + 放射奧術星火
+      drawVignette('36, 8, 66', 0.8);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 雙層旋轉煉金術法陣
       ctx.save();
       ctx.translate(W / 2, ty);
-      ctx.rotate(p * 2.2);
-      const r = 42 + Math.min(1, p * 2) * 95;
-      ctx.strokeStyle = `rgba(125, 211, 252, ${fade})`;
-      ctx.lineWidth = 3.5;
-      ctx.shadowColor = '#38bdf8';
+      const circleScale = p < 0.25 ? (1.2 - p * 2.2) : (0.65 + (p - 0.25) * 1.45);
+      const cr = 56 * Math.max(0.35, circleScale);
+      ctx.rotate(p * 3.4);
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.9 * fade})`;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#c084fc';
       ctx.shadowBlur = 18;
       ctx.beginPath();
+      ctx.arc(0, 0, cr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, cr * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+      // 六芒煉金星
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * cr, Math.sin(a) * cr);
+        ctx.lineTo(Math.cos(a + (Math.PI * 2) / 3) * cr, Math.sin(a + (Math.PI * 2) / 3) * cr);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 核爆階段（p >= 0.2）
+      if (p >= 0.2) {
+        const np = (p - 0.2) / 0.8;
+        const na = Math.max(0, 1 - np);
+        // 貫穿天際的紫金能量柱
+        const bw = (44 + np * 52) * na;
+        const colG = ctx.createLinearGradient(W / 2 - bw, 0, W / 2 + bw, 0);
+        colG.addColorStop(0, 'rgba(168, 85, 247, 0)');
+        colG.addColorStop(0.35, `rgba(192, 132, 252, ${0.85 * na})`);
+        colG.addColorStop(0.5, `rgba(254, 249, 195, ${na})`);
+        colG.addColorStop(0.65, `rgba(192, 132, 252, ${0.85 * na})`);
+        colG.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = colG;
+        ctx.fillRect(W / 2 - bw, 0, bw * 2, ty + 64);
+
+        // 超新星核心球
+        const r = 28 + np * 195;
+        const g = ctx.createRadialGradient(W / 2, ty, 6, W / 2, ty, r);
+        g.addColorStop(0, `rgba(255, 251, 235, ${na})`);
+        g.addColorStop(0.32, `rgba(250, 204, 21, ${na * 0.92})`);
+        g.addColorStop(0.62, `rgba(168, 85, 247, ${na * 0.8})`);
+        g.addColorStop(1, 'rgba(88, 28, 135, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(W / 2, ty, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 雙層衝擊波
+        drawGroundRing(W / 2, ty + 10, 24 + np * 175, 10 + np * 52, '#fef08a', na, 4.5);
+        drawGroundRing(W / 2, ty + 10, 14 + np * 125, 6 + np * 36, '#d8b4fe', na * 0.85, 3);
+
+        // 28 顆放射奧術星火
+        for (let k = 0; k < 28; k++) {
+          const a = (k / 28) * Math.PI * 2 + seed;
+          const dist = 20 + np * (95 + (k % 5) * 28);
+          ctx.fillStyle = k % 2 === 0 ? `rgba(254, 240, 138, ${na})` : `rgba(216, 180, 254, ${na})`;
+          ctx.beginPath();
+          ctx.arc(W / 2 + Math.cos(a) * dist, ty + Math.sin(a) * dist * 0.72, 3.5 * na + 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+    } else if (fx.type === 'frost_ring') {
+      // 🧊 絕對零度・六芒冰結界：透視雙層旋轉法陣 + 6 根沖天寒冰結晶柱 + 暴風雪旋風弧 + 鑽石爆閃
+      drawVignette('4, 24, 48', 0.78);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const r = 46 + Math.min(1, p * 2.4) * 102;
+      // 地面透視旋轉冰法陣
+      ctx.save();
+      ctx.translate(W / 2, ty + 14);
+      ctx.scale(1, 0.42);
+      ctx.rotate(p * 2.6);
+      ctx.strokeStyle = `rgba(125, 211, 252, ${0.95 * fade})`;
+      ctx.lineWidth = 4.5;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
       ctx.stroke();
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        ctx.lineTo(Math.cos(a + Math.PI * 2 / 3) * r, Math.sin(a + Math.PI * 2 / 3) * r);
+        ctx.lineTo(Math.cos(a + (Math.PI * 2) / 3) * r, Math.sin(a + (Math.PI * 2) / 3) * r);
         ctx.stroke();
       }
       ctx.restore();
+
+      // 6 個頂點噴發垂直寒冰結晶柱
+      const pillarH = 125 * Math.min(1, p * 3.2) * fade;
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 + p * 2.6;
+        const px = W / 2 + Math.cos(a) * r;
+        const py = ty + 14 + Math.sin(a) * r * 0.42;
+        const pg = ctx.createLinearGradient(px, py, px, py - pillarH);
+        pg.addColorStop(0, `rgba(224, 242, 254, ${0.92 * fade})`);
+        pg.addColorStop(0.55, `rgba(56, 189, 248, ${0.65 * fade})`);
+        pg.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.moveTo(px - 10, py);
+        ctx.lineTo(px, py - pillarH);
+        ctx.lineTo(px + 10, py);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 中心極寒星芒爆閃
+      const flashG = ctx.createRadialGradient(W / 2, ty, 2, W / 2, ty, 82);
+      flashG.addColorStop(0, `rgba(255, 255, 255, ${0.92 * fade})`);
+      flashG.addColorStop(0.45, `rgba(125, 211, 252, ${0.62 * fade})`);
+      flashG.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = flashG;
+      ctx.beginPath();
+      ctx.arc(W / 2, ty, 82, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
     } else if (fx.type === 'dark_cross') {
-      // 深淵十字裁決（黑金巨十字劍氣）
-      const sp = Math.min(1, p / 0.45);
-      ctx.strokeStyle = `rgba(251, 191, 36, ${fade})`;
-      ctx.lineWidth = 18 * fade;
-      ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 22;
+      // ✝️ 深淵十字・黑金審判斬：黑金蝕日神環 + 巨型十字菱形光劍 + 雙重衝擊波 + 爆散金黑劍花
+      drawVignette('14, 10, 24', 0.82);
+      const sp = Math.min(1, p / 0.36);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // 中心審判光環
+      drawGroundRing(W / 2, ty, 38 + p * 115, 38 + p * 115, '#fbbf24', fade * 0.85, 3.5);
+      drawGroundRing(W / 2, ty, 22 + p * 78, 22 + p * 78, '#fde68a', fade * 0.65, 2);
+
+      // 巨型菱形光刃（垂直＋水平，兩端尖刺如聖劍）
+      const vLen = 145 * sp;
+      const hLen = W * 0.48 * sp;
+      const drawBlade = (w, h, fill, blur) => {
+        ctx.fillStyle = fill;
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = blur;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, ty - h);
+        ctx.lineTo(W / 2 + w, ty);
+        ctx.lineTo(W / 2, ty + h);
+        ctx.lineTo(W / 2 - w, ty);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - hLen, ty);
+        ctx.lineTo(W / 2, ty - w);
+        ctx.lineTo(W / 2 + hLen, ty);
+        ctx.lineTo(W / 2, ty + w);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawBlade(22 * fade, vLen, `rgba(245, 158, 11, ${0.88 * fade})`, 28);
+      drawBlade(10 * fade, vLen * 0.94, `rgba(254, 249, 195, ${fade})`, 10);
+      ctx.restore();
+
+      // 深淵黑金內核（營造暗黑聖騎反差感）
+      ctx.fillStyle = `rgba(15, 23, 42, ${0.9 * fade})`;
       ctx.beginPath();
-      ctx.moveTo(W / 2, ty - 110 * sp);
-      ctx.lineTo(W / 2, ty + 110 * sp);
-      ctx.moveTo(W / 2 - 145 * sp, ty);
-      ctx.lineTo(W / 2 + 145 * sp, ty);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = `rgba(15, 23, 42, ${fade})`;
-      ctx.lineWidth = 7 * fade;
+      ctx.moveTo(W / 2, ty - vLen * 0.72);
+      ctx.lineTo(W / 2 + 5 * fade, ty);
+      ctx.lineTo(W / 2, ty + vLen * 0.72);
+      ctx.lineTo(W / 2 - 5 * fade, ty);
+      ctx.closePath();
+      ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(W / 2, ty - 105 * sp);
-      ctx.lineTo(W / 2, ty + 105 * sp);
-      ctx.moveTo(W / 2 - 140 * sp, ty);
-      ctx.lineTo(W / 2 + 140 * sp, ty);
-      ctx.stroke();
+      ctx.moveTo(W / 2 - hLen * 0.8, ty);
+      ctx.lineTo(W / 2, ty - 5 * fade);
+      ctx.lineTo(W / 2 + hLen * 0.8, ty);
+      ctx.lineTo(W / 2, ty + 5 * fade);
+      ctx.closePath();
+      ctx.fill();
+
+      // 24 顆爆散金黑星火
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2 + seed;
+        const dist = 16 + p * (88 + (k % 4) * 32);
+        ctx.fillStyle = k % 2 === 0 ? `rgba(253, 224, 71, ${fade})` : `rgba(245, 158, 11, ${fade})`;
+        ctx.beginPath();
+        ctx.arc(W / 2 + Math.cos(a) * dist, ty + Math.sin(a) * dist * 0.65, 3 * fade + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
     } else if (fx.type === 'seraph_judgment') {
-      // 🌟 血月天罰・六翼隕滅（黑金審判光柱＋墜落猩紅羽刃）
-      ctx.fillStyle = `rgba(40, 4, 16, ${0.42 * fade})`;
-      ctx.fillRect(0, 0, W, H);
-      [0.2, 0.5, 0.8].forEach((xr, idx) => {
+      // 👼 血月天罰・六翼隕滅：展開巨型六翼黑金聖羽 + 3 道審判天罰光柱 + 螺旋聖血絲帶 + 28 枚墜落羽刃
+      drawVignette('42, 4, 18', 0.82);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 背後展開的巨型六翼光輪
+      const wingSpread = Math.min(1, p * 2.8);
+      for (let side of [-1, 1]) {
+        for (let w = 0; w < 3; w++) {
+          const baseAng = side * (0.28 + w * 0.28) - Math.PI / 2;
+          const len = (105 + w * 18) * wingSpread;
+          ctx.save();
+          ctx.translate(W / 2, ty - 18);
+          ctx.rotate(baseAng + side * Math.sin(p * 6 + w) * 0.08);
+          const wg = ctx.createLinearGradient(0, 0, 0, -len);
+          wg.addColorStop(0, `rgba(254, 240, 138, ${0.82 * fade})`);
+          wg.addColorStop(0.55, `rgba(244, 63, 94, ${0.65 * fade})`);
+          wg.addColorStop(1, 'rgba(190, 18, 60, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(side * 26, -len * 0.55, side * 8, -len);
+          ctx.quadraticCurveTo(-side * 12, -len * 0.45, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 3 道貫穿全場的黑金猩紅審判光柱
+      [0.18, 0.5, 0.82].forEach((xr, idx) => {
         const px = W * xr;
-        const bw = (idx === 1 ? 58 : 34) * (1 - p * 0.35);
+        const bw = (idx === 1 ? 62 : 36) * (1 - p * 0.28);
         const grad = ctx.createLinearGradient(px - bw, 0, px + bw, 0);
         grad.addColorStop(0, 'rgba(244, 63, 94, 0)');
-        grad.addColorStop(0.35, `rgba(244, 63, 94, ${0.78 * fade})`);
-        grad.addColorStop(0.5, `rgba(254, 240, 138, ${0.95 * fade})`);
-        grad.addColorStop(0.65, `rgba(244, 63, 94, ${0.78 * fade})`);
+        grad.addColorStop(0.3, `rgba(244, 63, 94, ${0.84 * fade})`);
+        grad.addColorStop(0.5, `rgba(255, 251, 235, ${fade})`);
+        grad.addColorStop(0.7, `rgba(244, 63, 94, ${0.84 * fade})`);
         grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
         ctx.fillStyle = grad;
-        ctx.fillRect(px - bw, 0, bw * 2, ty + 48);
+        ctx.fillRect(px - bw, 0, bw * 2, ty + 32);
+
+        // 光柱落點審判聖環
+        drawGroundRing(px, ty + 16, (idx === 1 ? 36 : 22) + p * 54, 10 + p * 16, '#fde047', fade, 3.2);
+        drawGroundRing(px, ty + 16, (idx === 1 ? 20 : 12) + p * 34, 6 + p * 10, '#fb7185', fade * 0.85, 2);
       });
-      for (let i = 0; i < 12; i++) {
-        const fxX = W * (0.08 + ((i * 37 + fx.seed * 13) % 84) / 100);
-        const fxY = ((p * 1.4 + i * 0.09) % 1) * (ty + 90);
+
+      // 28 枚高速迴旋墜落的黑金／猩紅羽刃
+      for (let i = 0; i < 28; i++) {
+        const fxX = W * (0.05 + ((i * 37 + seed * 13) % 90) / 100) + Math.sin(p * 7 + i) * 14;
+        const fxY = ((p * 1.45 + i * 0.07) % 1) * (ty + 95);
         ctx.save();
         ctx.translate(fxX, fxY);
-        ctx.rotate(-0.4 + Math.sin(p * 8 + i) * 0.35);
-        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${fade})` : `rgba(244, 63, 94, ${fade})`;
+        ctx.rotate(-0.45 + Math.sin(p * 9 + i) * 0.45);
+        ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${fade})` : `rgba(251, 113, 133, ${fade})`;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 12, 3.5, 0, 0, Math.PI * 2);
+        ctx.moveTo(-14, 0);
+        ctx.quadraticCurveTo(0, -5.5, 14, 0);
+        ctx.quadraticCurveTo(0, 5.5, -14, 0);
         ctx.fill();
         ctx.restore();
       }
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1835,14 +2279,21 @@ function drawSoulLinkOverlay(W, H, now) {
       ctx.restore();
     }
   } else if (canDrawPre && !state.soulLinkDrag) {
-    // 尚未結契時的極簡提示（不佔版面）
+    // 尚未結契時的極簡提示（區分「待空槍充能」與「已充能可連線」）
+    const ready = isSoulLinkReady();
     ctx.save();
     ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(253, 224, 71, ${0.55 + Math.sin(now * 5) * 0.25})`;
+    ctx.fillStyle = ready
+      ? `rgba(253, 224, 71, ${0.65 + Math.sin(now * 6) * 0.28})`
+      : 'rgba(148, 163, 184, 0.78)';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 5;
-    ctx.fillText('⚡ 拖曳連兩隻我方怪獸 → 締結雙魔合擊', W / 2, H - 12);
+    ctx.fillText(
+      ready ? '⚡ 已空槍充能！拖曳連兩隻我方怪獸 → 締結雙魔合擊' : '🔒 本回合先開 1 發空槍 → 充能「⚡ 雙魔合擊」連線',
+      W / 2,
+      H - 12
+    );
     ctx.restore();
   }
 
@@ -1851,7 +2302,7 @@ function drawSoulLinkOverlay(W, H, now) {
   if (drag && drag.fromUnit && drag.moved) {
     const u = drag.fromUnit;
     ctx.save();
-    ctx.strokeStyle = drag.hoverUnit ? '#fde047' : '#fb7185';
+    ctx.strokeStyle = !isSoulLinkReady() ? '#94a3b8' : (drag.hoverUnit ? '#fde047' : '#fb7185');
     ctx.lineWidth = drag.hoverUnit ? 5 : 3.5;
     ctx.shadowColor = '#fde047';
     ctx.shadowBlur = 14;
