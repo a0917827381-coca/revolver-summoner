@@ -9,6 +9,7 @@ import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js';
 import { SFX } from './audio.js';
 import { viewport, layoutUnits } from '../ui/canvas.js';
 import { setLog, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js';
+import { getBossBanter } from '../data/bossDialogue.js';
 
 let onBeginBattleCb = null;
 export function setBattleStarter(fn) {
@@ -368,7 +369,13 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
       } else {
         setLog(`⚪ 咔噠！呼……活下來了！召喚【${def.icon} ${res.unit.name}】${extraTag}（${emberTag}）`);
       }
-      if (tierIdx === 2 && state.stageSpec.quotes?.onPlayerTier3) {
+      if ((res.unit?.star || 1) >= 3) {
+        const crownLine = getBossBanter(state.chapter, state.stage, 'playerCrown');
+        if (crownLine) showEnemyBubble(crownLine, 3000);
+      } else if (isBrink || wasAllIn) {
+        const brinkLine = getBossBanter(state.chapter, state.stage, 'brinkBlank');
+        if (brinkLine) showEnemyBubble(brinkLine, 2900);
+      } else if (tierIdx === 2 && state.stageSpec.quotes?.onPlayerTier3) {
         showEnemyBubble(state.stageSpec.quotes.onPlayerTier3, 2800);
       }
     } else {
@@ -435,9 +442,8 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
       setLog(res.action === 'summon'
         ? `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血竟反噬幫對手招出【🩸 狂暴血靈】！`
         : `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血反噬強化了敵方【${res.unit.name} ★${res.unit.star}】！`);
-      if (state.stageSpec.quotes?.onPlayerBang) {
-        showEnemyBubble(state.stageSpec.quotes.onPlayerBang, 2800);
-      }
+      const pBangLine = getBossBanter(state.chapter, state.stage, 'playerBang') || state.stageSpec.quotes?.onPlayerBang;
+      if (pBangLine) showEnemyBubble(pBangLine, 3000);
     } else {
       state.enemyHp = Math.max(1, state.enemyHp - 25);
       // 你是倖存者 → 下輪你先手！
@@ -451,9 +457,8 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
       setLog(res.action === 'summon'
         ? '💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬為你凝出【🩸 狂暴血靈】！'
         : `💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬強化了你的【${res.unit.name} ★${res.unit.star}】！`);
-      if (state.stageSpec.quotes?.onSelfBang) {
-        showEnemyBubble(state.stageSpec.quotes.onSelfBang, 2800);
-      }
+      const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
+      if (eBangLine) showEnemyBubble(eBangLine, 3000);
     }
   }
   updateUI();
@@ -502,6 +507,8 @@ export function passGun(who = 'mine') {
     }
     state.turn = 'mine';
     setLog(`✋ ${state.stageSpec.name} 見好就收把槍遞給你！輪到你決定開幾槍！`);
+    const passLine = getBossBanter(state.chapter, state.stage, 'enemyPass');
+    if (passLine) showEnemyBubble(passLine, 2600);
   }
   updateUI();
 }

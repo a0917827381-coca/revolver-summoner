@@ -6,7 +6,9 @@ import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
 import { SFX } from './audio.js';
 import { viewport, layoutUnits } from '../ui/canvas.js';
 import { getMonsterPartImages } from '../ui/skeleton.js';
-import { setLog, updateUI, showStoryCard, showRosterUpgrade, showGameOver } from '../ui/hud.js';
+import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js';
+import { getBossBanter } from '../data/bossDialogue.js';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js';
 import { startRouletteRound } from './roulette.js';
 
 const RANGED_STYLES = {
@@ -74,6 +76,17 @@ export function beginBattle() {
     });
     SFX.cast();
     spawnFloat(viewport.W / 2, viewport.H * 0.68, `🛡️ 噬魂護盾 全員 +${shieldAmt} 盾！`, '#6ee7b7', 16);
+  }
+
+  // 🔥 戰間事件「高熱黑炭」：下戰開局全員額外 +18 護盾
+  if (state.nextStageBuff === 'start_shield' && state.myUnits.length > 0) {
+    state.nextStageBuff = null;
+    state.myUnits.forEach(u => {
+      u.shield = (u.shield || 0) + 18;
+      u.powerFlash = 0.9;
+      spawnShock(u.homeX, u.homeY, '#f97316', 64);
+    });
+    spawnFloat(viewport.W / 2, viewport.H * 0.62, '🔥 黑市黑炭 全員 +18 盾！', '#fdba74', 16);
   }
 
   // ⚙️ 第 2 章異變「鍋爐核心」：開戰獲得 +18 護盾
@@ -495,6 +508,11 @@ function resolveMonsterStrike(u, anim) {
     spawnBurst(u.homeX, u.homeY, '#c084fc', 16);
     spawnFloat(u.homeX, u.homeY - 46, `🦇 吸血 +${heal}`, '#4ade80', 16);
   }
+  if (!state.bossPanicTriggered && state.enemyHp > 0 && state.enemyHp / Math.max(1, state.enemyMaxHp) <= 0.35) {
+    state.bossPanicTriggered = true;
+    const panicLine = getBossBanter(state.chapter, state.stage, 'lowHp');
+    if (panicLine) showEnemyBubble(panicLine, 3400);
+  }
   updateUI();
 }
 
@@ -640,17 +658,28 @@ function checkStageEnd() {
       return true;
     }
 
+    const goToEventOrAltar = () => {
+      if (shouldTriggerEvent(state.stage)) {
+        const ev = drawNarrativeEvent(state.chapter, state.seenEvents || []);
+        state.seenEvents = state.seenEvents || [];
+        if (ev && !state.seenEvents.includes(ev.id)) state.seenEvents.push(ev.id);
+        showNarrativeEvent(ev, () => showRosterUpgrade(onNextStageCb));
+        return;
+      }
+      showRosterUpgrade(onNextStageCb);
+    };
+
     const stageStoryMap = isCh2
       ? { 1: 'ch2_stage1_clear', 2: 'ch2_stage2_clear', 3: 'ch2_midAct', 4: 'ch2_stage4_clear', 5: 'ch2_stage5_clear' }
       : { 1: 'stage1_clear', 2: 'stage2_clear', 3: 'midAct', 4: 'stage4_clear', 5: 'stage5_clear' };
     const sceneId = stageStoryMap[state.stage];
     if (sceneId && pool[sceneId] && !hasSeenStory(sceneId)) {
       markStorySeen(sceneId);
-      showStoryCard(pool[sceneId], () => showRosterUpgrade(onNextStageCb));
+      showStoryCard(pool[sceneId], goToEventOrAltar);
       return true;
     }
 
-    showRosterUpgrade(onNextStageCb);
+    goToEventOrAltar();
     return true;
   }
 

@@ -76,6 +76,7 @@ function clearStoryBg() {
   el.overlay.classList.remove('story-mode');
   el.overlay.classList.remove('altar-mode');
   el.overlay.classList.remove('gameover-mode');
+  el.overlay.classList.remove('event-mode');
   el.overlay.style.removeProperty('--story-bg');
   el.ovTitle.style.color = '';
   el.ovSub.innerHTML = '';
@@ -208,6 +209,63 @@ export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null)
 
   el.overlay.classList.add('show');
   typeTimer = setTimeout(step, 180);
+}
+
+
+/** 戰間「2 選 1 詭異賭局事件」：把劇情直接做成帶代價與回報的短抉擇 */
+export function showNarrativeEvent(ev, onContinue) {
+  stopTypewriter();
+  clearStoryBg();
+  if (!ev) { onContinue(); return; }
+
+  el.overlay.classList.add('event-mode');
+  const bgLayer = document.createElement('div');
+  bgLayer.className = 'story-bg-layer';
+  bgLayer.style.backgroundImage = state.chapter === 2
+    ? "url('assets/bg/story_ch2_mid.jpg')"
+    : "url('assets/bg/altar_evolve_bg.jpg')";
+  el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
+
+  el.ovTag.textContent = ev.tag;
+  el.ovTag.classList.remove('hidden');
+  el.ovTitle.textContent = ev.title;
+  el.ovTitle.style.color = '#fde68a';
+  el.ovSub.innerHTML = `<div class="ev-prompt">${ev.prompt.replace(/\n/g, '<br/>')}</div>`;
+  el.ovBtn.classList.add('hidden');
+  el.ovBtn2.classList.add('hidden');
+  el.rewardList.classList.remove('hidden');
+  el.rewardList.innerHTML = '';
+
+  ev.choices.forEach(ch => {
+    const allowed = !ch.canPick || ch.canPick();
+    const btn = document.createElement('button');
+    btn.className = 'ev-choice-card';
+    btn.disabled = !allowed;
+    btn.innerHTML = `
+      <div class="ev-ch-title">${ch.label}</div>
+      <div class="ev-ch-tags">
+        <span class="ev-gain">✨ ${ch.gain}</span>
+        <span class="ev-cost ${ch.cost === '無代價' ? 'safe' : ''}">⚠️ ${ch.cost}</span>
+      </div>
+    `;
+    btn.onclick = () => {
+      if (!allowed) return;
+      SFX.cast();
+      const outcome = ch.execute();
+      updateUI();
+      el.rewardList.classList.add('hidden');
+      el.ovSub.innerHTML = `<div class="ev-outcome">${outcome}</div>`;
+      el.ovBtn.textContent = '▶ 繼續前往深淵培育祭壇';
+      el.ovBtn.classList.remove('hidden');
+      el.ovBtn.onclick = () => {
+        SFX.click();
+        onContinue();
+      };
+    };
+    el.rewardList.appendChild(btn);
+  });
+
+  el.overlay.classList.add('show');
 }
 
 /** 戰後「🧬 深淵培育祭壇」：3 選 1 古神異變器官裝配 ＋ 共鳴進化升星（直衝 3★ 古神化）＋ 免費重骰 */
@@ -553,6 +611,7 @@ export function updateUI() {
 
   el.avPlayer.classList.toggle('active', myTurn || isPreBattle);
   el.avEnemy.classList.toggle('active', state.phase === 'ROULETTE' && state.turn === 'enemy');
+  el.avEnemy.classList.toggle('panic', state.enemyHp > 0 && state.enemyHp / Math.max(1, state.enemyMaxHp) <= 0.35);
 
   if (state.phase === 'BATTLE') {
     el.playerSub.textContent = '怪獸正面激戰中！';

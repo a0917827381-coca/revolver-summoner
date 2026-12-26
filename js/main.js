@@ -4,6 +4,7 @@ import { state, loadBestStage, hasSeenStory, markStorySeen } from './core/state.
 import { getStagesForChapter, getAffixesForChapter } from './data/stages.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js';
 import { drawRandomCommands } from './data/commands.js';
+import { getBossBanter } from './data/bossDialogue.js';
 import { SFX, toggleSound, unlockAudio } from './core/audio.js';
 import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
 import { preloadAllMonsterAssets } from './ui/skeleton.js';
@@ -13,6 +14,7 @@ import {
   setLog,
   hideOverlay,
   showStoryCard,
+  showEnemyBubble,
   showCommandPicker,
   closeCommandPicker,
   updateUI
@@ -20,6 +22,7 @@ import {
 import {
   setBattleStarter,
   startRouletteRound,
+  spawnMonster,
   pullSelfTrigger,
   stepShotSequence,
   passGun,
@@ -76,9 +79,16 @@ function startStage() {
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
   state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
+  state.bossPanicTriggered = false;
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
   startRouletteRound();
+  if (state.nextStagePenalty === 'enemy_ghost') {
+    state.nextStagePenalty = null;
+    spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * 0.7);
+    setLog('🩸 上戰收下的血籌碼招來怨念！敵方開局多出 1 隻殘影血靈！');
+    updateUI();
+  }
 }
 
 function initGame(skipPrologue = false) {
@@ -92,6 +102,10 @@ function initGame(skipPrologue = false) {
   state.allIn = false;
   state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
   state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
+  state.seenEvents = [];
+  state.bossPanicTriggered = false;
+  state.nextStagePenalty = null;
+  state.nextStageBuff = null;
 
   const proKey = state.chapter === 2 ? 'ch2_prologue' : 'prologue';
   const proScene = state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue;
@@ -203,6 +217,8 @@ el.btnCommand.addEventListener('click', () => {
     const msg = cmd.execute();
     closeCommandPicker();
     if (msg) setLog(`${msg} 點擊「⚔️ 確認開戰！」開始交鋒！`);
+    const cmdLine = getBossBanter(state.chapter, state.stage, 'playerCommand');
+    if (cmdLine) showEnemyBubble(cmdLine, 3000);
     updateUI();
   });
 });

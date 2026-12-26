@@ -69,6 +69,10 @@ export const state = {
   floats: [],
   // Run stats & Meta Progression
   stats: { wins: 0, blanks: 0, bangs: 0, allIns: 0 },
+  seenEvents: [],
+  bossPanicTriggered: false,
+  nextStagePenalty: null,
+  nextStageBuff: null,
   bestStage: 1,
   meta: JSON.parse(JSON.stringify(DEFAULT_META))
 };
