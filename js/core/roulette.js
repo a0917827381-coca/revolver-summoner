@@ -1,19 +1,26 @@
-// 正統 5 空 1 實彈左輪邏輯（v5.1 高壓生死博弈版）：
-// - 場上最多 4 隻不同怪；重複自動升星（3★ 古神化加冕）；滿 4 隻自動獻祭強化最弱怪
-// - 高壓空彈（實彈率 ≥ 50%）直接 +2 格餘燼；一般空彈 +1 格；中實彈震散 -1 格餘燼！
-// - 中實彈重罰：-25 HP（孤注一擲 -40 HP）＋ 己方全隊破盾且失魂 -30% 攻 ＋ 鮮血反噬幫「對手」凝結狂暴血靈 ＋ 倖存者下輪先手！
+// 正統左輪生死博弈引擎（v8.5 賭命三連・連開爆發・50% 命運反殺・實彈致死）
+// - 中實彈重罰：-35 HP（三連失手 -45 HP），血量歸零直接致死！己方全隊破盾失魂 -40% 攻、餘燼 -2、最後一隻怪爆散、鮮血反噬幫對手招血靈
+// - 賭命三連開：剩餘空彈 ≥ 3 顆可按，強制連開 3 槍；生還觸發「全隊 +1★ ＋ 餘燼全滿 3/3」
+// - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
+// - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
 import { state, spawnBurst, spawnShock, spawnFloat } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
 import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js';
 import { SFX } from './audio.js';
 import { viewport, layoutUnits } from '../ui/canvas.js';
-import { setLog, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js';
 import { getBossBanter } from '../data/bossDialogue.js';
 
 let onBeginBattleCb = null;
+let onCheckStageEndCb = null;
+
 export function setBattleStarter(fn) {
   onBeginBattleCb = fn;
+}
+
+export function setStageEndChecker(fn) {
+  onCheckStageEndCb = fn;
 }
 
 function getUnitDisplayName(monId, star) {
@@ -21,16 +28,65 @@ function getUnitDisplayName(monId, star) {
   return (MONSTERS[monId] || MONSTERS.blood).name;
 }
 
+function upgradeUnitStar(u, addStars = 1) {
+  if (!u) return;
+  const def = MONSTERS[u.monId] || MONSTERS.blood;
+  const prevStar = u.star || 1;
+  u.star = prevStar + addStars;
+  u.name = getUnitDisplayName(u.monId, u.star);
+  const addHp = Math.max(8, Math.round(def.hp * 0.42 * addStars));
+  const addAtk = Math.max(4, Math.round(def.atk * 0.42 * addStars));
+  u.maxHp += addHp;
+  u.hp += addHp;
+  u.atk += addAtk;
+  u.powerFlash = 1.0;
+  spawnBurst(u.homeX, u.homeY, u.star >= 3 ? '#fbbf24' : '#fde047', 22);
+  spawnShock(u.homeX, u.homeY, u.star >= 3 ? '#f59e0b' : '#6ee7b7', 74);
+  if (prevStar < 3 && u.star >= 3) {
+    spawnFloat(u.homeX, u.homeY - 48, `👑 古神覺醒【${u.name}】`, '#fde047', 15);
+  } else {
+    spawnFloat(u.homeX, u.homeY - 46, `★${u.star} +${addAtk}攻`, '#fde047', 14);
+  }
+}
+
 function applyShakenDebuff(units) {
   units.forEach(u => {
     u.shield = 0;
-    const pen = Math.max(2, Math.round(u.atk * 0.3));
+    const pen = Math.max(3, Math.round(u.atk * 0.4));
     u.atk = Math.max(1, u.atk - pen);
     u.tempAtkPenalty = (u.tempAtkPenalty || 0) + pen;
     u.shaken = true;
     u.hitFlash = 1;
-    spawnBurst(u.homeX, u.homeY, '#94a3b8', 10);
+    spawnBurst(u.homeX, u.homeY, '#94a3b8', 12);
   });
+}
+
+export function getRemainingAmmo() {
+  const remTotal = Math.max(0, 6 - state.chamberIdx);
+  const remLive = state.chambers
+    ? state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length
+    : 0;
+  const remBlanks = Math.max(0, remTotal - remLive);
+  return { remTotal, remLive, remBlanks };
+}
+
+/** 賭命三連開條件：剩餘空彈必須 ≥ 3 顆（1 實彈需剩 ≥ 4 顆；2 實彈需剩 ≥ 5 顆），確保一定有活命機會 */
+export function canUseTripleBurst() {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
+  if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
+  const { remBlanks } = getRemainingAmmo();
+  return remBlanks >= 3;
+}
+
+export function triggerTripleBurst() {
+  if (!canUseTripleBurst()) return;
+  state.isTripleBurst = true;
+  state.tripleBurstLeft = 3;
+  state.usedAllInThisRound = true;
+  state.stats.allIns = (state.stats.allIns || 0) + 1;
+  SFX.cast();
+  showStatusBanner('🔥 賭命三連開啟動！', '強制連扣 3 槍 · 生還全隊 +1★ 且餘燼全滿', 'purple', 2400);
+  pullSelfTrigger('mine', true);
 }
 
 export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = []) {
@@ -44,7 +100,7 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const atk = Math.round(def.atk * m);
   const shield = Math.round((def.shield || 0) * m) + bonusShield;
 
-  // 規則 1：同類型怪獸已存在 → 直接原地升星強化（滿 3★ 觸發古神化加冕！）
+  // 規則 1：同類型怪獸已存在 → 直接原地升星強化（滿 3★ 觸發古神化加冕）
   const existing = list.find(u => u.monId === monId && !u.phantom);
   if (existing) {
     const prevStar = existing.star || 1;
@@ -144,6 +200,9 @@ export function startRouletteRound() {
   state.busy = false;
   state.shotSeq = null;
   state.allIn = false;
+  state.tripleBurstLeft = 0;
+  state.isTripleBurst = false;
+  state.pendingCounterShot = null;
   state.usedAllInThisRound = false;
   state.selectedUnitUid = null;
   state.turn = state.nextFirstTurn;
@@ -189,8 +248,8 @@ export function startRouletteRound() {
   updateUI();
 }
 
-export function pullSelfTrigger(shooter = 'mine') {
-  if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq) return;
+export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
+  if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq || state.pendingCounterShot) return;
   if (shooter === 'mine' && state.turn !== 'mine') return;
   if (state.chamberIdx >= 6) return;
 
@@ -198,18 +257,15 @@ export function pullSelfTrigger(shooter = 'mine') {
   state.selectedUnitUid = null;
   state.busy = true;
   const bullet = state.chambers[state.chamberIdx];
-  const remBefore = 6 - state.chamberIdx;
-  const remLiveBefore = state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length;
-  const wasAllIn = shooter === 'mine' && state.allIn;
-  if (wasAllIn) {
-    state.usedAllInThisRound = true;
-    state.stats.allIns = (state.stats.allIns || 0) + 1;
-  }
+  const { remTotal: remBefore, remLive: remLiveBefore } = getRemainingAmmo();
+  const isBurstShot = shooter === 'mine' && (fromBurst || state.isTripleBurst);
 
   state.shotSeq = {
     shooter,
     bullet,
-    wasAllIn,
+    isBurstShot,
+    remBefore,
+    remLiveBefore,
     liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
     t: 0,
     resolved: false,
@@ -218,19 +274,233 @@ export function pullSelfTrigger(shooter = 'mine') {
     cockPlayed: false
   };
   SFX.heartbeat();
-  setLog(shooter === 'mine'
-    ? (wasAllIn ? '🔥【孤注一擲 -40血風險】你將槍口死死抵住太陽穴……' : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……')
-    : `🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
+  if (shooter === 'mine') {
+    const shotNo = isBurstShot ? (4 - state.tripleBurstLeft) : 0;
+    setLog(isBurstShot
+      ? `🔥【賭命三連 第 ${shotNo}/3 槍】你死咬牙關連續扣動板機……`
+      : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……');
+  } else {
+    setLog(`🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
+  }
   updateUI();
 }
 
+/** 統一實彈重罰（可致命）：支援「自己中彈」與「被對手 50% 命運反殺轟中」 */
+function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
+  const { W, H } = viewport;
+  const { isCounter = false, isBurstFail = false } = opts;
+  const affix = state.altarAffix ? state.altarAffix.id : null;
+  const bloodMult = affix === 'blood_moon' ? 1.8 : 1.0;
+  const bloodTalentMult = 1 + (state.meta.talents.blood_lord || 0) * 0.25;
+
+  SFX.bangLoud();
+  state.flashColor = '#ef4444';
+  state.flashAlpha = 0;
+  state.bloodVignette = 1.0;
+  state.shake = 1.45;
+  spawnBurst(W / 2, victimSide === 'mine' ? H * 0.72 : H * 0.28, '#ef4444', 60);
+  spawnBurst(W / 2, victimSide === 'mine' ? H * 0.72 : H * 0.28, '#fef08a', 26);
+  spawnShock(W / 2, victimSide === 'mine' ? H * 0.72 : H * 0.28, '#ef4444', 200);
+
+  if (victimSide === 'mine') {
+    if (!isCounter) state.stats.bangs += 1;
+    const lostEmber = Math.min(2, state.embers);
+    state.embers = Math.max(0, state.embers - 2);
+    state.playerHp = Math.max(0, state.playerHp - dmg);
+    state.nextFirstTurn = 'enemy';
+
+    applyShakenDebuff(state.myUnits);
+    let shatteredName = '';
+    if (state.myUnits.length > 1) {
+      const lost = state.myUnits.pop();
+      shatteredName = lost.name;
+      spawnBurst(lost.homeX, lost.homeY, '#ef4444', 32);
+      spawnFloat(lost.homeX, lost.homeY - 36, `💀 ${lost.name} 驚懼爆散！`, '#f87171', 15);
+      layoutUnits();
+    }
+
+    const res = spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * bloodMult);
+    const dmgTitle = isCounter
+      ? `🔫 遭對手反殺！-${dmg} HP`
+      : (isBurstFail ? `💥 三連失手重創！-${dmg} HP` : `💥 實彈爆頭！-${dmg} HP`);
+    spawnFloat(W / 2, H * 0.68, `${dmgTitle}${lostEmber ? ` · 餘燼 -${lostEmber}` : ''}`, '#fca5a5', 18);
+    spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
+
+    const extraLost = shatteredName ? `、【${shatteredName}】爆散` : '';
+    setLog(`💥 砰！！你重創 -${dmg} HP、我軍失魂 -40% 攻${extraLost}，鮮血反噬幫對手招出【${res.unit.name}】！`);
+    if (!isCounter) {
+      const pBangLine = getBossBanter(state.chapter, state.stage, 'playerBang') || state.stageSpec.quotes?.onPlayerBang;
+      if (pBangLine) showEnemyBubble(pBangLine, 3000);
+    }
+  } else {
+    state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    state.nextFirstTurn = 'mine';
+
+    applyShakenDebuff(state.enemyUnits);
+    let shatteredName = '';
+    if (state.enemyUnits.length > 1) {
+      const lost = state.enemyUnits.pop();
+      shatteredName = lost.name;
+      spawnBurst(lost.homeX, lost.homeY, '#ef4444', 32);
+      spawnFloat(lost.homeX, lost.homeY - 36, `💀 ${lost.name} 爆散！`, '#fde047', 15);
+      layoutUnits();
+    }
+
+    const res = spawnMonster('mine', 'blood', 1, bloodMult * bloodTalentMult);
+    const dmgTitle = isCounter
+      ? `🔫 命運反殺命中！敵方 -${dmg} HP`
+      : `💥 對手中實彈！-${dmg} HP`;
+    spawnFloat(W / 2, H * 0.28, `${dmgTitle} · 敵軍失魂！`, '#fde047', 18);
+    spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
+
+    const extraLost = shatteredName ? `、敵軍【${shatteredName}】爆散` : '';
+    setLog(`💥 砰！！對手中彈重創 -${dmg} HP、敵軍失魂 -40% 攻${extraLost}，鮮血反噬為你凝出【${res.unit.name}】！`);
+    if (!isCounter) {
+      const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
+      if (eBangLine) showEnemyBubble(eBangLine, 3000);
+    }
+  }
+  updateUI();
+}
+
+/** 同輪連續空彈 3 / 4 / 5 槍階梯獎勵（一定要同一輪連開，交槍即斷，觸發才跳狀態橫幅） */
+function applyConsecutiveBlankReward(shooter, streak) {
+  if (streak < 3 || streak > 5) return;
+  const { W, H } = viewport;
+  const isMine = shooter === 'mine';
+  const allies = isMine ? state.myUnits : state.enemyUnits;
+  const foes = isMine ? state.enemyUnits : state.myUnits;
+  const whoPrefix = isMine ? '' : `${state.stageSpec.name} `;
+
+  if (streak === 3) {
+    allies.forEach(u => {
+      u.atk = Math.round(u.atk * 1.25);
+      u.shield = (u.shield || 0) + 20;
+      u.powerFlash = 1.0;
+      spawnShock(u.homeX, u.homeY, '#fbbf24', 72);
+    });
+    SFX.upgrade();
+    showStatusBanner(
+      `⚡ ${whoPrefix}三連狂膽！`,
+      `${isMine ? '我方' : '敵方'}全隊 +25% 攻擊 · +20 護盾`,
+      isMine ? 'gold' : 'crimson',
+      2800
+    );
+    return;
+  }
+
+  if (streak === 4) {
+    if (allies.length > 0) {
+      const pick = allies[Math.floor(Math.random() * allies.length)];
+      upgradeUnitStar(pick, 1);
+    }
+    if (isMine) {
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 20);
+      spawnFloat(W * 0.25, H * 0.85, '🔥 死神擦肩 +20 HP', '#86efac', 16);
+    } else {
+      state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 20);
+      spawnFloat(W * 0.75, H * 0.16, '🔥 敵方回血 +20 HP', '#fca5a5', 16);
+    }
+    SFX.upgrade();
+    showStatusBanner(
+      `🔥 ${whoPrefix}四連・死神擦肩！`,
+      `隨機 1 隻怪直接 +1★ · ${isMine ? '回復 +20 HP' : '敵方回復 +20 HP'}`,
+      isMine ? 'gold' : 'crimson',
+      3000
+    );
+    return;
+  }
+
+  if (streak === 5) {
+    allies.forEach(u => upgradeUnitStar(u, 1));
+    if (isMine) state.embers = 3;
+    foes.forEach(f => {
+      const dmg = Math.max(8, Math.round(f.hp * 0.35));
+      f.hp = Math.max(1, f.hp - dmg);
+      f.hitFlash = 1;
+      spawnBurst(f.homeX, f.homeY, '#fde047', 24);
+      spawnFloat(f.homeX, f.homeY - 40, `⚡ 天雷 -${dmg}`, '#fde047', 16);
+    });
+    SFX.cast();
+    spawnShock(W / 2, H / 2, '#fbbf24', 180);
+    showStatusBanner(
+      `👑 ${whoPrefix}五連・天命逆轉！`,
+      `${isMine ? '我方全隊 +1★ · 餘燼全滿 · 敵軍天雷 -35% HP' : '敵方全隊 +1★ · 我軍遭天雷重擊 -35% HP'}`,
+      isMine ? 'purple' : 'crimson',
+      3400
+    );
+  }
+}
+
+/** 賭命三連開 3 槍全數空彈生還的大翻盤爆發 */
+function triggerTripleBurstSurvivalBonus() {
+  const { W, H } = viewport;
+  state.myUnits.forEach(u => upgradeUnitStar(u, 1));
+  state.embers = 3;
+  let extraTxt = '';
+  if (state.altarAffix?.id === 'boiler_overdrive') {
+    state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
+    extraTxt = ' · 鍋爐回血 +15 HP';
+  }
+  SFX.cast();
+  spawnShock(W / 2, H * 0.72, '#c084fc', 160);
+  showStatusBanner(
+    '🔥 賭命三連生還！大翻盤爆發！',
+    `全隊 +1★ · 瀕死餘燼全滿 3/3${extraTxt}`,
+    'purple',
+    3200
+  );
+  updateUI();
+}
+
+/** 處理 50% 剩兩膛撐過空彈後的「命運反殺」：把最後 1 發必中實彈直接轟向對手！ */
+export function stepCounterShot(dt) {
+  const cs = state.pendingCounterShot;
+  if (!cs) return;
+  cs.t += dt;
+
+  if (!cs.fired && cs.t >= 0.48) {
+    cs.fired = true;
+    state.chamberIdx = 6;
+    state.cylTargetAngle += Math.PI / 3;
+    const victim = cs.shooter === 'mine' ? 'enemy' : 'mine';
+    showStatusBanner(
+      cs.shooter === 'mine' ? '🔫 50% 命運反殺！' : '💀 對手 50% 命運反殺！',
+      cs.shooter === 'mine'
+        ? '撐過最後兩膛！調轉槍口把最後一發實彈轟向對手（-35 HP · 全隊失魂）'
+        : `${state.stageSpec.name} 撐過 50%！最後一發實彈直射你（-35 HP · 全隊失魂）`,
+      'crimson',
+      3200
+    );
+    applyLiveBulletPenalty(victim, 35, { isCounter: true });
+  }
+
+  if (cs.t >= 1.75) {
+    state.pendingCounterShot = null;
+    state.busy = false;
+    updateUI();
+    if ((state.playerHp <= 0 || state.enemyHp <= 0) && onCheckStageEndCb) {
+      if (onCheckStageEndCb()) return;
+    }
+    if (onBeginBattleCb) onBeginBattleCb();
+  }
+}
+
 export function stepShotSequence(dt) {
+  if (!state.shotSeq && state.pendingCounterShot) {
+    stepCounterShot(dt);
+    return;
+  }
   const seq = state.shotSeq;
   if (!seq) return;
   seq.t += dt;
 
-  if (seq.t >= 0.32 && seq.t < 0.72) {
-    const targetTicks = Math.floor((seq.t - 0.32) / 0.08) + 1;
+  const fast = seq.isBurstShot;
+  const resolveT = fast ? 0.82 : 1.30;
+  const endT = seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (fast ? 1.22 : 1.85);
+
+  if (seq.t >= 0.25 && seq.t < resolveT - 0.35) {
+    const targetTicks = Math.floor((seq.t - 0.25) / 0.08) + 1;
     if (targetTicks > seq.ticksDone && seq.ticksDone < 5) {
       seq.ticksDone += 1;
       SFX.spinTick();
@@ -238,34 +508,66 @@ export function stepShotSequence(dt) {
     }
   }
 
-  if (!seq.hb2Played && seq.t >= 0.62) {
+  if (!seq.hb2Played && seq.t >= (fast ? 0.42 : 0.62)) {
     seq.hb2Played = true;
     SFX.heartbeat();
   }
 
-  if (!seq.cockPlayed && seq.t >= 0.85) {
+  if (!seq.cockPlayed && seq.t >= (fast ? 0.58 : 0.85)) {
     seq.cockPlayed = true;
     SFX.hammerCock();
   }
 
-  if (!seq.resolved && seq.t >= 1.30) {
+  if (!seq.resolved && seq.t >= resolveT) {
     seq.resolved = true;
-    resolveTriggerPull(seq.shooter, seq.bullet, seq.wasAllIn, seq.liveProbBefore);
+    resolveTriggerPull(seq.shooter, seq.bullet, seq.isBurstShot, seq.liveProbBefore, seq.remBefore, seq.remLiveBefore);
   }
 
-  const endT = seq.bullet === 'live' ? 2.25 : 1.85;
   if (seq.t >= endT) {
     const shooter = seq.shooter;
     const bullet = seq.bullet;
+    const wasBurst = seq.isBurstShot;
     state.shotSeq = null;
     state.busy = false;
     if (shooter === 'mine') state.allIn = false;
 
-    const remLive = state.chambers.slice(state.chamberIdx).filter(x => x === 'live').length;
-    const remTotal = 6 - state.chamberIdx;
+    // 1. 先檢查中實彈是否直接致死（取消鎖 1 血，直接分勝負！）
+    if ((state.playerHp <= 0 || state.enemyHp <= 0) && onCheckStageEndCb) {
+      state.tripleBurstLeft = 0;
+      state.isTripleBurst = false;
+      state.pendingCounterShot = null;
+      if (onCheckStageEndCb()) return;
+    }
+
+    // 2. 處理賭命三連開續射或生還爆發
+    if (wasBurst && shooter === 'mine') {
+      if (bullet === 'live') {
+        state.tripleBurstLeft = 0;
+        state.isTripleBurst = false;
+      } else {
+        state.tripleBurstLeft = Math.max(0, state.tripleBurstLeft - 1);
+        if (state.tripleBurstLeft > 0) {
+          updateUI();
+          pullSelfTrigger('mine', true);
+          return;
+        }
+        // 3 槍全數空彈生還！
+        state.isTripleBurst = false;
+        triggerTripleBurstSurvivalBonus();
+      }
+    }
+
+    // 3. 若本發剛好撐過「剩 2 膛（1 空 1 實，50% 生死局）」→ 立即銜接「🔫 命運反殺」（含 4 顆開三連存活！）
+    if (state.pendingCounterShot) {
+      state.busy = true;
+      updateUI();
+      return;
+    }
+
+    const { remTotal, remLive } = getRemainingAmmo();
 
     if (bullet === 'live') {
-      // 第二章〈真・雙彈清算〉：先手方中第 1 顆實彈時強制交槍給對手，直到第 2 顆引爆、雙方結束或剩餘全實彈才開打！
+      // 第二章〈真・雙彈清算〉：先手方中第 1 顆實彈時強制交槍給對手，直到第 2 顆引爆、雙方結束或剩餘全實彈才開打
       if (state.chapter === 2) {
         if (shooter === 'mine') state.myPassed = true;
         else state.enemyPassed = true;
@@ -302,7 +604,7 @@ export function stepShotSequence(dt) {
   }
 }
 
-function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
+function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBefore, remLiveBefore) {
   const { W, H } = viewport;
   const affix = state.altarAffix ? state.altarAffix.id : null;
   state.chamberIdx += 1;
@@ -312,19 +614,22 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
     SFX.dryClick();
     SFX.blank();
     state.flashColor = '#6ee7b7';
-    state.flashAlpha = 0.3;
+    state.flashAlpha = 0.25;
     spawnShock(W / 2, H / 2, '#6ee7b7', 120);
 
     let bonusStar = 0;
-    if (wasAllIn) bonusStar += 1;
     if (affix === 'brink_grace' && liveProbBefore >= 0.5) bonusStar += 1;
+
+    // 偵測是否撐過「最後兩膛（1 空 1 實，50% 生死局）」→ 預約反殺射向對手（雙方公平適用）
+    const triggeredCounter = (remBefore === 2 && remLiveBefore === 1);
+    if (triggeredCounter) {
+      state.pendingCounterShot = { shooter, t: 0, fired: false };
+    }
 
     if (shooter === 'mine') {
       state.stats.blanks += 1;
-      // 瀕死勇氣獎勵：實彈率 ≥ 50% 硬開空槍直接 +2 格餘燼！一般空槍 +1 格
       const isBrink = liveProbBefore >= 0.5;
-      let emberGain = isBrink ? 2 : 1;
-      if (affix === 'boiler_overdrive' && wasAllIn) emberGain += 1;
+      const emberGain = isBrink ? 2 : 1;
       state.embers = Math.min(3, state.embers + emberGain);
       if (isBrink) {
         spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！餘燼 +${emberGain}！`, '#fde047', 18);
@@ -341,12 +646,12 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
 
       let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
-      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15; // 雙彈高風險空彈獎勵
+      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15;
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
 
-      // 🔥 第二章極寒列車：連開 2 槍以上空彈觸發「灼熱過載 +25% 攻」！
+      // 🔥 第二章極寒列車：連開 2 槍以上空彈觸發「灼熱過載 +25% 攻」
       if (state.chapter === 2 && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {
         state.thermalState = 'overheat';
         state.myUnits.forEach(u => {
@@ -360,19 +665,23 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
         spawnFloat(W / 2, H * 0.60, '🔥 槍膛灼熱過載！全隊 +25% 攻！', '#fdba74', 17);
       }
 
-      const extraTag = bonusStar > 0 ? `（🔥賭命加成 +${bonusStar}★！）` : '';
+      // ⚡ 同輪連開 3 / 4 / 5 槍空彈階梯大獎勵
+      if (state.myShotsThisTurn >= 3 && state.myShotsThisTurn <= 5) {
+        applyConsecutiveBlankReward('mine', state.myShotsThisTurn);
+      }
+
       const emberTag = isBrink ? `餘燼 +2 (${state.embers}/3)` : `餘燼 ${state.embers}/3`;
       if (res.action === 'upgrade') {
-        setLog(`⚪ 咔噠！存活！【${res.unit.name}】升階至 ★${res.unit.star}${extraTag}（${emberTag}）`);
+        setLog(`⚪ 咔噠！存活！【${res.unit.name}】升階至 ★${res.unit.star}（${emberTag}）`);
       } else if (res.action === 'sacrifice') {
         setLog(`⚪ 咔噠！存活！滿 4 隻獻祭強化【${res.unit.name} ★${res.unit.star}】！（${emberTag}）`);
       } else {
-        setLog(`⚪ 咔噠！呼……活下來了！召喚【${def.icon} ${res.unit.name}】${extraTag}（${emberTag}）`);
+        setLog(`⚪ 咔噠！存活！召喚【${def.icon} ${res.unit.name}】（${emberTag}）`);
       }
       if ((res.unit?.star || 1) >= 3) {
         const crownLine = getBossBanter(state.chapter, state.stage, 'playerCrown');
         if (crownLine) showEnemyBubble(crownLine, 3000);
-      } else if (isBrink || wasAllIn) {
+      } else if (isBrink || isBurstShot) {
         const brinkLine = getBossBanter(state.chapter, state.stage, 'brinkBlank');
         if (brinkLine) showEnemyBubble(brinkLine, 2900);
       } else if (tierIdx === 2 && state.stageSpec.quotes?.onPlayerTier3) {
@@ -405,6 +714,11 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
         });
         spawnFloat(W / 2, H * 0.28, '🔥 敵方灼熱過載 +25% 攻！', '#fb923c', 15);
       }
+
+      if (state.enemyShotsThisTurn >= 3 && state.enemyShotsThisTurn <= 5) {
+        applyConsecutiveBlankReward('enemy', state.enemyShotsThisTurn);
+      }
+
       setLog(res.action === 'upgrade'
         ? `⚪ 對手空彈存活！【${res.unit.name}】升階至 ★${res.unit.star}！`
         : res.action === 'sacrifice'
@@ -412,60 +726,15 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
           : `⚪ 對手開出空彈！召喚了【${def.icon} ${res.unit.name}】！`);
     }
   } else {
-    // 💥 實彈重懲（方案 B：克蘇魯血祭反噬！）
-    SFX.bangLoud();
-    state.flashColor = '#ef4444';
-    state.flashAlpha = 0;
-    state.bloodVignette = 1.0;
-    state.shake = 1.25;
-    spawnBurst(W / 2, H / 2, '#ef4444', 56);
-    spawnBurst(W / 2, H / 2, '#fef08a', 26);
-    spawnShock(W / 2, H / 2, '#ef4444', 190);
-
-    const bloodMult = affix === 'blood_moon' ? 1.8 : 1.0;
-    const bloodTalentMult = 1 + (state.meta.talents.blood_lord || 0) * 0.25;
-
-    if (shooter === 'mine') {
-      state.stats.bangs += 1;
-      const lostEmber = state.embers > 0 ? 1 : 0;
-      state.embers = Math.max(0, state.embers - 1);
-      const selfDmg = wasAllIn ? 40 : 25;
-      state.playerHp = Math.max(1, state.playerHp - selfDmg);
-      // 倖存者下輪先手！
-      state.nextFirstTurn = 'enemy';
-      // 我方場上怪全體破盾＋失魂 -30% 攻！
-      applyShakenDebuff(state.myUnits);
-      // 鮮血被祭壇吸收 → 反噬幫「對手」凝結狂暴血靈！
-      const res = spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * bloodMult);
-      spawnFloat(W / 2, H * 0.68, `💥 爆頭重傷 -${selfDmg} HP${lostEmber ? ' · 餘燼 -1' : ''}！`, '#fca5a5', 18);
-      spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
-      setLog(res.action === 'summon'
-        ? `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血竟反噬幫對手招出【🩸 狂暴血靈】！`
-        : `💥 砰！！你重傷 -${selfDmg} HP、我軍失魂 -30% 攻，鮮血反噬強化了敵方【${res.unit.name} ★${res.unit.star}】！`);
-      const pBangLine = getBossBanter(state.chapter, state.stage, 'playerBang') || state.stageSpec.quotes?.onPlayerBang;
-      if (pBangLine) showEnemyBubble(pBangLine, 3000);
-    } else {
-      state.enemyHp = Math.max(1, state.enemyHp - 25);
-      // 你是倖存者 → 下輪你先手！
-      state.nextFirstTurn = 'mine';
-      // 敵方場上怪全體破盾＋失魂 -30% 攻！
-      applyShakenDebuff(state.enemyUnits);
-      // 對手鮮血被祭壇吸收 → 反噬為「你」凝結狂暴血靈（吃血靈契約天賦加成！）
-      const res = spawnMonster('mine', 'blood', 1, bloodMult * bloodTalentMult);
-      spawnFloat(W / 2, H * 0.28, '💥 對手中實彈 -25 HP · 敵軍失魂！', '#fde047', 18);
-      spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
-      setLog(res.action === 'summon'
-        ? '💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬為你凝出【🩸 狂暴血靈】！'
-        : `💥 砰！！對手中實彈重傷 -25 HP、敵軍失魂 -30% 攻，鮮血反噬強化了你的【${res.unit.name} ★${res.unit.star}】！`);
-      const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
-      if (eBangLine) showEnemyBubble(eBangLine, 3000);
-    }
+    // 💥 實彈重懲（可致死！）
+    const selfDmg = isBurstShot ? 45 : 35;
+    applyLiveBulletPenalty(shooter, selfDmg, { isCounter: false, isBurstFail: isBurstShot });
   }
   updateUI();
 }
 
 export function passGun(who = 'mine') {
-  if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq) return;
+  if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq || state.isTripleBurst || state.pendingCounterShot) return;
   const { W, H } = viewport;
   if (who === 'mine') {
     if (state.turn !== 'mine' || state.myShotsThisTurn === 0) return;
@@ -514,15 +783,17 @@ export function passGun(who = 'mine') {
 }
 
 export function runAiRoulette() {
-  if (state.phase !== 'ROULETTE' || state.turn !== 'enemy' || state.busy || state.shotSeq) return;
+  if (state.phase !== 'ROULETTE' || state.turn !== 'enemy' || state.busy || state.shotSeq || state.pendingCounterShot) return;
   if (state.enemyShotsThisTurn === 0) {
     pullSelfTrigger('enemy');
     return;
   }
-  const remTotal = 6 - state.chamberIdx;
-  const liveProb = remTotal > 0 ? 1 / remTotal : 1;
+  const { remTotal, remLive } = getRemainingAmmo();
+  const liveProb = remTotal > 0 ? remLive / remTotal : 1;
   const greed = state.stageSpec.aiGreed || 0.45;
-  const wantMore = state.enemyShotsThisTurn < 3 && (liveProb < 0.25 || (liveProb < 0.4 && Math.random() < greed));
+  // 剩 2 顆（1 空 1 實）時，貪心度高的頭目有一定機率敢賭 50% 命運反殺！
+  const gambleCounter = (remTotal === 2 && remLive === 1 && state.enemyHp > 45 && Math.random() < greed * 0.45);
+  const wantMore = gambleCounter || (state.enemyShotsThisTurn < 3 && (liveProb < 0.25 || (liveProb < 0.4 && Math.random() < greed)));
   if (wantMore) pullSelfTrigger('enemy');
   else passGun('enemy');
 }

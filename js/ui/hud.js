@@ -39,6 +39,7 @@ export const el = {
   btnAllIn: document.getElementById('btnAllIn'),
   allInTxt: document.getElementById('allInTxt'),
   logBar: document.getElementById('logBar'),
+  statusBanner: document.getElementById('statusBanner'),
   btnCenterTrigger: document.getElementById('btnCenterTrigger'),
   centerMain: document.getElementById('centerMain'),
   centerSub: document.getElementById('centerSub'),
@@ -62,6 +63,7 @@ export const el = {
 
 let bubbleTimer = null;
 let toastTimer = null;
+let bannerTimer = null;
 let typeTimer = null;
 let typeSkipFn = null;
 
@@ -89,6 +91,22 @@ function clearStoryBg() {
   if (skipHint) skipHint.remove();
   const dlgRoot = el.overlay.querySelector('.dlg-root');
   if (dlgRoot) dlgRoot.remove();
+}
+
+/** 觸發式極簡狀態橫幅（不常駐介面，觸發連開獎勵／三連生還／50% 命運反殺時才跳出） */
+export function showStatusBanner(title, desc = '', tone = 'gold', duration = 2900) {
+  if (!el.statusBanner || !title) return;
+  el.statusBanner.className = `status-banner show tone-${tone}`;
+  el.statusBanner.innerHTML = `
+    <div class="sb-title">${title}</div>
+    ${desc ? `<div class="sb-desc">${desc}</div>` : ''}
+  `;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => {
+    if (!el.statusBanner) return;
+    el.statusBanner.classList.remove('show');
+    el.statusBanner.classList.add('hidden');
+  }, duration);
 }
 
 export function setLog(msg, duration = 2300) {
@@ -944,7 +962,13 @@ export function updateUI() {
     el.rosterGrid.appendChild(card);
   });
 
-  const canAct = myTurn && !state.busy && !state.shotSeq;
+  const inBurst = Boolean(state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot);
+  const canAct = myTurn && !state.busy && !state.shotSeq && !inBurst;
+  const remTotalNow = Math.max(0, 6 - state.chamberIdx);
+  const remLiveNow = state.chambers ? state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length : 0;
+  const remBlanksNow = Math.max(0, remTotalNow - remLiveNow);
+  const canTriple = canAct && !isPreBattle && remBlanksNow >= 3;
+
   const dots = el.emberDots.querySelectorAll('.ember-dot');
   dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
   if (state.embers >= 3) {
@@ -955,9 +979,13 @@ export function updateUI() {
     el.emberStatus.classList.remove('full');
   }
 
-  el.btnAllIn.disabled = !canAct || isPreBattle;
-  el.btnAllIn.classList.toggle('active', !!state.allIn && !isPreBattle);
-  if (el.allInTxt) el.allInTxt.textContent = state.allIn ? '賭命中' : '孤注';
+  el.btnAllIn.disabled = !canTriple;
+  el.btnAllIn.classList.toggle('active', Boolean(state.isTripleBurst) && !isPreBattle);
+  if (el.allInTxt) {
+    el.allInTxt.textContent = state.isTripleBurst
+      ? `連開×${Math.max(1, state.tripleBurstLeft)}`
+      : '三連';
+  }
 
   const cBtn = el.btnCenterTrigger;
   const rBtn = el.btnRightAction;
@@ -985,11 +1013,13 @@ export function updateUI() {
     }
   } else {
     cBtn.disabled = !canAct;
-    if (state.allIn && canAct) cBtn.classList.add('mode-allin');
+    if (state.isTripleBurst) cBtn.classList.add('mode-allin');
     else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
     else cBtn.classList.add('mode-pull');
-    el.centerMain.textContent = state.myShotsThisTurn === 0 ? '扣板機' : '再一槍';
-    el.centerSub.textContent = state.allIn ? '🔥 +1★' : `實彈 ${pct}%`;
+    el.centerMain.textContent = state.isTripleBurst
+      ? '賭命連開'
+      : (state.myShotsThisTurn === 0 ? '扣板機' : '再一槍');
+    el.centerSub.textContent = `實彈 ${pct}%`;
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
     if (el.rightIco) el.rightIco.textContent = '✋';
     if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';

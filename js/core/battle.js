@@ -608,7 +608,7 @@ function cleanupDead() {
   layoutUnits();
 }
 
-function checkStageEnd() {
+export function checkStageEnd() {
   if (state.enemyHp <= 0) {
     endOfRoundCleanup();
     state.activeAnim = null;

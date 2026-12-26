@@ -21,14 +21,16 @@ import {
 } from './ui/hud.js';
 import {
   setBattleStarter,
+  setStageEndChecker,
   startRouletteRound,
   spawnMonster,
   pullSelfTrigger,
+  triggerTripleBurst,
   stepShotSequence,
   passGun,
   runAiRoulette
 } from './core/roulette.js';
-import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd } from './core/battle.js';
 
 let animId = null;
 let lastTs = 0;
@@ -146,7 +148,7 @@ function loop(ts) {
   if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - dt * 0.75);
   state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, dt * 11);
 
-  if (state.shotSeq) {
+  if (state.shotSeq || state.pendingCounterShot) {
     stepShotSequence(dt);
   } else if (state.phase === 'ROULETTE' && state.turn === 'enemy' && !state.busy && state.aiTimer > 0) {
     state.aiTimer -= dt;
@@ -238,13 +240,7 @@ el.btnRightAction.addEventListener('click', () => {
 });
 
 el.btnAllIn.addEventListener('click', () => {
-  if (state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
-  state.allIn = !state.allIn;
-  SFX.click();
-  setLog(state.allIn
-    ? '🔥 孤注一擲 ON！中實彈 -40 HP，空彈直接 +1★！'
-    : '已關閉孤注一擲。');
-  updateUI();
+  triggerTripleBurst();
 });
 
 if (el.btnPeekRoster && el.rosterModal) {
@@ -313,6 +309,7 @@ window.onload = function () {
   if (!state.meta.unlockedCh2) state.chapter = 1;
   initCanvas(el.canvas, el.stageWrap);
   setBattleStarter(enterPreBattleOrFight);
+setStageEndChecker(checkStageEnd);
   setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen);
 
   const preloader = document.getElementById('preloader');

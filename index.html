@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=8.4" />
+  <link rel="stylesheet" href="css/style.css?v=8.5" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -149,6 +149,7 @@
     <section class="stage-wrap stage-v8" id="stageWrap">
       <canvas id="gameCanvas"></canvas>
       <!-- Ephemeral Floating Toast (Replaces Ugly Truncated Black Log Box) -->
+      <div class="status-banner hidden" id="statusBanner"></div>
       <div class="arena-toast hidden" id="logBar"></div>
     </section>
 
@@ -180,9 +181,9 @@
 
       <div class="revolver-dock" id="revolverDock">
         <!-- Left Round Auxiliary Button: All-In -->
-        <button class="dock-side-btn allin-round" id="btnAllIn" title="孤注一擲：中實彈 -40 HP，空彈直接 +1★">
+        <button class="dock-side-btn allin-round" id="btnAllIn" title="賭命三連開（需剩餘空彈 ≥ 3）：強制連開 3 槍，生還全隊 +1★ 且餘燼全滿，中彈 -45 HP">
           <span class="ds-ico">🔥</span>
-          <span class="ds-txt" id="allInTxt">孤注</span>
+          <span class="ds-txt" id="allInTxt">三連</span>
         </button>
 
         <!-- Center Big 6-Chamber Circular Revolver Trigger -->
@@ -274,12 +275,13 @@
         <li><strong>🧬 深淵培育祭壇（局內養成）：</strong>每戰獲勝可幫梯隊裝配<strong>古神異變器官</strong>（荊棘反傷、全隊護盾、雙重殘影、斬殺狂潮、怨魂自爆、賭徒血契）或進化升星！</li>
         <li><strong>🕯️ 鎮魂培育室（局外永久養成）：</strong>每局依勝場、勇氣空槍與孤注一擲結算<strong>鎮魂幣</strong>，可永久解鎖全部 9 隻怪獸、自由搭配出戰梯隊、永久升等與覺醒 4 條召喚師血脈！</li>
         <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>一般空彈 +1、<strong>實彈率 ≥ 50% 硬開空彈 +2</strong>，中實彈反而<strong>震散 -1</strong>！滿 3 格於開戰前跳出 6 招抽 3 選 1 逆轉戰局！</li>
-        <li><strong>實彈重罰（💥 血祭反噬）：</strong>中實彈重傷 <strong>-25 HP</strong>（孤注一擲 <strong>-40 HP</strong>）、己方全隊破盾失魂 <strong>-30% 攻</strong>，且鮮血反噬幫<strong>對手</strong>招出狂暴血靈，下輪由倖存者先手！</li>
+        <li><strong>賭命三連 ＆ 連開爆發：</strong>剩餘空彈 ≥ 3 顆可發動<strong>🔥 賭命三連開</strong>（連扣 3 槍生還全隊 +1★＋餘燼全滿，中彈重罰 -45 HP）；同輪連開 3 / 4 / 5 槍空彈各有階梯翻盤獎勵！</li>
+        <li><strong>50% 命運反殺 ＆ 實彈致命重罰：</strong>剩最後 2 膛（1 空 1 實）撐過空彈，直接調轉槍口把最後 1 顆實彈射向對手！中實彈重傷 <strong>-35 HP</strong>（可致命）、全隊破盾失魂 <strong>-40% 攻</strong>、震散 -2 餘燼、最後一隻怪爆散並反噬幫對手招出血靈！</li>
       </ul>
       <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=8.4"></script>
+  <script type="module" src="js/main.js?v=8.5"></script>
 </body>
 </html>

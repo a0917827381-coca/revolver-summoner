@@ -41,6 +41,9 @@ export const state = {
   // Tactical Depth Systems
   embers: 0,
   allIn: false,
+  tripleBurstLeft: 0,
+  isTripleBurst: false,
+  pendingCounterShot: null,
   usedAllInThisRound: false,
   selectedUnitUid: null,
   focusEnemyUid: null,

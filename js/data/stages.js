@@ -213,7 +213,7 @@ export const CH2_AFFIXES = [
     id: 'boiler_overdrive',
     name: '鍋爐超載車廂',
     icon: '🔥',
-    desc: '開孤注一擲且空彈存活，額外 +1 格瀕死餘燼'
+    desc: '發動賭命三連且生還，額外回復 +15 HP'
   },
   {
     id: 'ice_mirror_car',
