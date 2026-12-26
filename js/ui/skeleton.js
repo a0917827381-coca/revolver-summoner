@@ -104,8 +104,15 @@ function drawPartFitted(ctx, img, targetH, anchorX = 0.5, anchorY = 0.5) {
   ctx.drawImage(img, -drawW * anchorX, -drawH * anchorY, drawW, drawH);
 }
 
+function easeOutCubic(x) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
+function easeOutBack(x) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  const t = Math.max(0, Math.min(1, x));
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
 export function getRigScale(viewportH, star = 1) {
-  const base = Math.min(0.84, Math.max(0.66, (viewportH || 280) / 335));
+  const base = Math.min(1.04, Math.max(0.76, (viewportH || 330) / 315));
   const starMul = 1 + Math.min(3, Math.max(0, (star || 1) - 1)) * 0.055;
   return base * starMul;
 }
@@ -189,11 +196,28 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280,
     }
   }
 
-  // 專屬攻擊姿態（依 animStyle 與階段細緻演出）
+  // 登場破陣彈跳（spawnPop: 1 -> 0 阻尼回彈）與受擊後仰傾斜
+  const pop = u.spawnPop || 0;
+  if (pop > 0) {
+    const sp = 1 - pop;
+    const bounce = Math.sin(sp * Math.PI * 1.35) * pop;
+    breathY += (1 - easeOutBack(sp)) * 22;
+    sxFactor *= 1 + bounce * 0.14;
+    syFactor *= 1 - bounce * 0.12;
+  }
+  if (hit > 0 && animState === 'idle') {
+    bodyLean += dir * -0.22 * hit;
+    headTilt += dir * -0.28 * hit;
+    weaponRot += Math.sin(hit * 14) * 0.35 * hit;
+  }
+
+  // 專屬攻擊姿態（依 animStyle 與階段加入物理緩動＋預備／過衝演出）
   const atkStyle = animMeta?.attackStyle || 'default';
-  const p = animMeta?.progress || 0;
+  const rawP = animMeta?.progress || 0;
+  const p = animState === 'windup' ? easeOutCubic(rawP) : easeOutBack(rawP);
 
   if (animState === 'windup') {
+    const tremor = Math.sin(rawP * 28) * 0.055 * p;
     if (atkStyle === 'slam') {
       // 重裝深蹲蓄力＋高舉雙臂
       sxFactor = 1.18;
@@ -202,7 +226,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280,
       headTilt = dir * -0.22;
       armLRot = -2.05;
       armRRot = 2.05;
-      weaponRot = -1.1;
+      weaponRot = -1.18 * p + tremor;
     } else if (atkStyle === 'dash') {
       // 刺客低伏壓身蓄勢
       sxFactor = 1.16;
@@ -211,7 +235,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280,
       headTilt = dir * -0.15;
       armLRot = -1.6;
       armRRot = -1.8;
-      weaponRot = -0.95;
+      weaponRot = -1.05 * p + tremor;
     } else if (atkStyle === 'volley') {
       // 骨弓後仰拉滿光弦
       sxFactor = 0.94;
@@ -220,7 +244,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280,
       headTilt = dir * -0.12;
       armLRot = -1.45;
       armRRot = 1.25;
-      weaponRot = -0.5;
+      weaponRot = -0.58 * p + tremor;
     } else if (atkStyle === 'lob') {
       // 自爆侍從旋轉甩臂蓄力
       sxFactor = 1.1;

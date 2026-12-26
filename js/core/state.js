@@ -65,6 +65,7 @@ export const state = {
   afterimages: [],
   shieldBursts: [],
   debris: [],
+  groundCracks: [],
   particles: [],
   floats: [],
   // Run stats & Meta Progression
@@ -224,4 +225,17 @@ export function spawnShieldBurst(x, y, shattered = false) {
 
 export function spawnFloat(x, y, text, color, size = 18) {
   state.floats.push({ x, y, text, color, size, vy: -52, life: 1.05 });
+}
+
+export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {
+  const rays = [];
+  const count = 7;
+  for (let i = 0; i < count; i++) {
+    const baseAng = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const len = radius * (0.65 + Math.random() * 0.5);
+    const midBend = (Math.random() - 0.5) * 0.45;
+    rays.push({ ang: baseAng, len, midBend });
+  }
+  state.groundCracks = state.groundCracks || [];
+  state.groundCracks.push({ x, y, color, radius, rays, life: 1.15, maxLife: 1.15 });
 }

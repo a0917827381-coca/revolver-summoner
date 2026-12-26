@@ -415,7 +415,7 @@ function resolveTriggerPull(shooter, bullet, wasAllIn, liveProbBefore) {
     // 💥 實彈重懲（方案 B：克蘇魯血祭反噬！）
     SFX.bangLoud();
     state.flashColor = '#ef4444';
-    state.flashAlpha = 0.82;
+    state.flashAlpha = 0;
     state.bloodVignette = 1.0;
     state.shake = 1.25;
     spawnBurst(W / 2, H / 2, '#ef4444', 56);

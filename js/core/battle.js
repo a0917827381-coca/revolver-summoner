@@ -1,6 +1,6 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, saveMeta, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
+import { state, saveMeta, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
 import { MONSTERS, starMult } from '../data/monsters.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
 import { SFX } from './audio.js';
@@ -302,7 +302,8 @@ export function stepBattle(dt) {
     if (a.attackStyle === 'slam') arcOffset = -Math.sin(p * Math.PI) * 56;
     else if (a.attackStyle === 'jelly') arcOffset = -Math.sin(p * Math.PI) * 34;
 
-    u.x = u.homeX + (a.tx - u.homeX) * ease;
+    const flankCurve = a.attackStyle === 'dash' ? Math.sin(p * Math.PI) * 34 * (u.homeX <= W / 2 ? 1 : -1) : 0;
+    u.x = u.homeX + (a.tx - u.homeX) * ease + flankCurve;
     u.y = u.homeY + (a.ty - u.homeY) * ease + arcOffset;
 
     if (a.attackStyle === 'dash') {
@@ -324,6 +325,7 @@ export function stepBattle(dt) {
         spawnSlash(a.hitX, a.hitY, fxColor, dir, slashScale * 1.15, 'heavy');
         spawnShock(a.hitX, a.hitY, fxColor, 108);
         spawnShock(a.hitX, a.hitY, '#fde047', 66);
+        spawnGroundCrack(a.hitX, a.hitY + 14, fxColor, 62);
         spawnBurst(a.hitX, a.hitY, '#94a3b8', 14);
         state.shake = Math.max(state.shake, 0.58);
       } else if (a.attackStyle === 'dash') {
@@ -352,6 +354,7 @@ export function stepBattle(dt) {
       if (a.attackStyle === 'lob') {
         spawnShock(a.hitX, a.hitY, '#f97316', 104);
         spawnShock(a.hitX, a.hitY, '#fde047', 64);
+        spawnGroundCrack(a.hitX, a.hitY + 14, '#fb923c', 58);
         spawnBurst(a.hitX, a.hitY, '#fb923c', 26);
       } else if (a.attackStyle === 'siphon') {
         spawnShock(a.hitX, a.hitY, '#c084fc', 82);
@@ -367,7 +370,8 @@ export function stepBattle(dt) {
       a.dur = 0.22;
     }
   } else if (a.stage === 'return') {
-    const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
+    const rawP = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
+    const p = 1 - Math.pow(1 - rawP, 3);
     const sx = a.isRanged ? u.homeX : a.tx;
     const sy = a.isRanged ? u.homeY : a.ty;
     u.x = sx + (u.homeX - sx) * p;
@@ -485,8 +489,7 @@ function resolveMonsterStrike(u, anim) {
     SFX.crit();
     state.shake = Math.max(state.shake, 0.48);
     const hitEnemy = anim.hitEnemySummoner;
-    state.flashColor = hitEnemy ? '#f59e0b' : '#ef4444';
-    state.flashAlpha = 0.28;
+    spawnGroundCrack(W / 2, hitEnemy ? 34 : H - 34, hitEnemy ? '#f59e0b' : '#ef4444', 52);
     if (hitEnemy) {
       state.enemyHp = Math.max(0, state.enemyHp - dmg);
       spawnBurst(W / 2, 26, anim.isBetrayal ? '#e879f9' : '#f59e0b', 32);

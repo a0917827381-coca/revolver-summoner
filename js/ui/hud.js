@@ -30,21 +30,21 @@ export const el = {
   pctTxt: document.getElementById('pctTxt'),
   rosterGrid: document.getElementById('rosterGrid'),
   streakTxt: document.getElementById('streakTxt'),
+  rosterModal: document.getElementById('rosterModal'),
+  btnPeekRoster: document.getElementById('btnPeekRoster'),
+  btnCloseRoster: document.getElementById('btnCloseRoster'),
+  rosterDetail: document.getElementById('rosterDetail'),
   emberDots: document.getElementById('emberDots'),
   emberStatus: document.getElementById('emberStatus'),
   btnAllIn: document.getElementById('btnAllIn'),
+  allInTxt: document.getElementById('allInTxt'),
   logBar: document.getElementById('logBar'),
-  roulettePair: document.getElementById('roulettePair'),
-  preBattlePair: document.getElementById('preBattlePair'),
-  btnPull: document.getElementById('btnPull'),
-  pullMain: document.getElementById('pullMain'),
-  pullSub: document.getElementById('pullSub'),
-  btnPass: document.getElementById('btnPass'),
-  passSub: document.getElementById('passSub'),
-  btnCommand: document.getElementById('btnCommand'),
-  btnStartBattle: document.getElementById('btnStartBattle'),
-  startBattleMain: document.getElementById('startBattleMain'),
-  startBattleSub: document.getElementById('startBattleSub'),
+  btnCenterTrigger: document.getElementById('btnCenterTrigger'),
+  centerMain: document.getElementById('centerMain'),
+  centerSub: document.getElementById('centerSub'),
+  btnRightAction: document.getElementById('btnRightAction'),
+  rightIco: document.getElementById('rightIco'),
+  rightTxt: document.getElementById('rightTxt'),
   overlay: document.getElementById('overlay'),
   ovTag: document.getElementById('ovTag'),
   ovTitle: document.getElementById('ovTitle'),
@@ -684,7 +684,9 @@ export function updateUI() {
         ? equipped.map(mid => MUTATIONS[mid] ? `${MUTATIONS[mid].icon}${MUTATIONS[mid].name}（${MUTATIONS[mid].desc}）` : '').join('｜')
         : '尚未裝配異變器官';
       const unlockHint = maxSlots < 3 ? '（升至 3★ 解鎖第 3 格）' : '（已解鎖 3 格上限）';
-      setLog(`🧬 ${tNames[i]}【${dispName}】異變槽 ${equipped.length}/${maxSlots}${unlockHint}：${mutSummary}`);
+      const detailMsg = `🧬 ${tNames[i]}【${dispName}】槽位 ${equipped.length}/${maxSlots}${unlockHint}：${mutSummary}`;
+      if (el.rosterDetail) el.rosterDetail.textContent = detailMsg;
+      setLog(detailMsg);
     });
     el.rosterGrid.appendChild(card);
   });
@@ -693,44 +695,51 @@ export function updateUI() {
   const dots = el.emberDots.querySelectorAll('.ember-dot');
   dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
   if (state.embers >= 3) {
-    el.emberStatus.textContent = isPreBattle ? '✨ 已滿載・請選擇禁術' : '✨ 已滿載（開戰前可施放）';
+    el.emberStatus.textContent = isPreBattle ? '✨滿載' : '✨3/3';
     el.emberStatus.classList.add('full');
   } else {
     el.emberStatus.textContent = `${state.embers}/3`;
     el.emberStatus.classList.remove('full');
   }
 
-  el.btnAllIn.disabled = !canAct;
-  el.btnAllIn.classList.toggle('active', !!state.allIn);
-  el.btnAllIn.textContent = state.allIn ? '🔥 孤注一擲 ON' : '🔥 孤注一擲';
+  el.btnAllIn.disabled = !canAct || isPreBattle;
+  el.btnAllIn.classList.toggle('active', !!state.allIn && !isPreBattle);
+  if (el.allInTxt) el.allInTxt.textContent = state.allIn ? '賭命中' : '孤注';
 
-  el.roulettePair.classList.toggle('hidden', isPreBattle);
-  el.preBattlePair.classList.toggle('hidden', !isPreBattle);
+  const cBtn = el.btnCenterTrigger;
+  const rBtn = el.btnRightAction;
+  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight');
+  rBtn.classList.remove('mode-keep');
 
   if (isPreBattle) {
     const hasEmbers = state.embers >= 3;
-    el.btnCommand.classList.toggle('hidden', !hasEmbers);
-    el.preBattlePair.classList.toggle('single-col', !hasEmbers);
-    el.btnStartBattle.classList.toggle('ready-go', !hasEmbers);
-    el.startBattleMain.textContent = hasEmbers ? '⚔️ 保留並開打' : '⚔️ 確認開戰！';
-    el.startBattleSub.textContent = hasEmbers ? '留著 3 格餘燼到下回合' : '禁術已生效・點擊讓怪獸正面交鋒';
-  } else {
-    el.btnPull.disabled = !canAct;
-    el.btnPull.classList.toggle('glow', canAct && state.myShotsThisTurn === 0 && pct < 50);
-    el.btnPull.classList.toggle('danger', canAct && pct >= 50);
-    if (state.roster[nextTierIdx]) {
-      const nextMon = MONSTERS[state.roster[nextTierIdx].id];
-      const allInTag = state.allIn ? '【孤注一擲】' : '';
-      el.pullMain.textContent = state.myShotsThisTurn === 0
-        ? `🔫 ${allInTag}對自己扣板機！`
-        : `🔫 ${allInTag}再賭一槍（${pct}%）`;
-      el.pullSub.textContent = state.allIn
-        ? `空彈召喚 ${nextMon.name} +1★｜中實彈 -40 HP 反噬！`
-        : `空彈召喚 ${nextMon.name}｜中實彈 -25 HP 敵獲血靈`;
+    cBtn.disabled = false;
+    if (hasEmbers) {
+      cBtn.classList.add('mode-command');
+      el.centerMain.textContent = '👁️ 禁術';
+      el.centerSub.textContent = '3 選 1';
+      rBtn.disabled = false;
+      rBtn.classList.add('mode-keep');
+      if (el.rightIco) el.rightIco.textContent = '⚔️';
+      if (el.rightTxt) el.rightTxt.textContent = '保留開打';
+    } else {
+      cBtn.classList.add('mode-fight');
+      el.centerMain.textContent = '⚔️ 開戰';
+      el.centerSub.textContent = '開始交鋒';
+      rBtn.disabled = true;
+      if (el.rightIco) el.rightIco.textContent = '⚔️';
+      if (el.rightTxt) el.rightTxt.textContent = '備戰';
     }
-    el.btnPass.disabled = !canAct || state.myShotsThisTurn === 0;
-    el.passSub.textContent = state.myShotsThisTurn === 0
-      ? '至少先對自己開 1 槍'
-      : (state.enemyPassed ? '收手並立刻開打！' : '見好就收，換對手賭命');
+  } else {
+    cBtn.disabled = !canAct;
+    if (state.allIn && canAct) cBtn.classList.add('mode-allin');
+    else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
+    else cBtn.classList.add('mode-pull');
+    el.centerMain.textContent = state.myShotsThisTurn === 0 ? '扣板機' : '再一槍';
+    el.centerSub.textContent = state.allIn ? '🔥 +1★' : `實彈 ${pct}%`;
+
+    rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
+    if (el.rightIco) el.rightIco.textContent = '✋';
+    if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';
   }
 }

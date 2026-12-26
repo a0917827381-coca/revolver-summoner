@@ -75,6 +75,7 @@ function startStage() {
   state.afterimages = [];
   state.shieldBursts = [];
   state.debris = [];
+  state.groundCracks = [];
   state.allIn = false;
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
@@ -156,11 +157,13 @@ function loop(ts) {
     [...state.myUnits, ...state.enemyUnits].forEach(u => {
       u.wobble += dt * 3.5;
       u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 3);
+      u.spawnPop = Math.max(0, (u.spawnPop || 0) - dt * 2.4);
       u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.2);
     });
   }
 
   state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
+  state.groundCracks = (state.groundCracks || []).filter(c => { c.life -= dt; return c.life > 0; });
   state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
   state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
   state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });
@@ -194,21 +197,8 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
-// ===== Wire Events =====
-el.btnPull.addEventListener('click', () => pullSelfTrigger('mine'));
-el.btnPass.addEventListener('click', () => passGun('mine'));
-
-el.btnAllIn.addEventListener('click', () => {
-  if (state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
-  state.allIn = !state.allIn;
-  SFX.click();
-  setLog(state.allIn
-    ? '🔥 已開啟【孤注一擲】！本槍中實彈將重傷 40 HP，但開出空彈直接額外 +1★！'
-    : '已關閉孤注一擲，恢復一般風險。');
-  updateUI();
-});
-
-el.btnCommand.addEventListener('click', () => {
+// ===== Wire Events (v7.0 Circular Revolver Dock) =====
+function openEldritchCommandPicker() {
   if (state.phase !== 'PRE_BATTLE' || state.embers < 3) return;
   SFX.click();
   const offered = drawRandomCommands(3);
@@ -216,19 +206,60 @@ el.btnCommand.addEventListener('click', () => {
     state.embers = 0;
     const msg = cmd.execute();
     closeCommandPicker();
-    if (msg) setLog(`${msg} 點擊「⚔️ 確認開戰！」開始交鋒！`);
+    if (msg) setLog(`${msg} 點中央「⚔️ 開戰」交鋒！`);
     const cmdLine = getBossBanter(state.chapter, state.stage, 'playerCommand');
     if (cmdLine) showEnemyBubble(cmdLine, 3000);
     updateUI();
   });
+}
+
+el.btnCenterTrigger.addEventListener('click', () => {
+  if (state.phase === 'PRE_BATTLE') {
+    if (state.embers >= 3) {
+      openEldritchCommandPicker();
+    } else {
+      SFX.click();
+      closeCommandPicker();
+      beginBattle();
+    }
+    return;
+  }
+  pullSelfTrigger('mine');
 });
 
-el.btnStartBattle.addEventListener('click', () => {
-  if (state.phase !== 'PRE_BATTLE') return;
-  SFX.click();
-  closeCommandPicker();
-  beginBattle();
+el.btnRightAction.addEventListener('click', () => {
+  if (state.phase === 'PRE_BATTLE') {
+    SFX.click();
+    closeCommandPicker();
+    beginBattle();
+    return;
+  }
+  passGun('mine');
 });
+
+el.btnAllIn.addEventListener('click', () => {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
+  state.allIn = !state.allIn;
+  SFX.click();
+  setLog(state.allIn
+    ? '🔥 孤注一擲 ON！中實彈 -40 HP，空彈直接 +1★！'
+    : '已關閉孤注一擲。');
+  updateUI();
+});
+
+if (el.btnPeekRoster && el.rosterModal) {
+  el.btnPeekRoster.addEventListener('click', () => {
+    SFX.click();
+    updateUI();
+    el.rosterModal.classList.add('open');
+  });
+}
+if (el.btnCloseRoster && el.rosterModal) {
+  el.btnCloseRoster.addEventListener('click', () => el.rosterModal.classList.remove('open'));
+  el.rosterModal.addEventListener('click', e => {
+    if (e.target === el.rosterModal) el.rosterModal.classList.remove('open');
+  });
+}
 
 el.btnCloseCmd.addEventListener('click', () => closeCommandPicker());
 el.cmdModal.addEventListener('click', e => { if (e.target === el.cmdModal) closeCommandPicker(); });

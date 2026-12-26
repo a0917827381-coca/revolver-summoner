@@ -806,6 +806,53 @@ function drawProjectiles() {
   });
 }
 
+
+function drawGroundCracks() {
+  (state.groundCracks || []).forEach(cr => {
+    const a = Math.max(0, cr.life / cr.maxLife);
+    const p = 1 - a;
+    ctx.save();
+    ctx.translate(cr.x, cr.y);
+    ctx.scale(1, 0.42);
+    // Soft glowing ground ring
+    ctx.globalAlpha = a * 0.55;
+    ctx.strokeStyle = cr.color;
+    ctx.lineWidth = 3.2 * a + 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, cr.radius * (0.45 + 0.55 * Math.min(1, p * 2.2)), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Jagged dark-ink + elemental fissure rays
+    cr.rays.forEach(ray => {
+      const grow = Math.min(1, p * 3.8);
+      const ex = Math.cos(ray.ang) * ray.len * grow;
+      const ey = Math.sin(ray.ang) * ray.len * grow;
+      const mx = Math.cos(ray.ang + ray.midBend) * ray.len * 0.52 * grow;
+      const my = Math.sin(ray.ang + ray.midBend) * ray.len * 0.52 * grow;
+
+      ctx.globalAlpha = a * 0.88;
+      ctx.strokeStyle = '#07090f';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.globalAlpha = a * 0.72;
+      ctx.strokeStyle = cr.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    });
+    ctx.restore();
+  });
+}
+
 function drawDebris() {
   state.debris.forEach(d => {
     const alpha = Math.max(0, d.life / d.maxLife);
@@ -895,6 +942,7 @@ export function drawCanvas() {
 
   // 召喚石台底座
   drawArenaSlots(W, H);
+  drawGroundCracks();
 
   // 高實彈率（>= 50%）壓迫紅光脈動
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
@@ -1031,11 +1079,6 @@ export function drawCanvas() {
   });
   ctx.globalAlpha = 1;
 
-  if (state.flashAlpha > 0 && state.flashColor) {
-    ctx.fillStyle = state.flashColor;
-    ctx.globalAlpha = state.flashAlpha;
-    ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 1;
-  }
+  // v7.0: 護眼無刺眼全屏閃白（僅保留血祭暗角與局部手繪特效）
   ctx.restore();
 }

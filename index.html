@@ -155,12 +155,15 @@
       <canvas id="gameCanvas"></canvas>
     </section>
 
-    <!-- Player Summoner Strip -->
+    <!-- Player Summoner Strip (Compact + Quick Roster Peek) -->
     <section class="hp-strip bot">
       <div class="who">
         <div class="av player active" id="avPlayer"><img src="assets/avatars/player.jpg" alt="無名召喚師・你" /></div>
         <div class="who-info">
-          <div class="who-name">無名召喚師・你</div>
+          <div class="who-name-row">
+            <span class="who-name">無名召喚師・你</span>
+            <button class="roster-peek-btn" id="btnPeekRoster" title="查看目前梯隊與異變器官">📋 梯隊</button>
+          </div>
           <div class="who-sub" id="playerSub">輪到你對自己開槍！</div>
         </div>
       </div>
@@ -170,20 +173,11 @@
       </div>
     </section>
 
-    <!-- 3-Tier Courage Summon Roster -->
-    <section class="roster-sec">
-      <div class="roster-head">
-        <span>🔥 勇氣召喚梯隊（點怪可換位／集火）</span>
-        <span id="streakTxt" style="color:#fde047;">本輪已開 0 槍</span>
-      </div>
-      <div class="roster-grid" id="rosterGrid"></div>
-    </section>
-
-    <!-- Bottom Thumb Controls + Tactical Strip -->
-    <section class="thumb-zone">
-      <div class="tactical-bar">
+    <!-- Compact Circular Revolver Trigger Dock (Expanded Arena v7.0) -->
+    <section class="thumb-zone dock-v7">
+      <div class="compact-status-row">
         <div class="ember-group">
-          <span class="ember-label">瀕死餘燼</span>
+          <span class="ember-label">餘燼</span>
           <div class="ember-dots" id="emberDots">
             <span class="ember-dot"></span>
             <span class="ember-dot"></span>
@@ -191,35 +185,43 @@
           </div>
           <span class="ember-status" id="emberStatus">0/3</span>
         </div>
-        <button class="allin-btn" id="btnAllIn" title="開啟後中實彈重傷 40 HP，但空彈召喚直接 +1★">🔥 孤注一擲</button>
+        <div class="log-bar compact-log" id="logBar">扣下板機，召喚第一隻怪獸！</div>
       </div>
 
-      <div class="log-bar" id="logBar">5 空 1 實彈裝填完畢！對自己扣板機召喚第一隻怪獸吧！</div>
+      <div class="revolver-dock" id="revolverDock">
+        <!-- Left Round Auxiliary Button: All-In -->
+        <button class="dock-side-btn allin-round" id="btnAllIn" title="孤注一擲：中實彈 -40 HP，空彈直接 +1★">
+          <span class="ds-ico">🔥</span>
+          <span class="ds-txt" id="allInTxt">孤注</span>
+        </button>
 
-      <!-- Roulette Controls -->
-      <div class="btn-pair" id="roulettePair">
-        <button class="big-btn pull glow" id="btnPull">
-          <span class="bt-main" id="pullMain">🔫 對自己扣板機！</span>
-          <span class="bt-sub" id="pullSub">空彈召喚第 1 槍怪獸｜中實彈血祭開打</span>
+        <!-- Center Big Revolver Trigger Button (Pull / Eldritch Command / Start Battle) -->
+        <button class="dock-center-btn mode-pull" id="btnCenterTrigger">
+          <span class="dc-ring"></span>
+          <span class="dc-main" id="centerMain">扣板機</span>
+          <span class="dc-sub" id="centerSub">實彈 17%</span>
         </button>
-        <button class="big-btn pass" id="btnPass" disabled>
-          <span class="bt-main">✋ 把槍遞給對手</span>
-          <span class="bt-sub" id="passSub">至少先對自己開 1 槍</span>
-        </button>
-      </div>
 
-      <!-- Pre-Battle Eldritch Command Controls -->
-      <div class="btn-pair hidden" id="preBattlePair">
-        <button class="big-btn eldritch" id="btnCommand">
-          <span class="bt-main">👁️ 發動古神禁術！</span>
-          <span class="bt-sub">消耗 3 格餘燼・6 招抽 3 選 1</span>
-        </button>
-        <button class="big-btn fight" id="btnStartBattle">
-          <span class="bt-main" id="startBattleMain">⚔️ 保留並開打</span>
-          <span class="bt-sub" id="startBattleSub">留著餘燼到下回合</span>
+        <!-- Right Round Auxiliary Button: Pass Gun / Keep Embers & Fight -->
+        <button class="dock-side-btn pass-round" id="btnRightAction" disabled>
+          <span class="ds-ico" id="rightIco">✋</span>
+          <span class="ds-txt" id="rightTxt">交槍</span>
         </button>
       </div>
     </section>
+
+    <!-- Quick-Peek Roster Modal (Zero Screen Space During Battle) -->
+    <div class="modal" id="rosterModal">
+      <div class="modal-card roster-modal-card">
+        <div class="modal-head">
+          <span>📋 目前召喚梯隊與異變</span>
+          <button class="icon-btn" id="btnCloseRoster">✕</button>
+        </div>
+        <div class="roster-modal-sub" id="streakTxt">本輪已開 0 槍 · 點卡片看器官說明</div>
+        <div class="roster-grid" id="rosterGrid"></div>
+        <div class="roster-modal-detail" id="rosterDetail">點擊任一梯隊卡片，查看已裝配異變器官效果。</div>
+      </div>
+    </div>
 
     <!-- Story / Evolution Altar / Victory / Defeat Overlay -->
     <div class="overlay" id="overlay">
