@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.2';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.2';
-import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.2';
-import { drawRandomCommands } from './data/commands.js?v=9.2';
-import { getBossBanter } from './data/bossDialogue.js?v=9.2';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.2';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers } from './ui/canvas.js?v=9.2';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.2';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.2';
+import { state, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.3';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.3';
+import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.3';
+import { drawRandomCommands } from './data/commands.js?v=9.3';
+import { getBossBanter } from './data/bossDialogue.js?v=9.3';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.3';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers } from './ui/canvas.js?v=9.3';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.3';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.3';
 import {
   el,
   setLog,
@@ -18,7 +18,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=9.2';
+} from './ui/hud.js?v=9.3';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +30,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=9.2';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.2';
+} from './core/roulette.js?v=9.3';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.3';
 
 let animId = null;
 let lastTs = 0;
