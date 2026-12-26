@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.4';
-import { starStr } from '../data/monsters.js?v=9.4';
-import { MUTATIONS } from '../data/evolution.js?v=9.4';
-import { SFX } from '../core/audio.js?v=9.4';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.4';
+import { state, spawnFloat, spawnShock } from '../core/state.js?v=9.5';
+import { starStr } from '../data/monsters.js?v=9.5';
+import { MUTATIONS } from '../data/evolution.js?v=9.5';
+import { SFX } from '../core/audio.js?v=9.5';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=9.5';
 
 let canvasEl = null;
 let ctx = null;
@@ -46,6 +46,10 @@ export function initCanvas(canvas, stageWrap) {
   };
 
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resize);
+  }
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(resize).observe(stageWrap);
   }

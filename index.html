@@ -2,9 +2,16 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
+  <link rel="manifest" href="manifest.json?v=9.5" />
+  <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=9.4" />
+  <link rel="stylesheet" href="css/style.css?v=9.5" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -131,6 +138,7 @@
         <div class="hud-right-v8">
           <button class="pill soul-pill soul-btn" id="hudSouls" title="鎮魂培育室＆劇情回顧">🕯️ 45▾</button>
           <span class="pill stage-pill" id="hudStage">1/6</span>
+          <button class="icon-btn sm" id="btnFullscreen" title="全螢幕">⛶</button>
           <button class="icon-btn sm" id="btnSound" title="音效">🔊</button>
           <button class="icon-btn sm" id="btnHelp" title="規則">？</button>
         </div>
@@ -285,6 +293,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=9.4"></script>
+  <script type="module" src="js/main.js?v=9.5"></script>
 </body>
 </html>

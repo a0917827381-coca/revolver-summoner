@@ -2873,3 +2873,101 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   border-style: dashed;
   font-size: 10px;
 }
+
+/* ===== v9.5 Mobile Full-Bleed, Dynamic Viewport (dvh), Safe-Area & Fullscreen ===== */
+html, body {
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: none;
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.phone {
+  height: min(840px, calc(100vh - 12px));
+  height: min(840px, calc(100dvh - 12px));
+}
+
+/* 手機端（任何寬高比）自動去框滿版，桌機維持精緻 9:16 置中視窗 */
+@media (max-width: 600px), (pointer: coarse) and (max-width: 900px) {
+  body {
+    padding: 0;
+    overflow: hidden;
+    background: var(--phone);
+    align-items: stretch;
+  }
+  .phone {
+    width: 100vw;
+    width: 100dvw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .hud-v8 {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-left: calc(10px + env(safe-area-inset-left, 0px));
+    padding-right: calc(10px + env(safe-area-inset-right, 0px));
+  }
+  .dock-v8 {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(10px + env(safe-area-inset-left, 0px));
+    padding-right: calc(10px + env(safe-area-inset-right, 0px));
+  }
+  .preloader,
+  .sanctum-overlay,
+  .overlay {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* 全螢幕 API 或 PWA 獨立視窗模式 */
+:fullscreen .phone,
+:-webkit-full-screen .phone {
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+@media (display-mode: standalone) {
+  body {
+    padding: 0;
+    overflow: hidden;
+    background: var(--phone);
+  }
+  .phone {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* 偏矮螢幕手機（如 iPhone SE / 16:9 機型）自動緊縮底部操作區，保留戰場視野 */
+@media (max-height: 680px) {
+  .dock-v8 {
+    padding-top: 4px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+  .dock-center-btn {
+    width: 78px;
+    height: 78px;
+  }
+  .dock-side-btn {
+    width: 54px;
+    height: 54px;
+  }
+  .hud-v8 {
+    padding-bottom: 4px;
+  }
+}

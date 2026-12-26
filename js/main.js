@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.4';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.4';
-import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.4';
-import { drawRandomCommands } from './data/commands.js?v=9.4';
-import { getBossBanter } from './data/bossDialogue.js?v=9.4';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.4';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=9.4';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.4';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.4';
+import { state, isSnipeUnlocked, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=9.5';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=9.5';
+import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js?v=9.5';
+import { drawRandomCommands } from './data/commands.js?v=9.5';
+import { getBossBanter } from './data/bossDialogue.js?v=9.5';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=9.5';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=9.5';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=9.5';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=9.5';
 import {
   el,
   setLog,
@@ -18,7 +18,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=9.4';
+} from './ui/hud.js?v=9.5';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +30,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=9.4';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.4';
+} from './core/roulette.js?v=9.5';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=9.5';
 
 let animId = null;
 let lastTs = 0;
@@ -401,6 +401,36 @@ if (el.hudSouls) {
     SFX.click();
     openSanctumScreen(state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE');
   });
+}
+
+if (el.btnFullscreen) {
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true;
+  if (isStandalone) {
+    el.btnFullscreen.classList.add('hidden');
+  } else {
+    const syncFsIcon = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      el.btnFullscreen.textContent = fsEl ? '⤢' : '⛶';
+    };
+    document.addEventListener('fullscreenchange', syncFsIcon);
+    document.addEventListener('webkitfullscreenchange', syncFsIcon);
+    el.btnFullscreen.addEventListener('click', () => {
+      SFX.click();
+      const docEl = document.documentElement;
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fsEl && exit) {
+        Promise.resolve(exit.call(document)).catch(() => {});
+      } else if (req) {
+        Promise.resolve(req.call(docEl)).catch(() => {
+          setLog('📱 此瀏覽器限制網頁全螢幕，請用「分享 → 加入主畫面」開啟真全螢幕！', 3400);
+        });
+      } else {
+        setLog('📱 iPhone 請點 Safari「分享 → 加入主畫面」，從桌面開啟即為原生真全螢幕！', 3600);
+      }
+    });
+  }
 }
 
 el.btnSound.addEventListener('click', () => {

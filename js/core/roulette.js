@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat } from './state.js?v=9.4';
-import { MONSTERS, starMult } from '../data/monsters.js?v=9.4';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=9.4';
-import { SFX } from './audio.js?v=9.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=9.4';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=9.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=9.4';
+import { state, spawnBurst, spawnShock, spawnFloat } from './state.js?v=9.5';
+import { MONSTERS, starMult } from '../data/monsters.js?v=9.5';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=9.5';
+import { SFX } from './audio.js?v=9.5';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=9.5';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=9.5';
+import { getBossBanter } from '../data/bossDialogue.js?v=9.5';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;

@@ -1,0 +1,19 @@
+{
+  "name": "左輪召喚師：六膛鎮魂場",
+  "short_name": "左輪召喚師",
+  "description": "暗黑奇幻俄羅斯輪盤召喚師對決",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070c",
+  "theme_color": "#0b0e17",
+  "icons": [
+    {
+      "src": "assets/chibi/dragon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
