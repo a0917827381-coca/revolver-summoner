@@ -2686,3 +2686,116 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   color: rgba(241, 245, 249, 0.92);
   letter-spacing: 0.3px;
 }
+
+/* ==========================================================================
+   v8.6 局內自動續關鈕、章節鎖定態、培育室存檔管理（極簡透明線框風格）
+   ========================================================================== */
+.loader-resume {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(110, 231, 183, 0.72) !important;
+  color: #a7f3d0 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+}
+.loader-ch2:disabled {
+  background: rgba(15, 23, 42, 0.42) !important;
+  border: 1px dashed rgba(148, 163, 184, 0.34) !important;
+  color: rgba(148, 163, 184, 0.72) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.ch-pill-btn.locked {
+  opacity: 0.56;
+  border-style: dashed;
+  color: rgba(148, 163, 184, 0.85);
+  cursor: not-allowed;
+}
+
+.save-panel-card {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(9, 11, 20, 0.58);
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.save-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #fde68a;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+}
+.save-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(226, 232, 240, 0.82);
+}
+.save-stat-row strong {
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: right;
+}
+.save-tip {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(148, 163, 184, 0.86);
+}
+.save-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.save-ghost-btn {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid rgba(226, 232, 240, 0.28);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.save-ghost-btn:hover,
+.save-ghost-btn:active {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(253, 230, 138, 0.55);
+}
+.save-ghost-btn.primary {
+  border-color: rgba(251, 191, 36, 0.58);
+  color: #fde68a;
+}
+.save-ghost-btn.danger {
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+.save-ghost-btn.danger.armed {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fecaca;
+}
+.save-msg {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.save-msg.ok {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(110, 231, 183, 0.35);
+}
+.save-msg.err {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+}

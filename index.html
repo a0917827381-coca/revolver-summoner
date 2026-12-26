@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=8.5" />
+  <link rel="stylesheet" href="css/style.css?v=8.6" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -107,9 +107,10 @@
         <div class="loader-bar-fill" id="loaderBarFill" style="width:0%;"></div>
       </div>
       <div class="loader-btns hidden" id="loaderBtns">
+        <button class="primary-btn loader-resume hidden" id="btnResumeRun">▶ 繼續對局</button>
         <button class="primary-btn loader-enter" id="btnEnterGame">🩸 第一章：六膛鎮魂場（5空1實）</button>
-        <button class="primary-btn loader-ch2 hidden" id="btnEnterCh2">🚂 第二章：極寒列車（4空2實・雙彈清算）</button>
-        <button class="secondary-btn loader-sanctum" id="btnOpenSanctum">🕯️ 進入鎮魂培育室（自選梯隊＆血脈）</button>
+        <button class="primary-btn loader-ch2" id="btnEnterCh2" disabled>🔒 第二章：未解鎖（通關第一章第 6 戰開啟）</button>
+        <button class="secondary-btn loader-sanctum" id="btnOpenSanctum">🕯️ 鎮魂培育室（梯隊・血脈・存檔）</button>
       </div>
     </div>
 
@@ -227,9 +228,10 @@
           <div class="sanctum-souls" id="sanctumSouls">🕯️ 45</div>
         </header>
         <div class="sanctum-tabs">
-          <button class="stab active" id="tabMonsters">🧬 梯隊培育</button>
-          <button class="stab" id="tabTalents">🩸 血脈天賦</button>
-          <button class="stab" id="tabStory">📖 劇情回顧</button>
+          <button class="stab active" id="tabMonsters">🧬 梯隊</button>
+          <button class="stab" id="tabTalents">🩸 血脈</button>
+          <button class="stab" id="tabStory">📖 劇情</button>
+          <button class="stab" id="tabSave">💾 存檔</button>
         </div>
         <div class="sanctum-body" id="sanctumBody"></div>
         <div class="sanctum-foot">
@@ -282,6 +284,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=8.5"></script>
+  <script type="module" src="js/main.js?v=8.6"></script>
 </body>
 </html>

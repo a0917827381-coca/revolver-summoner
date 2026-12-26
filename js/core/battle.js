@@ -701,6 +701,7 @@ export function checkStageEnd() {
     state.activeAnim = null;
     state.battleQueue = [];
     state.phase = 'GAMEOVER';
+    clearRunProgress();
     SFX.lose();
     saveBestStage();
     const payout = grantRunSouls(false);

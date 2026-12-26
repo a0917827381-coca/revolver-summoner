@@ -2,6 +2,7 @@
 
 const SAVE_KEY = 'revolver_summoner_save_v1';
 const META_KEY = 'revolver_summoner_meta_v5';
+const RUN_KEY = 'revolver_summoner_run_v1';
 
 const DEFAULT_META = {
   souls: 45, // 新手贈送 45 鎮魂幣，進培育室就能立刻體驗升級或解鎖！
@@ -145,6 +146,120 @@ export function loadBestStage() {
     }
   } catch (_) {}
   loadMeta();
+}
+
+
+/** 局內自動續關存檔（每戰開局自動寫入，陣亡或開新局自動清除；防 SL 躲子彈） */
+export function saveRunProgress() {
+  try {
+    if (!state.roster || state.roster.length !== 3 || state.playerHp <= 0) return;
+    const payload = {
+      chapter: state.chapter === 2 ? 2 : 1,
+      stage: Math.max(1, state.stage || 1),
+      clearedMain: !!state.clearedMain,
+      playerHp: Math.max(1, Math.round(state.playerHp)),
+      playerMaxHp: Math.max(50, Math.round(state.playerMaxHp)),
+      embers: Math.max(0, Math.min(3, state.embers || 0)),
+      roster: state.roster.map(r => ({
+        id: r.id,
+        star: Math.max(1, r.star || 1),
+        mutations: Array.isArray(r.mutations) ? [...r.mutations] : []
+      })),
+      stats: {
+        wins: state.stats?.wins || 0,
+        blanks: state.stats?.blanks || 0,
+        bangs: state.stats?.bangs || 0,
+        allIns: state.stats?.allIns || 0
+      },
+      seenEvents: Array.isArray(state.seenEvents) ? [...state.seenEvents] : [],
+      nextStagePenalty: state.nextStagePenalty || null,
+      nextStageBuff: state.nextStageBuff || null,
+      savedAt: Date.now()
+    };
+    localStorage.setItem(RUN_KEY, JSON.stringify(payload));
+  } catch (_) {}
+}
+
+export function loadRunProgress() {
+  try {
+    const raw = localStorage.getItem(RUN_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return null;
+    if (!Array.isArray(p.roster) || p.roster.length !== 3) return null;
+    if (typeof p.stage !== 'number' || p.stage < 1) return null;
+    if (typeof p.playerHp !== 'number' || p.playerHp <= 0) return null;
+    const ch = (p.chapter === 2 && state.meta.unlockedCh2) ? 2 : 1;
+    return { ...p, chapter: ch };
+  } catch (_) {
+    return null;
+  }
+}
+
+export function hasSavedRun() {
+  return loadRunProgress() !== null;
+}
+
+export function clearRunProgress() {
+  try {
+    localStorage.removeItem(RUN_KEY);
+  } catch (_) {}
+}
+
+/** 匯出純文字存檔碼（含永久養成與目前續關進度，零伺服器跨裝置備份） */
+export function exportSaveCode() {
+  const bundle = {
+    v: 1,
+    bestStage: state.bestStage || 1,
+    meta: state.meta,
+    run: loadRunProgress()
+  };
+  const json = JSON.stringify(bundle);
+  const b64 = typeof btoa === 'function'
+    ? btoa(unescape(encodeURIComponent(json)))
+    : Buffer.from(json, 'utf8').toString('base64');
+  return `RS1:${b64}`;
+}
+
+/** 貼上存檔碼還原進度 */
+export function importSaveCode(rawCode) {
+  try {
+    const clean = String(rawCode || '').trim();
+    if (!clean.startsWith('RS1:')) return { ok: false, msg: '存檔碼格式錯誤（須以 RS1: 開頭）' };
+    const b64 = clean.slice(4);
+    const json = typeof atob === 'function'
+      ? decodeURIComponent(escape(atob(b64)))
+      : Buffer.from(b64, 'base64').toString('utf8');
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object' || !parsed.meta) {
+      return { ok: false, msg: '存檔碼內容損毀或格式不符' };
+    }
+    localStorage.setItem(META_KEY, JSON.stringify(parsed.meta));
+    if (typeof parsed.bestStage === 'number') {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ bestStage: parsed.bestStage }));
+    }
+    if (parsed.run) {
+      localStorage.setItem(RUN_KEY, JSON.stringify(parsed.run));
+    } else {
+      localStorage.removeItem(RUN_KEY);
+    }
+    loadBestStage();
+    if (!state.meta.unlockedCh2) state.chapter = 1;
+    return { ok: true, msg: '✅ 存檔還原成功！所有養成與續關進度已載入。' };
+  } catch (_) {
+    return { ok: false, msg: '存檔碼解碼失敗，請確認是否完整複製。' };
+  }
+}
+
+export function resetAllSaves() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(META_KEY);
+    localStorage.removeItem(RUN_KEY);
+  } catch (_) {}
+  state.bestStage = 1;
+  state.chapter = 1;
+  state.meta = JSON.parse(JSON.stringify(DEFAULT_META));
 }
 
 export function saveBestStage() {

@@ -1,6 +1,6 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, loadBestStage, hasSeenStory, markStorySeen } from './core/state.js';
+import { state, loadBestStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js';
 import { getStagesForChapter, getAffixesForChapter } from './data/stages.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js';
 import { drawRandomCommands } from './data/commands.js';
@@ -85,6 +85,7 @@ function startStage() {
   state.bossPanicTriggered = false;
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
+  saveRunProgress();
   startRouletteRound();
   if (state.nextStagePenalty === 'enemy_ghost') {
     state.nextStagePenalty = null;
@@ -94,8 +95,30 @@ function startStage() {
   }
 }
 
+function resumeSavedRun() {
+  const saved = loadRunProgress();
+  if (!saved) { initGame(false); return; }
+  closeSanctum();
+  state.chapter = saved.chapter;
+  state.stage = saved.stage;
+  state.clearedMain = !!saved.clearedMain;
+  state.playerMaxHp = saved.playerMaxHp;
+  state.playerHp = Math.min(saved.playerMaxHp, saved.playerHp);
+  state.embers = saved.embers || 0;
+  state.roster = saved.roster.map(r => ({ id: r.id, star: r.star, mutations: [...(r.mutations || [])] }));
+  state.stats = { ...saved.stats };
+  state.seenEvents = [...(saved.seenEvents || [])];
+  state.nextStagePenalty = saved.nextStagePenalty || null;
+  state.nextStageBuff = saved.nextStageBuff || null;
+  state.allIn = false;
+  state.bossPanicTriggered = false;
+  startStage();
+  setLog(`▶ 已接續存檔：第 ${state.chapter === 2 ? '二' : '一'} 章 · 第 ${state.stage} 戰！`);
+}
+
 function initGame(skipPrologue = false) {
   closeSanctum();
+  clearRunProgress();
   state.stage = 1;
   state.clearedMain = false;
   const bonusHp = (state.meta.talents.vitality || 0) * 15;
@@ -135,7 +158,7 @@ function openSanctumScreen(allowResume = false) {
       }
     );
   } else {
-    openSanctum(() => initGame(false));
+    openSanctum(() => initGame(false), loadRunProgress() ? () => resumeSavedRun() : null);
   }
 }
 
@@ -330,6 +353,23 @@ setStageEndChecker(checkStageEnd);
     dots.forEach(d => d.classList.add('lit'));
     if (loaderStatus) loaderStatus.textContent = `古神祭壇與骨骼已全數覺醒（持有 🕯️ ${state.meta.souls} 鎮魂幣）`;
     if (loaderBtns) loaderBtns.classList.remove('hidden');
+    const btnResumeRun = document.getElementById('btnResumeRun');
+    const savedRun = loadRunProgress();
+    if (btnResumeRun) {
+      if (savedRun) {
+        const chTag = savedRun.chapter === 2 ? '第二章' : '第一章';
+        const stTag = savedRun.stage <= 6 ? `第 ${savedRun.stage}/6 戰` : `無盡第 ${savedRun.stage} 戰`;
+        btnResumeRun.textContent = `▶ 繼續對局（${chTag} · ${stTag}）`;
+        btnResumeRun.classList.remove('hidden');
+        btnResumeRun.onclick = () => {
+          unlockAudio();
+          if (preloader) preloader.classList.add('done');
+          resumeSavedRun();
+        };
+      } else {
+        btnResumeRun.classList.add('hidden');
+      }
+    }
     if (btnEnter) {
       btnEnter.onclick = () => {
         unlockAudio();
@@ -340,8 +380,10 @@ setStageEndChecker(checkStageEnd);
     }
     const btnEnterCh2 = document.getElementById('btnEnterCh2');
     if (btnEnterCh2) {
+      btnEnterCh2.classList.remove('hidden');
       if (state.meta.unlockedCh2) {
-        btnEnterCh2.classList.remove('hidden');
+        btnEnterCh2.disabled = false;
+        btnEnterCh2.textContent = '🚂 第二章：極寒列車（4空2實・雙彈清算）';
         btnEnterCh2.onclick = () => {
           unlockAudio();
           state.chapter = 2;
@@ -349,14 +391,16 @@ setStageEndChecker(checkStageEnd);
           initGame(false);
         };
       } else {
-        btnEnterCh2.classList.add('hidden');
+        btnEnterCh2.disabled = true;
+        btnEnterCh2.textContent = '🔒 第二章：未解鎖（通關第一章第 6 戰開啟）';
+        btnEnterCh2.onclick = null;
       }
     }
     if (btnSanctum) {
       btnSanctum.onclick = () => {
         unlockAudio();
         if (preloader) preloader.classList.add('done');
-        openSanctum(() => initGame(false));
+        openSanctum(() => initGame(false), loadRunProgress() ? () => resumeSavedRun() : null);
       };
     }
   });

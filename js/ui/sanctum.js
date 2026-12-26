@@ -1,6 +1,6 @@
 // 局外永久養成「🕯️ 鎮魂培育室」：自由搭配 3 槍出戰梯隊、解鎖全部 9 隻怪獸、永久升等、4 條召喚師血脈與「📖 劇情回顧」
 
-import { state, saveMeta, hasSeenStory, resetSeenStories } from '../core/state.js';
+import { state, saveMeta, loadRunProgress, clearRunProgress, exportSaveCode, importSaveCode, resetAllSaves, hasSeenStory, resetSeenStories } from '../core/state.js';
 import { MONSTERS, TIER_POOLS } from '../data/monsters.js';
 import { STORY_SCENES, STORY_ORDER, STORY_SCENES_CH2, STORY_ORDER_CH2 } from '../data/story.js';
 import {
@@ -13,7 +13,8 @@ import {
 import { SFX } from '../core/audio.js';
 import { showStoryCard, hideOverlay, updateUI } from './hud.js';
 
-let activeTab = 'monsters'; // 'monsters' | 'talents' | 'story'
+let activeTab = 'monsters'; // 'monsters' | 'talents' | 'story' | 'save'
+let confirmResetArmed = false;
 let onStartRunCb = null;
 let onResumeCb = null;
 
@@ -39,6 +40,7 @@ export function renderSanctum() {
   const tabMon = document.getElementById('tabMonsters');
   const tabTal = document.getElementById('tabTalents');
   const tabStory = document.getElementById('tabStory');
+  const tabSave = document.getElementById('tabSave');
   const btnResume = document.getElementById('btnSanctumResume');
   const btnGo = document.getElementById('btnSanctumStart');
 
@@ -49,9 +51,11 @@ export function renderSanctum() {
     tabMon.classList.toggle('active', activeTab === 'monsters');
     tabTal.classList.toggle('active', activeTab === 'talents');
     if (tabStory) tabStory.classList.toggle('active', activeTab === 'story');
-    tabMon.onclick = () => { activeTab = 'monsters'; SFX.click(); renderSanctum(); };
-    tabTal.onclick = () => { activeTab = 'talents'; SFX.click(); renderSanctum(); };
-    if (tabStory) tabStory.onclick = () => { activeTab = 'story'; SFX.click(); renderSanctum(); };
+    if (tabSave) tabSave.classList.toggle('active', activeTab === 'save');
+    tabMon.onclick = () => { activeTab = 'monsters'; confirmResetArmed = false; SFX.click(); renderSanctum(); };
+    tabTal.onclick = () => { activeTab = 'talents'; confirmResetArmed = false; SFX.click(); renderSanctum(); };
+    if (tabStory) tabStory.onclick = () => { activeTab = 'story'; confirmResetArmed = false; SFX.click(); renderSanctum(); };
+    if (tabSave) tabSave.onclick = () => { activeTab = 'save'; confirmResetArmed = false; SFX.click(); renderSanctum(); };
   }
 
   if (btnResume) {
@@ -85,31 +89,36 @@ export function renderSanctum() {
     renderMonstersTab(bodyEl);
   } else if (activeTab === 'talents') {
     renderTalentsTab(bodyEl);
-  } else {
+  } else if (activeTab === 'story') {
     renderStoryTab(bodyEl);
+  } else {
+    renderSaveTab(bodyEl);
   }
 }
 
 const CH2_ONLY_MONSTERS = new Set(['frost_guard', 'ice_inquisitor', 'permafrost_mech']);
 
 function renderMonstersTab(container) {
-  if (!state.meta.unlockedCh2) {
-    state.chapter = 1;
-  } else {
-    const chBar = document.createElement('div');
-    chBar.className = 'sanctum-ch-switch';
-    const b1 = document.createElement('button');
-    b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
-    b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
-    b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
-    const b2 = document.createElement('button');
+  if (!state.meta.unlockedCh2) state.chapter = 1;
+  const chBar = document.createElement('div');
+  chBar.className = 'sanctum-ch-switch';
+  const b1 = document.createElement('button');
+  b1.className = `ch-pill-btn ${state.chapter === 1 ? 'active' : ''}`;
+  b1.textContent = '🔫 第一章：鎮魂場 (5空1實)';
+  b1.onclick = () => { state.chapter = 1; SFX.click(); renderSanctum(); };
+  const b2 = document.createElement('button');
+  if (state.meta.unlockedCh2) {
     b2.className = `ch-pill-btn ch2 ${state.chapter === 2 ? 'active' : ''}`;
     b2.textContent = '🚂 第二章：極寒列車 (4空2實)';
     b2.onclick = () => { state.chapter = 2; SFX.click(); renderSanctum(); };
-    chBar.appendChild(b1);
-    chBar.appendChild(b2);
-    container.appendChild(chBar);
+  } else {
+    b2.className = 'ch-pill-btn locked';
+    b2.disabled = true;
+    b2.textContent = '🔒 第二章（通關第 6 戰解鎖）';
   }
+  chBar.appendChild(b1);
+  chBar.appendChild(b2);
+  container.appendChild(chBar);
 
   const preview = document.createElement('div');
   preview.className = 'sanctum-loadout';
@@ -336,4 +345,109 @@ function renderStoryTab(container) {
     resetWrap.appendChild(btnReset);
     container.appendChild(resetWrap);
   }
+}
+
+function renderSaveTab(container) {
+  const savedRun = loadRunProgress();
+  const statusCard = document.createElement('div');
+  statusCard.className = 'save-panel-card';
+
+  const runLine = savedRun
+    ? `${savedRun.chapter === 2 ? '第二章' : '第一章'} · 第 ${savedRun.stage} 戰（HP ${savedRun.playerHp}/${savedRun.playerMaxHp}）`
+    : '目前無進行中對局';
+
+  statusCard.innerHTML = `
+    <div class="save-card-title">💾 本機自動存檔狀態</div>
+    <div class="save-stat-row"><span>永久鎮魂幣</span><strong>🕯️ ${state.meta.souls}</strong></div>
+    <div class="save-stat-row"><span>已解鎖怪獸</span><strong>${state.meta.unlocked.length} 隻</strong></div>
+    <div class="save-stat-row"><span>章節解鎖</span><strong>${state.meta.unlockedCh2 ? '第一章 ＋ 第二章' : '第一章（通關第 6 戰解鎖第二章）'}</strong></div>
+    <div class="save-stat-row"><span>局內自動續關</span><strong>${runLine}</strong></div>
+    <div class="save-tip">每進入新關卡時會自動儲存對局起點，重整網頁可直接續玩；陣亡後清除當局進度。</div>
+  `;
+  container.appendChild(statusCard);
+
+  if (savedRun) {
+    const abandonBtn = document.createElement('button');
+    abandonBtn.className = 'save-ghost-btn';
+    abandonBtn.textContent = '🧹 清除目前局內續關檔（保留所有永久養成）';
+    abandonBtn.onclick = () => {
+      SFX.click();
+      clearRunProgress();
+      onResumeCb = null;
+      renderSanctum();
+    };
+    container.appendChild(abandonBtn);
+  }
+
+  const transferCard = document.createElement('div');
+  transferCard.className = 'save-panel-card';
+  transferCard.innerHTML = `
+    <div class="save-card-title">🔄 存檔碼備份／跨裝置轉移</div>
+    <div class="save-tip">複製存檔碼可備份到記事本或貼到其他瀏覽器還原完整進度。</div>
+  `;
+  const msgEl = document.createElement('div');
+  msgEl.className = 'save-msg hidden';
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'save-btn-row';
+
+  const btnCopy = document.createElement('button');
+  btnCopy.className = 'save-ghost-btn primary';
+  btnCopy.textContent = '📋 複製存檔碼';
+  btnCopy.onclick = () => {
+    SFX.click();
+    const code = exportSaveCode();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        msgEl.textContent = '✅ 已複製存檔碼到剪貼簿！';
+        msgEl.className = 'save-msg ok';
+      }).catch(() => {
+        window.prompt('請長按全選複製存檔碼：', code);
+      });
+    } else {
+      window.prompt('請長按全選複製存檔碼：', code);
+    }
+  };
+
+  const btnImport = document.createElement('button');
+  btnImport.className = 'save-ghost-btn';
+  btnImport.textContent = '📥 貼上還原';
+  btnImport.onclick = () => {
+    SFX.click();
+    const input = window.prompt('請貼上以 RS1: 開頭的存檔碼：');
+    if (!input) return;
+    const res = importSaveCode(input);
+    msgEl.textContent = res.msg;
+    msgEl.className = `save-msg ${res.ok ? 'ok' : 'err'}`;
+    if (res.ok) {
+      updateUI();
+      setTimeout(() => renderSanctum(), 700);
+    }
+  };
+
+  btnRow.appendChild(btnCopy);
+  btnRow.appendChild(btnImport);
+  transferCard.appendChild(btnRow);
+  transferCard.appendChild(msgEl);
+  container.appendChild(transferCard);
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = `save-ghost-btn danger ${confirmResetArmed ? 'armed' : ''}`;
+  resetBtn.textContent = confirmResetArmed
+    ? '⚠️ 再次點擊確認：將清空所有鎮魂幣、天賦與進度！'
+    : '🗑️ 重置全部存檔';
+  resetBtn.onclick = () => {
+    SFX.click();
+    if (!confirmResetArmed) {
+      confirmResetArmed = true;
+      renderSanctum();
+      return;
+    }
+    confirmResetArmed = false;
+    resetAllSaves();
+    onResumeCb = null;
+    updateUI();
+    renderSanctum();
+  };
+  container.appendChild(resetBtn);
 }
