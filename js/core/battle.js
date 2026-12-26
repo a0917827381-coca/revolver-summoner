@@ -273,8 +273,11 @@ export function stepBattle(dt) {
     const next = nextItem.unit;
     if (next.frozen) {
       next.frozen = false;
-      spawnShock(next.homeX, next.homeY, '#7dd3fc', 64);
-      spawnFloat(next.homeX, next.homeY - 46, '❄️ 冰封無法行動！', '#bae6fd', 16);
+      SFX.shatter();
+      spawnBurst(next.homeX, next.homeY, '#bae6fd', 26);
+      spawnBurst(next.homeX, next.homeY, '#38bdf8', 16);
+      spawnShock(next.homeX, next.homeY, '#7dd3fc', 96);
+      spawnFloat(next.homeX, next.homeY - 56, '❄️ 破冰解凍（本輪跳過）', '#bae6fd', 16);
       setLog(`❄️【${next.name}】仍處於絕對零度冰封狀態，跳過本回合行動！`);
       return;
     }

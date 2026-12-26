@@ -4,7 +4,7 @@ import { state, spawnFloat, spawnShock } from '../core/state.js';
 import { starStr } from '../data/monsters.js';
 import { MUTATIONS } from '../data/evolution.js';
 import { SFX } from '../core/audio.js';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale } from './skeleton.js';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js';
 
 let canvasEl = null;
 let ctx = null;
@@ -56,7 +56,7 @@ export function layoutUnits() {
   const { W, H } = viewport;
   const placeRow = (list, yPos) => {
     const n = list.length;
-    const gap = Math.min(92, (W - 38) / Math.max(1, n));
+    const gap = Math.min(114, (W - 26) / Math.max(1, n));
     const startX = W / 2 - ((n - 1) * gap) / 2;
     list.forEach((u, i) => {
       u.homeX = startX + i * gap;
@@ -67,8 +67,8 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.27);
-  placeRow(state.myUnits, H * 0.72);
+  placeRow(state.enemyUnits, H * 0.28);
+  placeRow(state.myUnits, H * 0.71);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
@@ -116,7 +116,7 @@ export function handleCanvasTap(clientX, clientY) {
   }
 
   if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return null;
-  const hitR = 44;
+  const hitR = 54;
 
   // 1. 檢查是否點到我方怪獸（交換站位）
   for (let i = 0; i < state.myUnits.length; i++) {
@@ -214,10 +214,12 @@ function drawStatusBadges(u, topY) {
 function drawUnitHUD(u, idx) {
   const { H } = viewport;
   const isPng = hasPngSkeleton(u.monId);
+  const rowCount = u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length;
+  const spriteH = getUnitSpriteHeight(u, H, rowCount);
   const rigScale = getRigScale(H, u.star);
 
-  // 血條整合到怪獸腳下銘牌，絕不遮擋頭部／臉部！
-  const footY = u.y + (isPng ? Math.round(35 * rigScale) : 25);
+  // 血條精準對齊放大後怪獸的雙腳正下方，絕不遮擋靴子或臉部！
+  const footY = u.y + (isPng ? Math.round(spriteH * 0.42 + 4) : 28);
   const label = `⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
 
   ctx.save();
@@ -257,7 +259,7 @@ function drawUnitHUD(u, idx) {
   ctx.fillText(label, u.x, textY);
 
   // 頭頂上方乾淨空間：僅放星級／異變圖示／狀態標籤（絕不壓臉）
-  let topCursor = u.y - (isPng ? Math.round(70 * rigScale) : 32);
+  let topCursor = u.y - (isPng ? Math.round(spriteH * 0.56 + 4) : 34);
   if (u.star && u.star > 1) {
     const crown = u.star >= 3 ? '👑' : '';
     ctx.fillStyle = u.star >= 3 ? '#fbbf24' : '#fde047';
@@ -1064,10 +1066,10 @@ export function drawCanvas() {
 
   if (inAction) {
     state.enemyUnits.forEach((u, i) => {
-      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); }
+      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); }
     });
     state.myUnits.forEach((u, i) => {
-      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); }
+      if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); }
     });
     ctx.fillStyle = 'rgba(4, 7, 15, 0.48)';
     ctx.fillRect(0, 0, W, H);
@@ -1084,7 +1086,7 @@ export function drawCanvas() {
         ctx.ellipse(tu.x, tu.y + 34, 38, 12, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-        drawSkeletalMonster(ctx, tu, 'idle', H);
+        drawSkeletalMonster(ctx, tu, 'idle', H, null, tu.side === 'mine' ? state.myUnits.length : state.enemyUnits.length);
         drawUnitHUD(tu, -1);
       });
     } else if (anim.targetUnit && anim.targetUnit.hp > 0) {
@@ -1096,7 +1098,7 @@ export function drawCanvas() {
       ctx.ellipse(anim.targetUnit.x, anim.targetUnit.y + 34, 38, 12, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      drawSkeletalMonster(ctx, anim.targetUnit, 'idle', H);
+      drawSkeletalMonster(ctx, anim.targetUnit, 'idle', H, null, anim.targetUnit.side === 'mine' ? state.myUnits.length : state.enemyUnits.length);
       drawUnitHUD(anim.targetUnit, -1);
     }
 
@@ -1106,7 +1108,7 @@ export function drawCanvas() {
         attackStyle: anim.attackStyle || 'default',
         progress: Math.max(0, Math.min(1, 1 - anim.timer / Math.max(0.01, anim.dur)))
       };
-      drawSkeletalMonster(ctx, anim.unit, getAnimState(anim.unit), H, animMeta);
+      drawSkeletalMonster(ctx, anim.unit, getAnimState(anim.unit), H, animMeta, anim.unit.side === 'mine' ? state.myUnits.length : state.enemyUnits.length);
       drawUnitHUD(anim.unit, -1);
       if (anim.stage === 'windup' && anim.skillName) {
         ctx.save();
@@ -1129,8 +1131,8 @@ export function drawCanvas() {
       }
     }
   } else {
-    state.enemyUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); });
-    state.myUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H); drawUnitHUD(u, i); });
+    state.enemyUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); });
+    state.myUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); });
   }
 
   drawDebris();

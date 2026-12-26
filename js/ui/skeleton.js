@@ -1,4 +1,4 @@
-// v9.0 二頭身暗黑奇幻立繪動畫引擎（Chibi Full-Body Procedural Sprite Animator）
+// v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
 import { MONSTERS } from '../data/monsters.js';
@@ -109,9 +109,19 @@ export function getMonsterPartImages(monId) {
   return img ? [img] : [];
 }
 
-
 export function getRigScale(viewportH = 540) {
-  return Math.max(0.76, Math.min(1.12, viewportH / 540));
+  return Math.max(0.85, Math.min(1.25, viewportH / 480));
+}
+
+/** 統一計算怪獸顯示高度（供立繪與血條／星級銘牌同步對齊，放大 ~1.45×） */
+export function getUnitSpriteHeight(u, viewportH = 540, rowCount = 3) {
+  const def = MONSTERS[u?.monId] || MONSTERS.blood;
+  const star = u?.star || 1;
+  const base = Math.max(116, Math.min(166, viewportH * 0.255));
+  const crowdScale = rowCount >= 4 ? 0.90 : 1.0;
+  const tierBoost = def.tier === 3 ? 1.18 : (def.tier === 2 ? 1.08 : 1.0);
+  const starScale = star >= 3 ? 1.13 : (star === 2 ? 1.06 : 1.0);
+  return base * crowdScale * tierBoost * starScale;
 }
 
 export function hasPngSkeleton(monId) {
@@ -120,16 +130,147 @@ export function hasPngSkeleton(monId) {
   return !!getPartImage(def.sprite || def.parts?.head);
 }
 
-/** 繪製二頭身暗黑奇幻怪獸（完整雙腳站姿＋動態呼吸／蓄力／衝刺／覺醒光環） */
-export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540, animMeta = null) {
+/** 多面體水晶冰棺特效（取代舊版陽春藍方框：冰錐底座＋折射晶面＋高光斜線＋裂紋＋飄散寒霧） */
+function drawFrozenCrystalCage(ctx, w, h, now) {
+  ctx.save();
+  const hw = w * 0.44;
+  const topY = -h * 1.03;
+
+  // 1. 腳底散發寒氣薄霧
+  const mist = ctx.createRadialGradient(0, -6, 6, 0, -6, hw * 1.45);
+  mist.addColorStop(0, 'rgba(186, 230, 253, 0.45)');
+  mist.addColorStop(0.6, 'rgba(56, 189, 248, 0.18)');
+  mist.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  ctx.fillStyle = mist;
+  ctx.beginPath();
+  ctx.ellipse(0, -4, hw * 1.45, h * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. 主體不規則多面體水晶冰棺
+  const pts = [
+    [-hw * 0.88, 2],
+    [-hw * 1.04, -h * 0.34],
+    [-hw * 0.78, -h * 0.86],
+    [-hw * 0.12, topY],
+    [hw * 0.68, -h * 0.90],
+    [hw * 1.02, -h * 0.40],
+    [hw * 0.86, 2]
+  ];
+  const bodyGrad = ctx.createLinearGradient(-hw, topY, hw, 0);
+  bodyGrad.addColorStop(0, 'rgba(224, 242, 254, 0.42)');
+  bodyGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.28)');
+  bodyGrad.addColorStop(1, 'rgba(2, 132, 199, 0.42)');
+
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)';
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // 3. 晶體內部稜線與折射斜面（立體感關鍵）
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+  ctx.beginPath();
+  ctx.moveTo(-hw * 0.12, topY);
+  ctx.lineTo(-hw * 0.78, -h * 0.86);
+  ctx.lineTo(-hw * 0.28, -h * 0.46);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(hw * 0.68, -h * 0.90);
+  ctx.lineTo(hw * 1.02, -h * 0.40);
+  ctx.lineTo(hw * 0.24, -h * 0.35);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-hw * 0.12, topY);
+  ctx.lineTo(-hw * 0.28, -h * 0.46);
+  ctx.lineTo(-hw * 0.88, 2);
+  ctx.moveTo(-hw * 0.28, -h * 0.46);
+  ctx.lineTo(hw * 0.24, -h * 0.35);
+  ctx.lineTo(hw * 0.68, -h * 0.90);
+  ctx.moveTo(hw * 0.24, -h * 0.35);
+  ctx.lineTo(hw * 0.86, 2);
+  ctx.stroke();
+
+  // 4. 斜向鏡面高光＋細微冰裂紋
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-hw * 0.58, -h * 0.78);
+  ctx.lineTo(-hw * 0.10, -h * 0.50);
+  ctx.moveTo(-hw * 0.44, -h * 0.60);
+  ctx.lineTo(-hw * 0.18, -h * 0.45);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(hw * 0.42, -h * 0.64);
+  ctx.lineTo(hw * 0.18, -h * 0.54);
+  ctx.lineTo(hw * 0.28, -h * 0.42);
+  ctx.moveTo(hw * 0.18, -h * 0.54);
+  ctx.lineTo(hw * 0.04, -h * 0.58);
+  ctx.stroke();
+
+  // 5. 底部尖銳破土冰錐群
+  const spikes = [
+    [-hw * 1.15, -h * 0.24, -hw * 0.92, -h * 0.02, -hw * 0.62, 3],
+    [-hw * 0.50, -h * 0.30, -hw * 0.22, 3, -hw * 0.68, 3],
+    [hw * 0.52, -h * 0.28, hw * 0.24, 3, hw * 0.72, 3],
+    [hw * 1.16, -h * 0.22, hw * 0.90, -h * 0.02, hw * 0.60, 3]
+  ];
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.lineWidth = 1.4;
+  spikes.forEach(([tx, ty, x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 6. 飄散微光冰晶粒子
+  for (let i = 0; i < 6; i++) {
+    const phase = (now * 0.7 + i * 0.37) % 1;
+    const mx = Math.sin(i * 2.3 + now * 1.4) * hw * 1.12;
+    const my = -h * (0.95 - phase * 0.85);
+    const ma = Math.sin(phase * Math.PI) * 0.85;
+    ctx.fillStyle = `rgba(224, 242, 254, ${ma})`;
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 4);
+    ctx.lineTo(mx + 3, my);
+    ctx.lineTo(mx, my + 4);
+    ctx.lineTo(mx - 3, my);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/** 繪製二頭身暗黑奇幻怪獸（完整雙腳站姿＋放大 1.45×＋多面體水晶冰棺） */
+export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540, animMeta = null, rowCount = 3) {
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const img = getPartImage(def.sprite || def.parts?.head);
   const now = performance.now() / 1000;
   const t = (u.wobble || 0) * 1.15;
   const star = u.star || 1;
-  const tierBoost = def.tier === 3 ? 1.14 : (def.tier === 2 ? 1.04 : 0.96);
-  const starScale = star >= 3 ? 1.16 : (star === 2 ? 1.07 : 1.0);
-  const baseH = Math.max(82, Math.min(118, viewportH * 0.175)) * tierBoost * starScale;
+  const baseH = getUnitSpriteHeight(u, viewportH, rowCount);
 
   // 角色座標原點在身體中心，腳底大約在 +baseH * 0.42
   const footY = u.y + baseH * 0.42;
@@ -137,13 +278,13 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
   ctx.save();
 
   // 1. 雙腳著地投影（讓角色踩穩戰場地板）
-  ctx.fillStyle = 'rgba(2, 6, 15, 0.58)';
+  ctx.fillStyle = 'rgba(2, 6, 15, 0.62)';
   ctx.beginPath();
-  ctx.ellipse(u.x, footY, baseH * 0.34, baseH * 0.10, 0, 0, Math.PI * 2);
+  ctx.ellipse(u.x, footY, baseH * 0.34, baseH * 0.095, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // 2. ★2 / ★3 腳底魔力法陣光環（覺醒感一目了然）
-  if (star >= 2 || animState === 'windup') {
+  if ((star >= 2 || animState === 'windup') && !u.frozen) {
     ctx.save();
     ctx.translate(u.x, footY);
     const ringColor = animState === 'windup'
@@ -151,11 +292,11 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
       : (star >= 3 ? '#fbbf24' : 'rgba(148, 163, 184, 0.65)');
     const pulse = 1 + Math.sin(now * 6) * 0.06;
     ctx.strokeStyle = ringColor;
-    ctx.lineWidth = star >= 3 || animState === 'windup' ? 2.4 : 1.5;
-    ctx.globalAlpha = animState === 'windup' ? 0.9 : (star >= 3 ? 0.78 : 0.45);
+    ctx.lineWidth = star >= 3 || animState === 'windup' ? 2.6 : 1.6;
+    ctx.globalAlpha = animState === 'windup' ? 0.92 : (star >= 3 ? 0.8 : 0.45);
     ctx.setLineDash(star >= 3 ? [8, 4] : [4, 4]);
     ctx.beginPath();
-    ctx.ellipse(0, 0, baseH * 0.42 * pulse, baseH * 0.13 * pulse, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, baseH * 0.42 * pulse, baseH * 0.125 * pulse, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     if (star >= 3) {
@@ -164,35 +305,37 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.ellipse(0, 0, baseH * 0.44, baseH * 0.15, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, baseH * 0.44, baseH * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  // 3. 動態姿態計算（以雙腳著地為軸心做呼吸、蓄力下蹲、出招前傾與受擊彈跳）
+  // 3. 動態姿態計算（被冰封時徹底凍僵不動！）
   const p = animMeta ? Math.max(0, Math.min(1, animMeta.progress || 0)) : 0;
   let sx = 1;
   let sy = 1;
   let rot = 0;
   let dy = 0;
 
-  if (animState === 'idle') {
-    const breath = Math.sin(t * 2.4);
-    sy = 1 + breath * 0.032;
-    sx = 1 - breath * 0.022;
-    rot = Math.sin(t * 1.2) * 0.025;
-  } else if (animState === 'windup') {
-    const crouch = Math.sin(p * Math.PI * 0.5);
-    sy = 1 - crouch * 0.14;
-    sx = 1 + crouch * 0.12;
-    rot = (u.side === 'mine' ? -0.10 : 0.10) * crouch;
-  } else if (animState === 'strike') {
-    const pop = Math.sin(p * Math.PI);
-    sy = 1 + pop * 0.14;
-    sx = 1 - pop * 0.06;
-    dy = -pop * 14;
-    rot = (u.side === 'mine' ? 0.14 : -0.14) * pop;
+  if (!u.frozen) {
+    if (animState === 'idle') {
+      const breath = Math.sin(t * 2.4);
+      sy = 1 + breath * 0.032;
+      sx = 1 - breath * 0.022;
+      rot = Math.sin(t * 1.2) * 0.025;
+    } else if (animState === 'windup') {
+      const crouch = Math.sin(p * Math.PI * 0.5);
+      sy = 1 - crouch * 0.14;
+      sx = 1 + crouch * 0.12;
+      rot = (u.side === 'mine' ? -0.10 : 0.10) * crouch;
+    } else if (animState === 'strike') {
+      const pop = Math.sin(p * Math.PI);
+      sy = 1 + pop * 0.14;
+      sx = 1 - pop * 0.06;
+      dy = -pop * 16;
+      rot = (u.side === 'mine' ? 0.14 : -0.14) * pop;
+    }
   }
 
   if (u.hitFlash > 0) {
@@ -200,46 +343,50 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
     sy *= 1 - u.hitFlash * 0.10;
   }
 
-  // 敵方怪獸朝左、我方怪獸朝右，形成對峙感
   const faceDir = u.side === 'enemy' ? -1 : 1;
 
   ctx.translate(u.x, footY + dy);
   ctx.rotate(rot);
   ctx.scale(faceDir * sx, sy);
 
+  const drawW = img ? baseH * (img.naturalWidth / Math.max(1, img.naturalHeight)) : baseH;
+  const drawH = baseH;
+
   if (img) {
-    const drawW = baseH * (img.naturalWidth / Math.max(1, img.naturalHeight));
-    const drawH = baseH;
-    // 蓄力／狂熱／覺醒外發光
-    if (animState === 'windup' || u.fervor || star >= 3) {
+    if (!u.frozen && (animState === 'windup' || u.fervor || star >= 3)) {
       ctx.shadowColor = u.fervor ? '#f97316' : (star >= 3 ? '#fbbf24' : (def.accent || def.color));
-      ctx.shadowBlur = animState === 'windup' ? 22 : (star >= 3 ? 14 : 10);
+      ctx.shadowBlur = animState === 'windup' ? 24 : (star >= 3 ? 16 : 11);
     }
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
     ctx.shadowBlur = 0;
 
-    // 受擊高對比閃紅白
+    // 冰封冷藍霜化色調（套在角色本體上）
+    if (u.frozen) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.34)';
+      ctx.fillRect(-drawW / 2, -drawH, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 受擊高對比閃白
     if (u.hitFlash > 0.05) {
+      ctx.save();
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.65, u.hitFlash * 0.65)})`;
       ctx.fillRect(-drawW / 2, -drawH, drawW, drawH);
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    // 冰封效果覆蓋
-    if (u.frozen) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
-      ctx.strokeStyle = '#bae6fd';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-drawW * 0.38, -drawH * 0.92, drawW * 0.76, drawH * 0.9, 12);
-      ctx.fill();
-      ctx.stroke();
+      ctx.restore();
     }
   } else {
-    // 載入前保底圖示
     ctx.font = `${Math.round(baseH * 0.55)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(def.icon || '⚔️', 0, -baseH * 0.32);
+  }
+
+  // 4. 多面體水晶冰棺包覆層（取消翻轉讓高光方向一致）
+  if (u.frozen) {
+    ctx.scale(faceDir, 1);
+    drawFrozenCrystalCage(ctx, drawW, drawH, now);
   }
 
   ctx.restore();
