@@ -308,11 +308,14 @@ function renderStoryTab(container) {
     btnPlay.onclick = () => {
       SFX.click();
       showStoryCard(
-        { ...scene, btn: '↩️ 返回劇情回顧' },
+        { ...scene, btn: '返回劇情回顧' },
         () => {
           hideOverlay();
           renderSanctum();
-        }
+        },
+        null,
+        null,
+        { isReplay: true }
       );
     };
     btnWrap.appendChild(btnPlay);

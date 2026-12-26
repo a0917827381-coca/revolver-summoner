@@ -637,24 +637,34 @@ function checkStageEnd() {
         showStoryCard(
           {
             ...endScene,
-            body: `${endScene.body}\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！`,
-            btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
+            settlementNote: `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`,
+            btn: '進化梯隊 · 挑戰無盡深淵'
           },
           () => showRosterUpgrade(onNextStageCb),
-          '🕯️ 前往鎮魂培育室（可切換章節）',
+          '前往鎮魂培育室',
           onOpenSanctumCb || onRestartCb
         );
       } else {
         showStoryCard(
           {
-            tag: isCh2 ? '🚂 再度征服極寒列車' : '🏆 再度稱霸六膛鎮魂場',
-            title: isCh2 ? '🚂 擊敗冰棺列車長！' : '👑 擊敗黃金大莊家！',
+            tag: isCh2 ? '再度征服極寒列車' : '再度稱霸六膛鎮魂場',
+            title: isCh2 ? '擊敗冰棺列車長' : '擊敗黃金大莊家',
             bg: endScene.bg,
-            body: `你再次擊潰最終頭目！\n\n🕯️ 通關結算：獲得 +${payout.total} 鎮魂幣（目前共有 ${state.meta.souls} 枚）！\n（完整結局隨時可在培育室「📖 劇情回顧」重看）`,
-            btn: '🔥 進化梯隊並挑戰無盡深淵（第 7 戰+）'
+            beats: [
+              {
+                side: 'right',
+                speaker: '你',
+                portrait: 'assets/portraits/player.png',
+                text: isCh2
+                  ? '（冰棺列車長再次在你槍口下崩解，永夜風雪為你讓路。）'
+                  : '（黃金大莊家再次倒下，主桌的餘燼盡數歸你掌控。）'
+              }
+            ],
+            settlementNote: `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`,
+            btn: '進化梯隊 · 挑戰無盡深淵'
           },
           () => showRosterUpgrade(onNextStageCb),
-          '🕯️ 前往鎮魂培育室（可切換章節）',
+          '前往鎮魂培育室',
           onOpenSanctumCb || onRestartCb
         );
       }

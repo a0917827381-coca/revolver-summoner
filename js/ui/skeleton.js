@@ -35,6 +35,10 @@ export function preloadAllMonsterAssets(onProgress) {
     'assets/bg/story_prologue.jpg',
     'assets/bg/story_midAct.jpg',
     'assets/bg/story_ending.jpg',
+    'assets/bg/story_ch1_gate.jpg',
+    'assets/bg/story_ch2_vip.jpg',
+    'assets/portraits/player.png',
+    'assets/portraits/npc_dealer.png',
     'assets/avatars/player.jpg',
     'assets/avatars/enemy_1.jpg',
     'assets/avatars/enemy_2.jpg',
@@ -71,7 +75,25 @@ export function preloadAllMonsterAssets(onProgress) {
     const step = () => {
       loaded += 1;
       if (onProgress) onProgress(loaded, total);
-      if (loaded >= total) resolve();
+      if (loaded >= total) {
+        // 背景靜默預載其餘半身立繪，不阻擋開局進場
+        const lazyPortraits = [
+          'enemy_1', 'enemy_2', 'enemy_3', 'enemy_4', 'enemy_5', 'enemy_6',
+          'enemy_ch2_1', 'enemy_ch2_2', 'enemy_ch2_3', 'enemy_ch2_4', 'enemy_ch2_5', 'enemy_ch2_6',
+          'npc_gambler', 'npc_rift', 'npc_frozen', 'npc_stoker'
+        ];
+        setTimeout(() => {
+          lazyPortraits.forEach(name => {
+            const u = `assets/portraits/${name}.png`;
+            if (!imageCache.has(u)) {
+              const im = new Image();
+              im.src = u;
+              imageCache.set(u, im);
+            }
+          });
+        }, 400);
+        resolve();
+      }
     };
     urls.forEach(url => {
       const img = new Image();

@@ -76,6 +76,7 @@ function stopTypewriter() {
 
 function clearStoryBg() {
   el.overlay.classList.remove('story-mode');
+  el.overlay.classList.remove('dialogue-mode');
   el.overlay.classList.remove('altar-mode');
   el.overlay.classList.remove('gameover-mode');
   el.overlay.classList.remove('event-mode');
@@ -86,6 +87,8 @@ function clearStoryBg() {
   if (bgLayer) bgLayer.remove();
   const skipHint = el.overlay.querySelector('.story-skip-hint');
   if (skipHint) skipHint.remove();
+  const dlgRoot = el.overlay.querySelector('.dlg-root');
+  if (dlgRoot) dlgRoot.remove();
 }
 
 export function setLog(msg, duration = 2300) {
@@ -146,136 +149,397 @@ export function closeCommandPicker() {
   el.cmdModal.classList.remove('open');
 }
 
-export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null) {
+/** 統一的 AVG 選單對話式舞台引擎（v8.4）：支援主線對戲＋玩家態度選單、戰間詭異賭局事件、半身立繪聚焦與通透線框按鈕 */
+function renderDialogueScene(config) {
   stopTypewriter();
   clearStoryBg();
 
-  if (scene.bg) {
-    el.overlay.classList.add('story-mode');
+  const {
+    tag = '',
+    title = '',
+    bg = '',
+    beats = [],
+    choices = [],
+    isEvent = false,
+    isReplay = false,
+    settlementNote = '',
+    btnText = '繼續',
+    onContinue = () => {},
+    btn2Text = null,
+    onBtn2 = null
+  } = config;
+
+  el.overlay.classList.add('dialogue-mode');
+  if (bg) {
     const bgLayer = document.createElement('div');
-    bgLayer.className = 'story-bg-layer';
-    bgLayer.style.backgroundImage = `url('${scene.bg}')`;
+    bgLayer.className = 'story-bg-layer dlg-bg-layer';
+    bgLayer.style.backgroundImage = `url('${bg}')`;
     el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
   }
 
-  el.ovTag.textContent = scene.tag || '';
-  el.ovTag.classList.toggle('hidden', !scene.tag);
-  el.ovTitle.textContent = scene.title;
-  el.ovTitle.style.color = '#fde68a';
-  el.rewardList.classList.add('hidden');
-
-  el.ovBtn.textContent = scene.btn || '繼續';
-  el.ovBtn.classList.add('hidden');
-  el.ovBtn.onclick = e => { e.stopPropagation(); onContinue(); };
-
-  el.ovBtn2.classList.add('hidden');
-  if (btn2Text && onBtn2) {
-    el.ovBtn2.textContent = btn2Text;
-    el.ovBtn2.onclick = e => { e.stopPropagation(); onBtn2(); };
-  }
-
-  const fullText = scene.body || '';
-  const textNode = document.createTextNode('');
-  const cursor = document.createElement('span');
-  cursor.className = 'type-cursor';
-  cursor.textContent = '▌';
+  // 隱藏舊版容器元素，改由 .dlg-root 全權接管
+  el.ovTag.classList.add('hidden');
+  el.ovTitle.textContent = '';
   el.ovSub.innerHTML = '';
-  el.ovSub.appendChild(textNode);
-  el.ovSub.appendChild(cursor);
+  el.rewardList.classList.add('hidden');
+  el.ovBtn.classList.add('hidden');
+  el.ovBtn2.classList.add('hidden');
 
-  const hint = document.createElement('div');
-  hint.className = 'story-skip-hint';
-  hint.textContent = '點擊畫面可加速顯示全文';
-  el.overlay.appendChild(hint);
+  const root = document.createElement('div');
+  root.className = 'dlg-root';
 
-  let idx = 0;
+  // 頂部極簡章節標頭 ＋ 右上「略過 ›」
+  const topBar = document.createElement('div');
+  topBar.className = 'dlg-top';
+  const headText = [tag, title].filter(Boolean).join(' · ');
+  topBar.innerHTML = `<div class="dlg-chapter-line">${headText}</div>`;
+  const skipBtn = document.createElement('button');
+  skipBtn.className = 'dlg-skip-btn';
+  skipBtn.textContent = choices.length > 0 ? '跳至選項 ›' : '略過 ›';
+  topBar.appendChild(skipBtn);
+  root.appendChild(topBar);
+
+  // 上半部 60% 半身立繪舞台（左：對手/NPC，右：主角）
+  const stage = document.createElement('div');
+  stage.className = 'dlg-stage';
+  const leftWrap = document.createElement('div');
+  leftWrap.className = 'dlg-portrait left hidden';
+  const leftImg = document.createElement('img');
+  leftImg.alt = '';
+  leftWrap.appendChild(leftImg);
+
+  const rightWrap = document.createElement('div');
+  rightWrap.className = 'dlg-portrait right hidden';
+  const rightImg = document.createElement('img');
+  rightImg.alt = '';
+  rightWrap.appendChild(rightImg);
+
+  stage.appendChild(leftWrap);
+  stage.appendChild(rightWrap);
+  root.appendChild(stage);
+
+  // 底部無框暗角漸層對話區
+  const panel = document.createElement('div');
+  panel.className = 'dlg-panel';
+
+  const fxBanner = document.createElement('div');
+  fxBanner.className = 'dlg-fx-pill hidden';
+  panel.appendChild(fxBanner);
+
+  const speakerRow = document.createElement('div');
+  speakerRow.className = 'dlg-speaker hidden';
+  panel.appendChild(speakerRow);
+
+  const textBox = document.createElement('div');
+  textBox.className = 'dlg-text';
+  panel.appendChild(textBox);
+
+  const nextHint = document.createElement('div');
+  nextHint.className = 'dlg-next-hint hidden';
+  nextHint.textContent = '點擊繼續 ▾';
+  panel.appendChild(nextHint);
+
+  const choiceList = document.createElement('div');
+  choiceList.className = 'dlg-choices hidden';
+  panel.appendChild(choiceList);
+
+  const settlementEl = document.createElement('div');
+  settlementEl.className = 'dlg-settlement hidden';
+  if (settlementNote) settlementEl.textContent = settlementNote;
+  panel.appendChild(settlementEl);
+
+  const actionRow = document.createElement('div');
+  actionRow.className = 'dlg-actions hidden';
+  panel.appendChild(actionRow);
+
+  root.appendChild(panel);
+  el.overlay.appendChild(root);
+
+  let activeQueue = [...beats];
+  let beatIdx = 0;
+  let phase = 'BEATS'; // 'BEATS' | 'CHOICES' | 'REPLY' | 'DONE'
+  let typing = false;
+  let fullCurrentText = '';
+  let textNode = null;
+  let cursorEl = null;
+
+  const updatePortraits = (beat) => {
+    const side = beat.side || 'narrator';
+    if (beat.portrait) {
+      if (side === 'right') {
+        if (rightImg.getAttribute('src') !== beat.portrait) rightImg.src = beat.portrait;
+        rightWrap.classList.remove('hidden');
+      } else if (side === 'left') {
+        if (leftImg.getAttribute('src') !== beat.portrait) leftImg.src = beat.portrait;
+        leftWrap.classList.remove('hidden');
+      }
+    }
+    leftWrap.classList.toggle('active', side === 'left');
+    leftWrap.classList.toggle('dim', side !== 'left');
+    rightWrap.classList.toggle('active', side === 'right');
+    rightWrap.classList.toggle('dim', side !== 'right');
+  };
+
+  const showFinalActions = () => {
+    phase = 'DONE';
+    skipBtn.classList.add('hidden');
+    nextHint.classList.add('hidden');
+    choiceList.classList.add('hidden');
+    if (settlementNote) settlementEl.classList.remove('hidden');
+
+    actionRow.innerHTML = '';
+    const mainBtn = document.createElement('button');
+    mainBtn.className = 'dlg-ghost-btn primary';
+    mainBtn.textContent = btnText || '繼續';
+    mainBtn.onclick = (e) => {
+      e.stopPropagation();
+      SFX.click();
+      onContinue();
+    };
+    actionRow.appendChild(mainBtn);
+
+    if (btn2Text && onBtn2) {
+      const subBtn = document.createElement('button');
+      subBtn.className = 'dlg-ghost-btn secondary';
+      subBtn.textContent = btn2Text;
+      subBtn.onclick = (e) => {
+        e.stopPropagation();
+        SFX.click();
+        onBtn2();
+      };
+      actionRow.appendChild(subBtn);
+    }
+    actionRow.classList.remove('hidden');
+  };
+
+  const showChoices = () => {
+    phase = 'CHOICES';
+    nextHint.classList.add('hidden');
+    skipBtn.classList.add('hidden');
+    choiceList.innerHTML = '';
+
+    choices.forEach((ch) => {
+      const allowed = !ch.canPick || ch.canPick();
+      const btn = document.createElement('button');
+      btn.className = `dlg-choice-btn ${isEvent ? 'is-event' : ''}`;
+      btn.disabled = !allowed;
+
+      if (isEvent) {
+        btn.innerHTML = `
+          <span class="dlg-ch-label">${ch.label}</span>
+          <span class="dlg-ch-meta">
+            <span class="dlg-ch-gain">✨ ${ch.gain}</span>
+            <span class="dlg-ch-cost ${ch.cost === '無代價' ? 'safe' : ''}">${ch.cost === '無代價' ? '無代價' : `⚠️ ${ch.cost}`}</span>
+          </span>
+        `;
+      } else {
+        const rewardHtml = (!isReplay && ch.rewardTag)
+          ? `<span class="dlg-ch-reward">${ch.rewardTag}</span>`
+          : '';
+        btn.innerHTML = `
+          <span class="dlg-ch-label">${ch.label}</span>
+          ${rewardHtml}
+        `;
+      }
+
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        if (!allowed) return;
+        SFX.cast();
+        choiceList.classList.add('hidden');
+
+        if (isEvent) {
+          const outcome = ch.execute ? ch.execute() : '';
+          updateUI();
+          speakerRow.classList.add('hidden');
+          textBox.className = 'dlg-text is-outcome';
+          textBox.textContent = outcome;
+          showFinalActions();
+          return;
+        }
+
+        // 主線回應：發放輕量態度獎勵（回顧模式不發放）
+        if (!isReplay && ch.effect) {
+          const fxMsg = ch.effect();
+          updateUI();
+          if (fxMsg) {
+            fxBanner.textContent = `✨ ${fxMsg}`;
+            fxBanner.classList.remove('hidden');
+          }
+        }
+
+        if (ch.reply && ch.reply.length > 0) {
+          phase = 'REPLY';
+          activeQueue = [...ch.reply];
+          beatIdx = 0;
+          playCurrentBeat();
+        } else {
+          showFinalActions();
+        }
+      };
+      choiceList.appendChild(btn);
+    });
+
+    choiceList.classList.remove('hidden');
+  };
+
   const finishTyping = () => {
+    if (!typing) return;
     stopTypewriter();
-    textNode.nodeValue = fullText;
-    cursor.remove();
-    hint.remove();
-    el.ovBtn.classList.remove('hidden');
-    if (btn2Text && onBtn2) el.ovBtn2.classList.remove('hidden');
+    typing = false;
+    if (textNode) textNode.nodeValue = fullCurrentText;
+    if (cursorEl) cursorEl.remove();
+
+    const isLast = beatIdx >= activeQueue.length - 1;
+    if (phase === 'BEATS' && isLast && choices.length > 0) {
+      showChoices();
+    } else if ((phase === 'BEATS' || phase === 'REPLY') && isLast) {
+      showFinalActions();
+    } else {
+      nextHint.classList.remove('hidden');
+    }
   };
 
-  typeSkipFn = finishTyping;
-  el.overlay.onclick = () => {
-    if (typeSkipFn) typeSkipFn();
+  const playCurrentBeat = () => {
+    stopTypewriter();
+    const beat = activeQueue[beatIdx];
+    if (!beat) {
+      if (phase === 'BEATS' && choices.length > 0) showChoices();
+      else showFinalActions();
+      return;
+    }
+
+    updatePortraits(beat);
+    const isNarrator = !beat.speaker || beat.side === 'narrator';
+    if (isNarrator) {
+      speakerRow.classList.add('hidden');
+    } else {
+      speakerRow.textContent = beat.speaker;
+      speakerRow.className = `dlg-speaker ${beat.side === 'right' ? 'right' : 'left'}`;
+    }
+
+    nextHint.classList.add('hidden');
+    textBox.className = `dlg-text ${isNarrator ? 'is-narrator' : ''}`;
+    fullCurrentText = beat.text || '';
+    textNode = document.createTextNode('');
+    cursorEl = document.createElement('span');
+    cursorEl.className = 'type-cursor';
+    cursorEl.textContent = '▌';
+    textBox.innerHTML = '';
+    textBox.appendChild(textNode);
+    textBox.appendChild(cursorEl);
+
+    typing = true;
+    let charIdx = 0;
+    const step = () => {
+      if (charIdx >= fullCurrentText.length) {
+        finishTyping();
+        return;
+      }
+      const ch = fullCurrentText[charIdx];
+      charIdx += 1;
+      textNode.nodeValue = fullCurrentText.slice(0, charIdx);
+      if (charIdx % 3 === 1 && ch.trim() && SFX.typeTick) SFX.typeTick();
+      const isPause = '。！？…\n'.includes(ch);
+      const delay = isPause ? 120 : (ch === '，' || ch === '、' || ch === '：' ? 75 : 28);
+      typeTimer = setTimeout(step, delay);
+    };
+    typeTimer = setTimeout(step, 90);
   };
 
-  const step = () => {
-    if (idx >= fullText.length) {
+  const handleAdvance = () => {
+    if (phase === 'CHOICES' || phase === 'DONE') return;
+    if (typing) {
       finishTyping();
       return;
     }
-    const ch = fullText[idx];
-    idx += 1;
-    textNode.nodeValue = fullText.slice(0, idx);
-    if (idx % 2 === 1 && ch.trim() && SFX.typeTick) SFX.typeTick();
-    const isPause = '。！？…\n'.includes(ch);
-    const delay = isPause ? 155 : (ch === '，' || ch === '、' || ch === '：' ? 95 : 36);
-    typeTimer = setTimeout(step, delay);
+    beatIdx += 1;
+    if (beatIdx < activeQueue.length) {
+      SFX.click();
+      playCurrentBeat();
+    } else if (phase === 'BEATS' && choices.length > 0) {
+      showChoices();
+    } else {
+      showFinalActions();
+    }
+  };
+
+  root.onclick = () => handleAdvance();
+  skipBtn.onclick = (e) => {
+    e.stopPropagation();
+    SFX.click();
+    stopTypewriter();
+    typing = false;
+    if (phase === 'BEATS' && choices.length > 0) {
+      // 直接顯示最後一拍全文並展開選項
+      beatIdx = Math.max(0, activeQueue.length - 1);
+      const lastBeat = activeQueue[beatIdx];
+      if (lastBeat) {
+        updatePortraits(lastBeat);
+        const isNarrator = !lastBeat.speaker || lastBeat.side === 'narrator';
+        if (isNarrator) speakerRow.classList.add('hidden');
+        else {
+          speakerRow.textContent = lastBeat.speaker;
+          speakerRow.className = `dlg-speaker ${lastBeat.side === 'right' ? 'right' : 'left'}`;
+        }
+        textBox.className = `dlg-text ${isNarrator ? 'is-narrator' : ''}`;
+        textBox.textContent = lastBeat.text || '';
+      }
+      showChoices();
+    } else {
+      onContinue();
+    }
   };
 
   el.overlay.classList.add('show');
-  typeTimer = setTimeout(step, 180);
+  if (activeQueue.length > 0) {
+    playCurrentBeat();
+  } else if (choices.length > 0) {
+    showChoices();
+  } else {
+    showFinalActions();
+  }
 }
 
+export function showStoryCard(scene, onContinue, btn2Text = null, onBtn2 = null, opts = {}) {
+  const beats = Array.isArray(scene.beats) && scene.beats.length > 0
+    ? scene.beats
+    : [{ side: 'narrator', text: scene.body || '' }];
 
-/** 戰間「2 選 1 詭異賭局事件」：把劇情直接做成帶代價與回報的短抉擇 */
-export function showNarrativeEvent(ev, onContinue) {
-  stopTypewriter();
-  clearStoryBg();
-  if (!ev) { onContinue(); return; }
-
-  el.overlay.classList.add('event-mode');
-  const bgLayer = document.createElement('div');
-  bgLayer.className = 'story-bg-layer';
-  bgLayer.style.backgroundImage = state.chapter === 2
-    ? "url('assets/bg/story_ch2_mid.jpg')"
-    : "url('assets/bg/altar_evolve_bg.jpg')";
-  el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
-
-  el.ovTag.textContent = ev.tag;
-  el.ovTag.classList.remove('hidden');
-  el.ovTitle.textContent = ev.title;
-  el.ovTitle.style.color = '#fde68a';
-  el.ovSub.innerHTML = `<div class="ev-prompt">${ev.prompt.replace(/\n/g, '<br/>')}</div>`;
-  el.ovBtn.classList.add('hidden');
-  el.ovBtn2.classList.add('hidden');
-  el.rewardList.classList.remove('hidden');
-  el.rewardList.innerHTML = '';
-
-  ev.choices.forEach(ch => {
-    const allowed = !ch.canPick || ch.canPick();
-    const btn = document.createElement('button');
-    btn.className = 'ev-choice-card';
-    btn.disabled = !allowed;
-    btn.innerHTML = `
-      <div class="ev-ch-title">${ch.label}</div>
-      <div class="ev-ch-tags">
-        <span class="ev-gain">✨ ${ch.gain}</span>
-        <span class="ev-cost ${ch.cost === '無代價' ? 'safe' : ''}">⚠️ ${ch.cost}</span>
-      </div>
-    `;
-    btn.onclick = () => {
-      if (!allowed) return;
-      SFX.cast();
-      const outcome = ch.execute();
-      updateUI();
-      el.rewardList.classList.add('hidden');
-      el.ovSub.innerHTML = `<div class="ev-outcome">${outcome}</div>`;
-      el.ovBtn.textContent = '▶ 繼續前往深淵培育祭壇';
-      el.ovBtn.classList.remove('hidden');
-      el.ovBtn.onclick = () => {
-        SFX.click();
-        onContinue();
-      };
-    };
-    el.rewardList.appendChild(btn);
+  renderDialogueScene({
+    tag: scene.tag || '',
+    title: scene.title || '',
+    bg: scene.bg || '',
+    beats,
+    choices: Array.isArray(scene.choices) ? scene.choices : [],
+    isEvent: false,
+    isReplay: Boolean(opts.isReplay),
+    settlementNote: scene.settlementNote || '',
+    btnText: scene.btn || '繼續',
+    onContinue,
+    btn2Text,
+    onBtn2
   });
+}
 
-  el.overlay.classList.add('show');
+/** 戰間「2 選 1 詭異賭局事件」：共用同一套 AVG 半身立繪對話舞台 */
+export function showNarrativeEvent(ev, onContinue) {
+  if (!ev) { onContinue(); return; }
+  const beats = Array.isArray(ev.beats) && ev.beats.length > 0
+    ? ev.beats
+    : [{ side: 'left', speaker: ev.speaker || ev.title, portrait: ev.portrait || '', text: ev.prompt || '' }];
+
+  renderDialogueScene({
+    tag: ev.tag || '',
+    title: ev.title || '',
+    bg: ev.bg || (state.chapter === 2 ? 'assets/bg/story_ch2_mid.jpg' : 'assets/bg/altar_evolve_bg.jpg'),
+    beats,
+    choices: Array.isArray(ev.choices) ? ev.choices : [],
+    isEvent: true,
+    isReplay: false,
+    btnText: '前往深淵祭壇',
+    onContinue
+  });
 }
 
 /** 戰後「祭壇恩賜」：3 張並排直立式古神塔羅卡 ＋ 透明線框輔助鈕（v8.3） */
