@@ -305,9 +305,9 @@ export const STORY_SCENES = {
     id: 'ending',
     unlockHint: '擊敗最終 Boss【黃金大莊家】解鎖',
     tag: '第一卷完結 · 鎮魂場崩塌',
-    title: '正面對決全破',
+    title: '掀翻主桌',
     bg: 'assets/bg/story_ending.jpg',
-    btn: '進化梯隊並挑戰無盡深淵',
+    btn: '🚂 躍上極寒列車（進入第二章）',
     beats: [
       {
         side: 'narrator',
@@ -323,20 +323,24 @@ export const STORY_SCENES = {
         side: 'left',
         speaker: '黃金大莊家',
         portrait: P.e6,
-        text: '「聽見北方的汽笛聲了嗎？下一站是〈極寒列車・雙彈清算〉……」'
+        text: '「聽見北方的汽笛聲了嗎？下一批餘燼正要運往永夜冰原——〈極寒列車・雙彈清算〉馬上發車了……」'
+      },
+      {
+        side: 'narrator',
+        text: '你從焦黑的帳本裡抽出一張結滿霜花的黑鐵車票，窗外暴風雪中傳來沉重而刺耳的鐵軌轟鳴。'
       }
     ],
     choices: [
       {
         label: '「有幾張桌子，我就掀幾張。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（你將染血左輪插回腰間，迎著北方的暴風雪轉身離去。）' }
+          { side: 'right', speaker: '你', portrait: P.player, text: '（你將染血左輪插回腰間，迎著北方暴風雪與汽笛聲躍出窗外！）' }
         ]
       },
       {
-        label: '「先把這座深淵榨乾再說。」',
+        label: '「收好這張結霜車票，追上去。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（崩塌的法陣仍在噴吐餘燼——真正的無盡試煉才剛開始。）' }
+          { side: 'right', speaker: '你', portrait: P.player, text: '（指尖傳來刺骨寒意——遠方冰原盡頭，一列哥德黑鐵列車正噴吐白煙駛來。）' }
         ]
       }
     ]
@@ -364,7 +368,7 @@ export const STORY_SCENES_CH2 = {
     beats: [
       {
         side: 'narrator',
-        text: '循著黑市帳本的座標，你在暴風雪夜躍上永不停靠的哥德黑鐵列車——寒氣瞬間結霜槍管。'
+        text: '握緊從大莊家主桌奪來的結霜車票，你在暴風雪夜迎著汽笛聲躍上永不停靠的哥德黑鐵列車——寒氣瞬間結霜槍管。'
       },
       {
         side: 'left',
@@ -598,7 +602,7 @@ export const STORY_SCENES_CH2 = {
     tag: '第二卷完結 · 冰牆崩裂',
     title: '極寒列車全破',
     bg: 'assets/bg/story_ch2_end.jpg',
-    btn: '進化梯隊並挑戰無盡深淵',
+    btn: '🕯️ 返回鎮魂培育室',
     beats: [
       {
         side: 'narrator',
@@ -623,9 +627,9 @@ export const STORY_SCENES_CH2 = {
         ]
       },
       {
-        label: '「先在無盡列車上磨利爪牙。」',
+        label: '「先回培育室整裝，再戰深海。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（燃燒的車廂化作無盡深淵戰場，新的獵物正從風雪中現身。）' }
+          { side: 'right', speaker: '你', portrait: P.player, text: '（你收起仍在發燙的左輪，海風夾雜著潮汐鐘聲在耳畔迴盪。）' }
         ]
       }
     ]

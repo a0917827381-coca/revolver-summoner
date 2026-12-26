@@ -333,7 +333,7 @@ window.onload = function () {
   initCanvas(el.canvas, el.stageWrap);
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen);
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen, () => { state.chapter = 2; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');

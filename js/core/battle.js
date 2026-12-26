@@ -54,11 +54,13 @@ const SKILL_LABELS = {
 let onNextStageCb = null;
 let onRestartCb = null;
 let onOpenSanctumCb = null;
+let onEnterCh2Cb = null;
 
-export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null) {
+export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null, onEnterCh2 = null) {
   onNextStageCb = onNextStage;
   onRestartCb = onRestart;
   onOpenSanctumCb = onOpenSanctum;
+  onEnterCh2Cb = onEnterCh2;
 }
 
 export function beginBattle() {
@@ -626,23 +628,31 @@ export function checkStageEnd() {
 
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
+      clearRunProgress();
       if (!isCh2) {
         state.meta.unlockedCh2 = true;
         saveMeta();
       }
       const payout = grantRunSouls(true);
       const endScene = pool[endKey];
+      const settlement = `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`;
+
+      const primaryBtn = isCh2 ? '🕯️ 返回鎮魂培育室' : '🚂 躍上極寒列車（進入第二章）';
+      const primaryAction = isCh2
+        ? (onOpenSanctumCb || onRestartCb)
+        : (onEnterCh2Cb || onRestartCb);
+      const secondaryBtn = isCh2 ? '🚂 重新挑戰極寒列車' : '🕯️ 先回鎮魂培育室整裝';
+      const secondaryAction = isCh2
+        ? onRestartCb
+        : (onOpenSanctumCb || onRestartCb);
+
       if (!hasSeenStory(endKey)) {
         markStorySeen(endKey);
         showStoryCard(
-          {
-            ...endScene,
-            settlementNote: `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`,
-            btn: '進化梯隊 · 挑戰無盡深淵'
-          },
-          () => showRosterUpgrade(onNextStageCb),
-          '前往鎮魂培育室',
-          onOpenSanctumCb || onRestartCb
+          { ...endScene, settlementNote: settlement, btn: primaryBtn },
+          primaryAction,
+          secondaryBtn,
+          secondaryAction
         );
       } else {
         showStoryCard(
@@ -657,15 +667,15 @@ export function checkStageEnd() {
                 portrait: 'assets/portraits/player.png',
                 text: isCh2
                   ? '（冰棺列車長再次在你槍口下崩解，永夜風雪為你讓路。）'
-                  : '（黃金大莊家再次倒下，主桌的餘燼盡數歸你掌控。）'
+                  : '（黃金大莊家再次倒下——北方冰原的汽笛聲正從門外傳來，下一站是極寒列車。）'
               }
             ],
-            settlementNote: `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`,
-            btn: '進化梯隊 · 挑戰無盡深淵'
+            settlementNote: settlement,
+            btn: primaryBtn
           },
-          () => showRosterUpgrade(onNextStageCb),
-          '前往鎮魂培育室',
-          onOpenSanctumCb || onRestartCb
+          primaryAction,
+          secondaryBtn,
+          secondaryAction
         );
       }
       return true;
