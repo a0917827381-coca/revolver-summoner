@@ -1,7 +1,7 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, saveMeta, unlockNextStage, clearRunProgress, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
-import { MONSTERS, starMult } from '../data/monsters.js';
+import { state, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js';
 import { STORY_SCENES, STORY_SCENES_CH2 } from '../data/story.js';
 import { SFX } from './audio.js';
 import { viewport, layoutUnits } from '../ui/canvas.js';
@@ -170,6 +170,13 @@ function endOfRoundCleanup() {
   state.weakpointCooldown = 0;
   state.myUnits = state.myUnits.filter(u => !u.phantom);
   [...state.myUnits, ...state.enemyUnits].forEach(u => {
+    if (u.bleed && u.bleed > 0 && u.hp > 0) {
+      const bAmt = u.bleed;
+      u.hp = Math.max(1, u.hp - bAmt);
+      spawnBurst(u.homeX, u.homeY, '#ef4444', 10);
+      spawnFloat(u.homeX, u.homeY - 46, `🩸 流血灼傷 -${bAmt}`, '#f87171', 14);
+      u.bleed = 0;
+    }
     if (u.tempAtkBonus) { u.atk = Math.max(1, u.atk - u.tempAtkBonus); u.tempAtkBonus = 0; }
     if (u.tempAtkPenalty) { u.atk += u.tempAtkPenalty; u.tempAtkPenalty = 0; }
     u.madness = false;
@@ -194,13 +201,23 @@ function pickTargetFor(attacker) {
     return { targetUnit: allies.length > 0 ? allies[0] : null, hitEnemySummoner: true, isBetrayal: true };
   }
 
+  const foes = (isMine ? state.enemyUnits : state.myUnits).filter(u => u.hp > 0);
+  if (attacker.monId === 'wolf' && foes.length > 0) {
+    if ((attacker.star || 1) >= 3) {
+      const topAtk = foes.reduce((best, c) => (c.atk > best.atk ? c : best), foes[0]);
+      return { targetUnit: topAtk, hitEnemySummoner: isMine, isBetrayal: false };
+    }
+    if ((attacker.star || 1) === 2) {
+      const lowHp = foes.reduce((best, c) => (c.hp < best.hp ? c : best), foes[0]);
+      return { targetUnit: lowHp, hitEnemySummoner: isMine, isBetrayal: false };
+    }
+  }
   if (isMine) {
     const marked = state.focusEnemyUid ? state.enemyUnits.find(u => u.uid === state.focusEnemyUid && u.hp > 0) : null;
-    const t = marked || (state.enemyUnits.length > 0 ? state.enemyUnits[0] : null);
+    const t = marked || (foes.length > 0 ? foes[0] : null);
     return { targetUnit: t, hitEnemySummoner: true, isBetrayal: false };
   }
-
-  const t = state.myUnits.length > 0 ? state.myUnits[0] : null;
+  const t = foes.length > 0 ? foes[0] : null;
   return { targetUnit: t, hitEnemySummoner: false, isBetrayal: false };
 }
 
@@ -271,7 +288,8 @@ export function stepBattle(dt) {
     const dirY = targetY < next.homeY ? -1 : 1;
     const meleeStopY = targetUnit ? targetUnit.homeY - dirY * 46 : (pick.hitEnemySummoner ? 40 : H - 40);
 
-    let skillName = pick.isBetrayal ? '👁️ 瘋狂反噬！' : (SKILL_LABELS[next.monId] || '古神襲擊');
+    const evolvedSkill = getMonsterSkill(next.monId, next.star || 1);
+    let skillName = pick.isBetrayal ? '👁️ 瘋狂反噬！' : evolvedSkill.name;
     if (isEcho) skillName = '⚡ 雙重殘影連擊！';
     else if (isFrenzy) skillName = '🩸 斬殺狂潮追擊！';
     else if ((next.star || 1) >= 3) skillName = `👑 ${skillName}`;
@@ -281,7 +299,8 @@ export function stepBattle(dt) {
       : `${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
 
     const attackStyle = ATTACK_STYLES[next.monId] || (isRanged ? 'volley' : 'dash');
-    const isAoe = !!(MONSTERS[next.monId]?.isAoe && !pick.isBetrayal);
+    const star3AoeIds = new Set(['frost_guard', 'vampire', 'archer', 'bomber', 'ice_inquisitor']);
+    const isAoe = !pick.isBetrayal && (!!MONSTERS[next.monId]?.isAoe || ((next.star || 1) >= 3 && star3AoeIds.has(next.monId)));
     const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
     const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
     const windupDur = isAoe
@@ -507,36 +526,139 @@ export function stepBattle(dt) {
 function resolveMonsterStrike(u, anim) {
   const { W, H } = viewport;
   const isMine = u.side === 'mine';
+  const star = u.star || 1;
+  const oppLaneY = isMine ? H * 0.27 : H * 0.72;
   if (anim.blockQte) anim.blockQte.active = false;
+
   let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
   if (u.mutations?.includes('boiler_core') && (u.shield || 0) > 0) {
     const boilerBonus = Math.max(2, Math.round(u.shield * 0.5));
     dmg += boilerBonus;
     spawnFloat(u.homeX, u.homeY - 66, `⚙️ 鍋爐灼熱 +${boilerBonus}`, '#fb923c', 15);
   }
+  // ❄️ 冰霜龍騎將 ★2/★3「冰川碎裂」：自身 50% 護盾轉化為額外全體傷害
+  if (u.monId === 'permafrost_mech' && star >= 2 && (u.shield || 0) > 0 && !anim.isBetrayal) {
+    const sBonus = Math.max(3, Math.round(u.shield * 0.5));
+    dmg += sBonus;
+    spawnFloat(u.homeX, u.homeY - 68, `❄️ 冰川碎裂 +${sBonus}`, '#7dd3fc', 16);
+  }
+  // 🐉 暗黑火龍 ★3 / ⚡ 雷霆瓦爾基里 ★3：終極大招額外 +15% 威力
+  if ((u.monId === 'dragon' || u.monId === 'titan') && star >= 3 && !anim.isBetrayal) {
+    dmg = Math.round(dmg * 1.15);
+  }
+  // 🐺 影狼刺客：★1 雙刃(+15%)、★3 三連影分身(+35%)
+  if (u.monId === 'wolf' && !anim.isBetrayal) {
+    if (star >= 3) dmg = Math.round(dmg * 1.35);
+    else if (star === 1) dmg = Math.round(dmg * 1.15);
+  }
   if (anim.blockQte?.blocked) {
     dmg = Math.max(1, Math.round(dmg * 0.5));
   }
 
+  // ===== 觸發專屬帥氣終極全場特效（隕石雨／審判天雷／血月十字斬／天隕冰槍／永夜血雨／賢者核彈／星環／十字裁決） =====
+  if (!anim.isBetrayal) {
+    if (u.monId === 'dragon' && star >= 3) {
+      SFX.bangLoud();
+      spawnUltimateFx('meteor_rain', oppLaneY, { count: 5, dur: 0.95 });
+      state.shake = Math.max(state.shake, 0.92);
+    } else if (u.monId === 'titan' && star >= 2) {
+      SFX.bang();
+      spawnUltimateFx('thunder_storm', oppLaneY, { count: star >= 3 ? 6 : 3, dur: star >= 3 ? 0.95 : 0.78 });
+      state.shake = Math.max(state.shake, star >= 3 ? 0.9 : 0.65);
+    } else if (u.monId === 'reaper' && star >= 3) {
+      SFX.slash();
+      spawnUltimateFx('blood_moon', oppLaneY, { dur: 0.95 });
+      state.shake = Math.max(state.shake, 0.88);
+    } else if (u.monId === 'permafrost_mech' && star >= 3) {
+      SFX.cast();
+      spawnUltimateFx('ice_lances', oppLaneY, { count: 5, dur: 0.90 });
+      state.shake = Math.max(state.shake, 0.82);
+    } else if (u.monId === 'vampire' && star >= 3) {
+      SFX.cast();
+      spawnUltimateFx('blood_rain', oppLaneY, { dur: 0.90 });
+    } else if (u.monId === 'bomber' && star >= 3) {
+      SFX.bangLoud();
+      spawnUltimateFx('alch_nuke', oppLaneY, { dur: 0.88 });
+      state.shake = Math.max(state.shake, 0.85);
+    } else if (u.monId === 'ice_inquisitor' && star >= 3) {
+      SFX.cast();
+      spawnUltimateFx('frost_ring', oppLaneY, { dur: 0.85 });
+    } else if (u.monId === 'golem' && star >= 3) {
+      SFX.slash();
+      spawnUltimateFx('dark_cross', oppLaneY, { dur: 0.82 });
+      state.shake = Math.max(state.shake, 0.72);
+    }
+  }
+
   const oppList = isMine ? state.enemyUnits : state.myUnits;
-  const aoeTargets = (anim.isAoe && !anim.isBetrayal)
-    ? oppList.filter(t => t.hp > 0)
-    : [];
+  const allyList = isMine ? state.myUnits : state.enemyUnits;
+  const oppAlive = oppList.filter(t => t.hp > 0);
   const singleTarget = anim.targetUnit && anim.targetUnit.hp > 0 ? anim.targetUnit : null;
-  const hitTargets = aoeTargets.length > 0 ? aoeTargets : (singleTarget ? [singleTarget] : []);
+
+  // 依怪獸與星級決定命中目標群（單體／前排 2 體／全場 AOE）
+  let hitTargets = [];
+  if (anim.isAoe && !anim.isBetrayal) {
+    hitTargets = oppAlive;
+  } else if (!anim.isBetrayal && star === 2 && (u.monId === 'frost_guard' || u.monId === 'vampire') && oppAlive.length > 0) {
+    hitTargets = oppAlive.slice(0, 2);
+  } else if (singleTarget) {
+    hitTargets = [singleTarget];
+  }
 
   SFX.hit();
   state.hitstop = anim.isAoe ? 0.16 : 0.13;
-  state.shake = Math.max(state.shake, anim.isAoe ? 0.68 : ((u.star || 1) >= 3 ? 0.52 : 0.36));
+  state.shake = Math.max(state.shake, anim.isAoe ? 0.68 : (star >= 3 ? 0.52 : 0.36));
+
+  // ===== 戰前自身／全隊護盾與光環類星級技能 =====
+  if (!anim.isBetrayal) {
+    if (u.monId === 'golem') {
+      if (star === 1) {
+        u.shield = (u.shield || 0) + 8;
+        spawnFloat(u.homeX, u.homeY - 58, '⚔️ 暗影護盾 +8', '#fde047', 14);
+      } else if (star === 2) {
+        allyList.filter(a => a.hp > 0).forEach(a => { a.shield = (a.shield || 0) + 10; });
+        spawnFloat(W / 2, isMine ? H * 0.66 : H * 0.32, '🛡️ 黑鋼全隊 +10 盾', '#fde047', 15);
+      } else {
+        u.shield = (u.shield || 0) + 24;
+        spawnFloat(u.homeX, u.homeY - 62, '👑 十字壁壘 +24 盾', '#fde047', 15);
+      }
+    } else if (u.monId === 'slime') {
+      if (star === 1) {
+        u.shield = (u.shield || 0) + 12;
+        spawnFloat(u.homeX, u.homeY - 58, '💀 碎骨護盾 +12', '#67e8f9', 14);
+      } else if (star === 2) {
+        u.thornsAura = true;
+        spawnFloat(u.homeX, u.homeY - 60, '💀 亡靈反震 45%！', '#a5f3fc', 15);
+      } else {
+        u.canRevive = true;
+        allyList.filter(a => a.hp > 0).forEach(a => { a.shield = (a.shield || 0) + 16; });
+        spawnFloat(W / 2, isMine ? H * 0.66 : H * 0.32, '👑 不滅骸骨壁壘 全隊 +16 盾', '#67e8f9', 16);
+      }
+    } else if (u.monId === 'titan') {
+      if (star === 1) {
+        u.shield = (u.shield || 0) + 14;
+        spawnFloat(u.homeX, u.homeY - 58, '⚡ 雷盾 +14', '#7dd3fc', 14);
+      } else if (star >= 3 && isMine) {
+        state.embers = Math.min(3, (state.embers || 0) + 1);
+        spawnFloat(W / 2, H * 0.62, '⚡ 審判天雷 餘燼 +1！', '#fde047', 16);
+      }
+    }
+  }
 
   if (hitTargets.length > 0) {
     let triggeredFrenzy = false;
+    let killsThisStrike = 0;
+
     hitTargets.forEach((target) => {
       let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
       const hadShieldBefore = (target.shield || 0) > 0;
-      if (u.special === 'shatter' && hadShieldBefore) {
+      if ((u.special === 'shatter' || (u.monId === 'golem' && star >= 3)) && hadShieldBefore) {
         effectiveDmg = Math.round(effectiveDmg * 2);
-        spawnFloat(target.homeX, target.homeY - 64, '❄️ 破盾雙倍冰傷！', '#7dd3fc', 16);
+        spawnFloat(target.homeX, target.homeY - 64, '💥 破盾雙倍傷！', '#7dd3fc', 16);
+      }
+      if (u.monId === 'blood' && star >= 2 && target.hp < target.maxHp) {
+        effectiveDmg = Math.round(effectiveDmg * (star >= 3 ? 1.35 : 1.30));
+        spawnFloat(target.homeX, target.homeY - 62, '👹 嗜血狂斬！', '#fb7185', 15);
       }
       if (u.mutations?.includes('ice_shatter') && (hadShieldBefore || target.chilled || target.frostbite)) {
         effectiveDmg = Math.round(effectiveDmg * 1.45);
@@ -545,14 +667,58 @@ function resolveMonsterStrike(u, anim) {
       if (u.mutations?.includes('frost_vein') && hadShieldBefore) {
         effectiveDmg = Math.round(effectiveDmg * 1.25);
       }
+
       const totalPool = target.hp + (target.shield || 0);
       damageUnit(target, effectiveDmg);
+
+      // 🌙 冥界死神王 ★2/★3「死兆處決」：低血線直接秒殺！
+      if (u.monId === 'reaper' && star >= 2 && !anim.isBetrayal && target.hp > 0) {
+        const execRatio = star >= 3 ? 0.40 : 0.35;
+        if (target.hp / Math.max(1, target.maxHp) <= execRatio) {
+          target.hp = 0;
+          spawnBurst(target.homeX, target.homeY, '#ef4444', 28);
+          spawnFloat(target.homeX, target.homeY - 68, '🌙 死兆處決！', '#fca5a5', 18);
+        }
+      }
+
+      if (target.hp <= 0) killsThisStrike += 1;
+
+      // 🧊 極寒法師 ★2「碎冰爆裂」：擊碎護盾時觸發全場冰爆＋直傷 Boss
+      if (u.monId === 'ice_inquisitor' && star === 2 && !anim.isBetrayal && hadShieldBefore && target.shield <= 0) {
+        oppAlive.filter(o => o !== target && o.hp > 0).forEach(o => damageUnit(o, 14));
+        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - 12);
+        else state.playerHp = Math.max(0, state.playerHp - 12);
+        spawnShock(target.homeX, target.homeY, '#38bdf8', 110);
+        spawnFloat(W / 2, isMine ? 34 : H - 34, '🧊 碎冰爆裂 -12！', '#7dd3fc', 17);
+      }
 
       if (hadShieldBefore && target.shield <= 0 && isMine && u.mutations?.includes('ice_shatter')) {
         state.enemyHp = Math.max(0, state.enemyHp - 10);
         spawnBurst(W / 2, 26, '#22d3ee', 22);
         spawnFloat(W / 2, 34, '💎 碎冰貫穿 -10！', '#67e8f9', 18);
       }
+
+      // 🐺 影狼 ★2 流血 / 🐉 暗黑火龍 ★2 烈焰灼燒
+      if (!anim.isBetrayal && target.hp > 0) {
+        if (u.monId === 'wolf' && star === 2) {
+          target.bleed = (target.bleed || 0) + 10;
+          spawnFloat(target.homeX, target.homeY - 62, '🩸 背刺流血！', '#f87171', 14);
+        } else if (u.monId === 'dragon' && star === 2) {
+          target.bleed = (target.bleed || 0) + 8;
+        } else if (u.monId === 'bomber' && star >= 3) {
+          target.vuln = true;
+          spawnFloat(target.homeX, target.homeY - 62, '🧪 賢者易傷！', '#d8b4fe', 14);
+        } else if (u.monId === 'frost_guard') {
+          const drop = Math.max(2, Math.round(target.atk * 0.2));
+          target.atk = Math.max(2, target.atk - drop);
+          target.chilled = true;
+          spawnFloat(target.homeX, target.homeY - 58, `❄️ 霜槍降攻 -${drop}`, '#7dd3fc', 13);
+        } else if (u.monId === 'titan' && star === 2) {
+          const drop = Math.max(2, Math.round(target.atk * 0.15));
+          target.atk = Math.max(2, target.atk - drop);
+        }
+      }
+
       if (u.mutations?.includes('frost_vein') && target.hp > 0) {
         const fDrop = Math.max(2, Math.round(target.atk * 0.2));
         target.atk = Math.max(2, target.atk - fDrop);
@@ -563,15 +729,17 @@ function resolveMonsterStrike(u, anim) {
       if (target.special === 'chill' && u.hp > 0) {
         const drop = Math.max(2, Math.round(u.atk * 0.2));
         u.atk = Math.max(2, u.atk - drop);
-        spawnFloat(u.homeX, u.homeY - 58, `🧊 霜骸反凍 -${drop}攻`, '#7dd3fc', 14);
+        spawnFloat(u.homeX, u.homeY - 58, `❄️ 反凍 -${drop}攻`, '#7dd3fc', 14);
       }
       target.recoilY = target.side === 'enemy' ? -28 : 28;
 
-      if (target.mutations?.includes('thorns') && u.hp > 0) {
-        const refl = Math.max(2, Math.round(effectiveDmg * 0.4));
+      // 反傷（荊棘外殼 40% 或 骨甲盾兵 ★2 亡靈反震 45%）
+      if ((target.mutations?.includes('thorns') || target.thornsAura) && u.hp > 0) {
+        const rate = target.thornsAura ? 0.45 : 0.40;
+        const refl = Math.max(2, Math.round(effectiveDmg * rate));
         damageUnit(u, refl);
-        spawnShock(target.homeX, target.homeY, '#84cc16', 62);
-        spawnFloat(u.homeX, u.homeY - 62, `🌵 荊棘反傷 -${refl}`, '#a3e635', 16);
+        spawnShock(target.homeX, target.homeY, target.thornsAura ? '#22d3ee' : '#84cc16', 62);
+        spawnFloat(u.homeX, u.homeY - 62, `${target.thornsAura ? '💀 亡靈反震' : '🌵 荊棘反傷'} -${refl}`, '#a3e635', 15);
       }
 
       if (!triggeredFrenzy && isMine && target.hp <= 0 && u.mutations?.includes('frenzy') && (u.frenzyCount || 0) < 2 && u.hp > 0) {
@@ -591,23 +759,84 @@ function resolveMonsterStrike(u, anim) {
       }
     });
 
-    if (anim.isAoe && hitTargets.length > 1) {
-      spawnFloat(W / 2, isMine ? H * 0.19 : H * 0.80, `💥 全體大招命中 ${hitTargets.length} 體！`, '#fde047', 17);
-    }
-
+    // ===== 濺射、凍結與星級連帶特效 =====
     if (!anim.isBetrayal) {
+      // ⚔️ 暗黑騎士 ★2/★3 濺射敵全體
+      if (u.monId === 'golem' && star >= 2) {
+        const spDmg = Math.max(3, Math.round(dmg * (star >= 3 ? 0.50 : 0.35)));
+        oppAlive.filter(o => !hitTargets.includes(o) && o.hp > 0).forEach(o => {
+          damageUnit(o, spDmg);
+          o.recoilY = o.side === 'enemy' ? -18 : 18;
+        });
+      }
+      // 🔫 烈焰銃手 ★2 燃燒彈幕濺射相鄰敵怪
+      if (u.monId === 'archer' && star === 2) {
+        const adj = oppAlive.find(o => !hitTargets.includes(o) && o.hp > 0);
+        if (adj) {
+          damageUnit(adj, Math.max(4, Math.round(dmg * 0.45)));
+          spawnBurst(adj.homeX, adj.homeY, '#f97316', 18);
+        }
+      }
+      // 🧪 煉金爆彈師 ★2 連鎖毒爆（濺射 40%＋擊殺再炸全場！）
+      if (u.monId === 'bomber' && star === 2) {
+        const spDmg = Math.max(4, Math.round(dmg * 0.40));
+        oppAlive.filter(o => !hitTargets.includes(o) && o.hp > 0).forEach(o => damageUnit(o, spDmg));
+        if (killsThisStrike > 0) {
+          oppAlive.filter(o => o.hp > 0).forEach(o => damageUnit(o, 14));
+          spawnShock(W / 2, oppLaneY, '#a855f7', 120);
+          spawnFloat(W / 2, oppLaneY - 52, '🧪 連鎖毒爆！全體 -14', '#d8b4fe', 16);
+        }
+      }
+      // ❄️ 冰凍控制：霜狼槍兵 ★3（凍 1 號位）、極寒法師 ★3（凍隨機 1 體）、冰霜龍騎將 ★3（凍最高攻）
+      const livingAfter = oppAlive.filter(o => o.hp > 0);
+      if (livingAfter.length > 0 && star >= 3) {
+        let freezeTarget = null;
+        if (u.monId === 'frost_guard') freezeTarget = livingAfter[0];
+        else if (u.monId === 'ice_inquisitor') freezeTarget = livingAfter[Math.floor(Math.random() * livingAfter.length)];
+        else if (u.monId === 'permafrost_mech') freezeTarget = livingAfter.reduce((b, c) => (c.atk > b.atk ? c : b), livingAfter[0]);
+        if (freezeTarget) {
+          freezeTarget.frozen = true;
+          spawnShock(freezeTarget.homeX, freezeTarget.homeY, '#38bdf8', 70);
+          spawnFloat(freezeTarget.homeX, freezeTarget.homeY - 64, '❄️ 絕對冰封！', '#bae6fd', 16);
+        }
+      }
+      // 🌙 冥界死神王 ★3：每斬殺 1 隻再劈 Boss 18 傷
+      if (u.monId === 'reaper' && star >= 3 && killsThisStrike > 0) {
+        const bonusBoss = killsThisStrike * 18;
+        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - bonusBoss);
+        else state.playerHp = Math.max(0, state.playerHp - bonusBoss);
+        spawnFloat(W / 2, isMine ? 34 : H - 34, `🌙 血月追魂 -${bonusBoss}！`, '#fca5a5', 19);
+      }
+      // 🦇 吸血鬼女王 ★2 猩紅血宴：額外幫我方最傷友軍回血；★3 永夜血雨直傷 Boss 15
+      if (u.monId === 'vampire' && star === 2) {
+        const hurtAlly = allyList.filter(a => a.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+        if (hurtAlly) {
+          hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + 12);
+          spawnFloat(hurtAlly.homeX, hurtAlly.homeY - 46, '🦇 血宴治療 +12', '#86efac', 14);
+        }
+      } else if (u.monId === 'vampire' && star >= 3) {
+        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - 15);
+        else state.playerHp = Math.max(0, state.playerHp - 15);
+        spawnFloat(W / 2, isMine ? 34 : H - 34, '🦇 永夜血雨穿透 -15！', '#fda4af', 17);
+      }
+
+      if (anim.isAoe && hitTargets.length > 1) {
+        spawnFloat(W / 2, isMine ? H * 0.19 : H * 0.80, `💥 全體大招命中 ${hitTargets.length} 體！`, '#fde047', 17);
+      }
+
       if (u.special === 'pierce') {
-        const pDmg = Math.round(8 * starMult(u.star || 1));
+        const pDmg = star >= 3 ? 18 : (star === 2 ? 12 : 8);
         if (isMine) state.enemyHp = Math.max(0, state.enemyHp - pDmg);
         else state.playerHp = Math.max(0, state.playerHp - pDmg);
-        spawnFloat(W / 2, isMine ? 30 : H - 26, `🏹 穿透直傷 -${pDmg}`, '#fde047', 17);
+        spawnFloat(W / 2, isMine ? 30 : H - 26, `🔫 烈焰穿透 -${pDmg}`, '#fde047', 17);
       }
       if (u.special === 'cleave') {
-        const cDmg = Math.round(dmg * 0.45);
+        const mult = star >= 3 ? 0.65 : (star === 2 ? 0.55 : 0.35);
+        const cDmg = Math.round(dmg * mult);
         if (isMine) state.enemyHp = Math.max(0, state.enemyHp - cDmg);
         else state.playerHp = Math.max(0, state.playerHp - cDmg);
         spawnBurst(W / 2, isMine ? 28 : H - 28, '#fbbf24', 22);
-        spawnFloat(W / 2, isMine ? 34 : H - 30, `🐉 龍息灼燒 -${cDmg}`, '#fbbf24', 18);
+        spawnFloat(W / 2, isMine ? 34 : H - 30, star >= 3 ? `☄️ 隕石爆燒 -${cDmg}` : `🐉 龍息灼燒 -${cDmg}`, '#fbbf24', 18);
       }
     }
   } else {
@@ -630,7 +859,7 @@ function resolveMonsterStrike(u, anim) {
   }
 
   if (u.special === 'vamp' && !anim.isBetrayal) {
-    const heal = Math.max(3, Math.round(dmg * ((u.star || 1) >= 2 ? 0.65 : 0.5)));
+    const heal = Math.max(3, Math.round(dmg * (star >= 2 ? 0.60 : 0.45)));
     if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
     else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + heal);
     spawnBurst(u.homeX, u.homeY, '#c084fc', 16);
@@ -714,16 +943,20 @@ function cleanupDead() {
         if (isMineSide) state.enemyHp = Math.max(0, state.enemyHp - bDmg);
         else state.playerHp = Math.max(0, state.playerHp - bDmg);
         spawnFloat(u.homeX, u.homeY - 12, `💣 深淵爆破 -${bDmg}!`, '#fb923c', 20);
-      } else if (u.special === 'split' && alive.length < 4 && !alive.some(x => x.monId === 'slime')) {
-        const hpSplit = (isMineSide && u.deathVengeance) ? 28 : 16;
-        alive.push({
-          uid: Math.random().toString(36).slice(2),
-          side: u.side, monId: 'slime', star: 1, name: '殘影黏魔', icon: '💧', color: '#22d3ee',
-          maxHp: hpSplit, hp: hpSplit, atk: (isMineSide && u.deathVengeance) ? 14 : 8, shield: 0, special: null,
-          mutations: [],
-          hitFlash: 0, powerFlash: 0.8, recoilY: 0, wobble: 0,
-          homeX: u.homeX, homeY: u.homeY, x: u.homeX, y: u.homeY
-        });
+      } else if (u.monId === 'slime' && (u.canRevive || (u.star || 1) >= 3) && !u.revivedOnce) {
+        u.revivedOnce = true;
+        u.hp = Math.max(12, Math.round(u.maxHp * 0.45));
+        u.shield = 12;
+        u.powerFlash = 1.0;
+        alive.push(u);
+        spawnShock(u.homeX, u.homeY, '#22d3ee', 95);
+        spawnFloat(u.homeX, u.homeY - 48, '💀 不滅骸骨復活！', '#a5f3fc', 18);
+      } else if (u.monId === 'blood' && (u.star || 1) >= 3) {
+        const bDmg = Math.max(12, u.atk);
+        if (isMineSide) state.enemyHp = Math.max(0, state.enemyHp - bDmg);
+        else state.playerHp = Math.max(0, state.playerHp - bDmg);
+        spawnShock(u.homeX, u.homeY, '#ef4444', 95);
+        spawnFloat(W / 2, isMineSide ? 34 : H - 34, `👹 血怒自爆 -${bDmg}！`, '#fb7185', 18);
       }
     });
     return alive;

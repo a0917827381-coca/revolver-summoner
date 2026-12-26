@@ -79,6 +79,7 @@ function startStage() {
   state.shieldBursts = [];
   state.debris = [];
   state.groundCracks = [];
+  state.ultimateFx = [];
   state.allIn = false;
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
@@ -195,6 +196,7 @@ function loop(ts) {
 
   state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
   state.groundCracks = (state.groundCracks || []).filter(c => { c.life -= dt; return c.life > 0; });
+  state.ultimateFx = (state.ultimateFx || []).filter(fx => { fx.t += dt; return fx.t < fx.dur; });
   state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
   state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
   state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });

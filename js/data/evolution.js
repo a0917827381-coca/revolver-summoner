@@ -102,19 +102,19 @@ export function getMaxMutationSlots(star = 1) {
 
 /** 3★ 古神化專屬加冕稱號（含第 2 章 3 隻極寒怪獸） */
 export const EVOLVED_TITLES = {
-  golem: '👑 滅世石魔',
-  slime: '👑 腐化古神',
-  wolf: '👑 裂隙魔狼',
-  archer: '👑 冥界骨王',
-  bomber: '👑 煉獄災星',
-  vampire: '👑 猩紅始祖',
-  dragon: '👑 終焉古龍',
-  titan: '👑 星穹主宰',
-  reaper: '👑 血月死神',
-  blood: '👑 血祭邪神',
-  frost_guard: '👑 永霜壁壘',
-  ice_inquisitor: '👑 絕對冰判',
-  permafrost_mech: '👑 冰原泰坦'
+  golem: '👑 暗黑騎士王',
+  wolf: '👑 幽冥狼王',
+  slime: '👑 不滅骸骨王',
+  frost_guard: '👑 極地狼將',
+  vampire: '👑 永夜血后',
+  archer: '👑 煉獄神銃手',
+  bomber: '👑 賢者災星',
+  ice_inquisitor: '👑 絕對零度法王',
+  dragon: '👑 滅世魔龍',
+  titan: '👑 審判女武神',
+  reaper: '👑 血月冥王',
+  permafrost_mech: '👑 永凍龍騎皇',
+  blood: '👑 猩紅惡魔皇'
 };
 
 /** 4 條召喚師永久血脈天賦 */

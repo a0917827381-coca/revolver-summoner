@@ -1138,6 +1138,7 @@ export function drawCanvas() {
   drawProjectiles();
   drawSlashes();
   drawShieldBursts();
+  drawUltimateFx(W, H);
 
   // v8.0: 戰場中央完全淨空（6 膛狀態改整合至底部圓形板機環，絕不再擋住中間怪獸的頭！）
 
@@ -1273,4 +1274,264 @@ function drawBattleActiveQte(W, H, now) {
     ctx.fillText('🛡️ 點擊格擋', 0, -r - 12);
     ctx.restore();
   }
+}
+
+/** v9.0 帥氣全場終極大招特效渲染層（隕石雨／審判天雷／血月十字斬／天隕冰槍／永夜血雨／賢者核彈／絕對零度星環／深淵十字） */
+function drawUltimateFx(W, H) {
+  const list = state.ultimateFx || [];
+  if (list.length === 0) return;
+
+  list.forEach(fx => {
+    const p = Math.max(0, Math.min(1, fx.t / Math.max(0.01, fx.dur)));
+    const fade = p < 0.72 ? 1 : Math.max(0, (1 - p) / 0.28);
+    const ty = fx.targetY;
+    ctx.save();
+
+    if (fx.type === 'meteor_rain') {
+      // 暗紅末日天幕
+      ctx.fillStyle = `rgba(127, 29, 29, ${0.38 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      const n = fx.count || 5;
+      for (let i = 0; i < n; i++) {
+        const delay = i * 0.09;
+        const mp = Math.max(0, Math.min(1, (p - delay) / 0.48));
+        if (mp <= 0) continue;
+        const landX = W * (0.14 + (i / Math.max(1, n - 1)) * 0.72);
+        const startX = landX + 95;
+        const startY = -55;
+        if (mp < 0.72) {
+          const fp = mp / 0.72;
+          const x = startX + (landX - startX) * fp;
+          const y = startY + (ty - startY) * fp;
+          // 烈焰尾跡
+          const grad = ctx.createLinearGradient(x, y, x + 55, y - 90);
+          grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+          grad.addColorStop(0.45, 'rgba(249, 115, 22, 0.85)');
+          grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 22;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 55, y - 90);
+          ctx.stroke();
+          // 隕石熔岩核心
+          ctx.fillStyle = '#451a03';
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 3.5;
+          ctx.shadowColor = '#f97316';
+          ctx.shadowBlur = 22;
+          ctx.beginPath();
+          ctx.arc(x, y, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(x - 4, y + 4, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 墜地爆炎環
+          const ep = (mp - 0.72) / 0.28;
+          const ea = Math.max(0, 1 - ep);
+          const bg = ctx.createRadialGradient(landX, ty, 4, landX, ty, 30 + ep * 75);
+          bg.addColorStop(0, `rgba(254, 249, 195, ${ea})`);
+          bg.addColorStop(0.5, `rgba(249, 115, 22, ${ea * 0.85})`);
+          bg.addColorStop(1, 'rgba(185, 28, 28, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(landX, ty, 30 + ep * 75, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (fx.type === 'thunder_storm') {
+      // 雷雲壓暗＋瞬間白金電閃
+      const flash = p < 0.22 ? (1 - p / 0.22) * 0.36 : 0;
+      ctx.fillStyle = `rgba(7, 12, 28, ${0.52 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(186, 230, 253, ${flash})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      const n = fx.count || 5;
+      for (let i = 0; i < n; i++) {
+        const delay = i * 0.06;
+        const bp = Math.max(0, Math.min(1, (p - delay) / 0.65));
+        if (bp <= 0 || bp >= 1) continue;
+        const ba = Math.sin(bp * Math.PI);
+        const bx = W * (0.12 + (i / Math.max(1, n - 1)) * 0.76);
+        const segs = 7;
+        const pts = [{ x: bx + (i % 2 ? 12 : -12), y: 0 }];
+        for (let s = 1; s < segs; s++) {
+          const jitter = Math.sin(fx.seed + i * 7 + s * 13) * 24;
+          pts.push({ x: bx + jitter, y: (ty / segs) * s });
+        }
+        pts.push({ x: bx, y: ty + 18 });
+
+        // 藍金粗電光外暈
+        ctx.strokeStyle = `rgba(56, 189, 248, ${ba * 0.85})`;
+        ctx.lineWidth = 14;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+
+        // 純白金雷柱核心
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(254, 249, 195, ${ba})`;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+
+        // 落點電弧圈
+        ctx.strokeStyle = `rgba(253, 224, 71, ${ba})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(bx, ty + 18, 22 + bp * 36, 9 + bp * 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (fx.type === 'blood_moon') {
+      // 巨型血月升起＋全屏紅黑十字斬
+      ctx.fillStyle = `rgba(15, 2, 8, ${0.58 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      const moonY = ty - 28;
+      const moonR = 54 + Math.min(1, p * 2.5) * 24;
+      const mg = ctx.createRadialGradient(W / 2, moonY, 8, W / 2, moonY, moonR * 1.45);
+      mg.addColorStop(0, `rgba(254, 202, 202, ${0.9 * fade})`);
+      mg.addColorStop(0.45, `rgba(220, 38, 38, ${0.85 * fade})`);
+      mg.addColorStop(1, 'rgba(127, 29, 29, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(W / 2, moonY, moonR * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 兩道全屏交叉血月巨刃
+      const sp = Math.min(1, p / 0.55);
+      const lines = [
+        [W * 0.04, ty - 75, W * 0.96, ty + 75],
+        [W * 0.96, ty - 75, W * 0.04, ty + 75]
+      ];
+      lines.forEach(([x1, y1, x2, y2]) => {
+        const cx2 = x1 + (x2 - x1) * sp;
+        const cy2 = y1 + (y2 - y1) * sp;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.92 * fade})`;
+        ctx.lineWidth = 22 * fade;
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 24;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(cx2, cy2);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(255, 241, 242, ${fade})`;
+        ctx.lineWidth = 6 * fade;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(cx2, cy2);
+        ctx.stroke();
+      });
+    } else if (fx.type === 'ice_lances') {
+      // 永凍天隕冰槍齊射
+      ctx.fillStyle = `rgba(8, 30, 56, ${0.38 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      const n = fx.count || 5;
+      for (let i = 0; i < n; i++) {
+        const delay = i * 0.06;
+        const lp = Math.max(0, Math.min(1, (p - delay) / 0.55));
+        if (lp <= 0) continue;
+        const lx = W * (0.14 + (i / Math.max(1, n - 1)) * 0.72);
+        const ly = -60 + (ty + 75) * Math.min(1, lp * 1.45);
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.fillStyle = `rgba(186, 230, 253, ${0.95 * fade})`;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(0, 26);
+        ctx.lineTo(-11, -38);
+        ctx.lineTo(0, -56);
+        ctx.lineTo(11, -38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (fx.type === 'blood_rain') {
+      // 永夜血雨
+      ctx.fillStyle = `rgba(88, 10, 32, ${0.34 * fade})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.82 * fade})`;
+      ctx.lineWidth = 2.6;
+      for (let i = 0; i < 26; i++) {
+        const rx = ((i * 53 + fx.seed * 19) % W);
+        const ry = ((i * 41 + p * 420) % (ty + 110));
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 26);
+        ctx.lineTo(rx - 10, ry);
+        ctx.stroke();
+      }
+    } else if (fx.type === 'alch_nuke') {
+      // 末日賢者紫金核爆
+      const r = 24 + p * 185;
+      const g = ctx.createRadialGradient(W / 2, ty, 6, W / 2, ty, r);
+      g.addColorStop(0, `rgba(254, 240, 138, ${fade})`);
+      g.addColorStop(0.45, `rgba(168, 85, 247, ${fade * 0.85})`);
+      g.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(W / 2, ty, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (fx.type === 'frost_ring') {
+      // 絕對零度星環法陣
+      ctx.save();
+      ctx.translate(W / 2, ty);
+      ctx.rotate(p * 2.2);
+      const r = 42 + Math.min(1, p * 2) * 95;
+      ctx.strokeStyle = `rgba(125, 211, 252, ${fade})`;
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a + Math.PI * 2 / 3) * r, Math.sin(a + Math.PI * 2 / 3) * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (fx.type === 'dark_cross') {
+      // 深淵十字裁決（黑金巨十字劍氣）
+      const sp = Math.min(1, p / 0.45);
+      ctx.strokeStyle = `rgba(251, 191, 36, ${fade})`;
+      ctx.lineWidth = 18 * fade;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, ty - 110 * sp);
+      ctx.lineTo(W / 2, ty + 110 * sp);
+      ctx.moveTo(W / 2 - 145 * sp, ty);
+      ctx.lineTo(W / 2 + 145 * sp, ty);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(15, 23, 42, ${fade})`;
+      ctx.lineWidth = 7 * fade;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, ty - 105 * sp);
+      ctx.lineTo(W / 2, ty + 105 * sp);
+      ctx.moveTo(W / 2 - 140 * sp, ty);
+      ctx.lineTo(W / 2 + 140 * sp, ty);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  });
 }

@@ -1,124 +1,191 @@
-// 3-Tier Courage Summon Monsters + Full Lovecraftian Cthulhu 2D Skeletal Rig Configs
-// 全部 10 隻怪獸均已對接 5 張透明底骨骼零件 PNG（body / head / armL / armR / weapon）
+// v9.0 二頭身暗黑奇幻怪獸與「每升一星招式實質進化」資料表
+// 全部 13 隻改用高精細透明底二頭身立繪（含完整雙腳站姿）與三段招式進化（★1 → ★2 → ★3）
 
-function makeParts(id) {
-  return {
-    body: `assets/monsters/${id}_body.png`,
-    head: `assets/monsters/${id}_head.png`,
-    armL: `assets/monsters/${id}_armL.png`,
-    armR: `assets/monsters/${id}_armR.png`,
-    weapon: `assets/monsters/${id}_weapon.png`
-  };
-}
-
-function makeSubParts(id) {
-  return {
-    body: `assets/monsters/${id}/body.png`,
-    head: `assets/monsters/${id}/head.png`,
-    armL: `assets/monsters/${id}/armL.png`,
-    armR: `assets/monsters/${id}/armR.png`,
-    weapon: `assets/monsters/${id}/weapon.png`
-  };
+function makeChibiParts(id) {
+  const url = `assets/chibi/${id}.png`;
+  return { sprite: url, head: url, body: url };
 }
 
 export const MONSTERS = {
   // ===== 第 1 槍：先鋒 =====
   golem: {
-    id: 'golem', tier: 1, icon: '🛡️', name: '深淵石魔', color: '#38bdf8', accent: '#6ee7b7',
-    hp: 46, atk: 11, shield: 16, trait: '厚盾前排',
+    id: 'golem', tier: 1, icon: '⚔️', name: '暗黑騎士', color: '#ef4444', accent: '#fbbf24',
+    hp: 48, atk: 12, shield: 16, trait: '★升星：重斬→盾衝→十字裁決',
     rigStyle: 'heavy',
-    parts: makeParts('golem')
-  },
-  slime: {
-    id: 'slime', tier: 1, icon: '🫧', name: '深淵黏魔', color: '#06b6d4', accent: '#67e8f9',
-    hp: 32, atk: 12, shield: 0, special: 'split', trait: '死後分裂',
-    rigStyle: 'blob',
-    parts: makeParts('slime')
+    sprite: 'assets/chibi/golem.png',
+    parts: makeChibiParts('golem'),
+    skills: [
+      { name: '暗影重斬', desc: '衝刺劈砍單體，自身 +8 護盾' },
+      { name: '黑鋼盾衝', desc: '重擊主目標＋濺射敵全體 35%＋全隊 +10 盾' },
+      { name: '深淵十字裁決', desc: '黑金十字劍氣破盾雙倍傷＋濺射全體 50%＋自身 +24 盾' }
+    ]
   },
   wolf: {
-    id: 'wolf', tier: 1, icon: '🐺', name: '廷達羅斯獵犬', color: '#60a5fa', accent: '#bae6fd',
-    hp: 30, atk: 16, shield: 0, trait: '高攻先鋒',
+    id: 'wolf', tier: 1, icon: '🐺', name: '影狼刺客', color: '#60a5fa', accent: '#bae6fd',
+    hp: 34, atk: 16, shield: 0, trait: '★升星：雙刃→背刺流血→影分身',
     rigStyle: 'beast',
-    parts: makeParts('wolf')
+    sprite: 'assets/chibi/wolf.png',
+    parts: makeChibiParts('wolf'),
+    skills: [
+      { name: '疾影雙刃', desc: '瞬移連砍單體兩刀' },
+      { name: '背刺流血', desc: '鎖定敵方最殘血目標，附加流血（回合結束扣血）' },
+      { name: '幽冥影分身', desc: '鎖定敵方最高攻目標，召喚分身狂砍三連擊' }
+    ]
+  },
+  slime: {
+    id: 'slime', tier: 1, icon: '💀', name: '骨甲盾兵', color: '#22d3ee', accent: '#a5f3fc',
+    hp: 44, atk: 11, shield: 14, trait: '★升星：盾擊→反震→不滅復活',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/slime.png',
+    parts: makeChibiParts('slime'),
+    skills: [
+      { name: '碎骨盾擊', desc: '猛撞單體並自身 +12 護盾' },
+      { name: '亡靈反震', desc: '撞擊並開啟反傷光環（挨打反彈 45% 傷害）' },
+      { name: '不滅骸骨壁壘', desc: '全隊 +16 護盾；陣亡時原地復活一次（45% 血）' }
+    ]
+  },
+  frost_guard: {
+    id: 'frost_guard', tier: 1, icon: '❄️', name: '霜狼槍兵', color: '#38bdf8', accent: '#bae6fd',
+    hp: 46, atk: 13, shield: 14, special: 'chill', trait: '★升星：寒刺→貫穿→冰牢全體',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/frost_guard.png',
+    parts: makeChibiParts('frost_guard'),
+    skills: [
+      { name: '寒冰突刺', desc: '長槍直刺並降低目標 20% 攻擊' },
+      { name: '霜槍貫穿', desc: '貫穿敵方前排 2 體並雙目標降攻 20%' },
+      { name: '極地冰牢槍陣', desc: '全場冰刺重擊＋凍結敵方 1 號位 1 回合' }
+    ]
   },
 
   // ===== 第 2 槍：菁英 =====
+  vampire: {
+    id: 'vampire', tier: 2, icon: '🦇', name: '吸血鬼女王', color: '#e11d48', accent: '#fda4af',
+    hp: 44, atk: 19, shield: 0, special: 'vamp', trait: '★升星：蝠群→血宴→永夜血雨',
+    rigStyle: 'winged',
+    sprite: 'assets/chibi/vampire.png',
+    parts: makeChibiParts('vampire'),
+    skills: [
+      { name: '鮮血蝠群', desc: '放出蝠群吸取單體並幫召喚師回血' },
+      { name: '猩紅血宴', desc: '同時吸取敵方前排 2 體，幫召喚師與最傷友軍回血' },
+      { name: '永夜血雨', desc: '全場血雨覆蓋敵軍＋全體吸血＋直傷敵 Boss 15 點' }
+    ]
+  },
   archer: {
-    id: 'archer', tier: 2, icon: '🏹', name: '古神骨弓', color: '#e2e8f0', accent: '#fde047',
-    hp: 34, atk: 20, shield: 0, special: 'pierce', trait: '穿透直傷+8',
+    id: 'archer', tier: 2, icon: '🔫', name: '烈焰銃手', color: '#f97316', accent: '#fde047',
+    hp: 36, atk: 20, shield: 0, special: 'pierce', trait: '★升星：連射→燃燒彈→六連審判',
     rigStyle: 'ranger',
-    parts: makeParts('archer')
+    sprite: 'assets/chibi/archer.png',
+    parts: makeChibiParts('archer'),
+    skills: [
+      { name: '雙槍連射', desc: '連發火彈並穿透敵方召喚師 8 傷' },
+      { name: '燃燒彈幕', desc: '命中炸開波及相鄰敵怪＋穿透 12 傷' },
+      { name: '午夜六連審判', desc: '凌空掃射 6 發烈焰彈轟炸全場＋必中穿透 Boss 18 傷' }
+    ]
   },
   bomber: {
-    id: 'bomber', tier: 2, icon: '💣', name: '自爆侍從', color: '#f97316', accent: '#fdba74',
-    hp: 28, atk: 18, shield: 0, special: 'boom', trait: '死後爆破22',
+    id: 'bomber', tier: 2, icon: '🧪', name: '煉金爆彈師', color: '#a855f7', accent: '#fb923c',
+    hp: 34, atk: 19, shield: 0, special: 'boom', trait: '★升星：燒瓶→連鎖爆→賢者核彈',
     rigStyle: 'imp',
-    parts: makeParts('bomber')
-  },
-  vampire: {
-    id: 'vampire', tier: 2, icon: '🦇', name: '夜魘蝠魔', color: '#c084fc', accent: '#e9d5ff',
-    hp: 42, atk: 18, shield: 0, special: 'vamp', trait: '幫你回血50%',
-    rigStyle: 'winged',
-    parts: makeParts('vampire')
-  },
-
-  // ===== 第 3 槍+：王牌神獸 =====
-  dragon: {
-    id: 'dragon', tier: 3, icon: '🐉', name: '星海古龍', color: '#f59e0b', accent: '#fde68a',
-    hp: 66, atk: 30, shield: 12, isAoe: true, special: 'cleave', trait: '全體龍息焚燒',
-    rigStyle: 'dragon',
-    parts: makeParts('dragon')
-  },
-  titan: {
-    id: 'titan', tier: 3, icon: '🦾', name: '星穹古神機', color: '#38bdf8', accent: '#fde047',
-    hp: 82, atk: 26, shield: 28, isAoe: true, special: 'armor', trait: '全體震地重裝',
-    rigStyle: 'heavy',
-    parts: makeParts('titan')
-  },
-  reaper: {
-    id: 'reaper', tier: 3, icon: '🔥', name: '血月戰神', color: '#ef4444', accent: '#fca5a5',
-    hp: 56, atk: 36, shield: 0, isAoe: true, special: 'vamp', trait: '全體血月收割',
-    rigStyle: 'winged',
-    parts: makeParts('reaper')
-  },
-
-  // ===== 第二章〈極寒列車〉專屬極寒古神怪獸 =====
-  frost_guard: {
-    id: 'frost_guard', tier: 1, icon: '🧊', name: '霜骸盾衛', color: '#38bdf8', accent: '#bae6fd',
-    hp: 44, atk: 12, shield: 14, special: 'chill', trait: '挨打反凍降攻20%',
-    rigStyle: 'heavy',
-    parts: makeSubParts('frost_guard')
+    sprite: 'assets/chibi/bomber.png',
+    parts: makeChibiParts('bomber'),
+    skills: [
+      { name: '烈焰燒瓶', desc: '投擲爆彈轟擊單體（死後仍會自爆）' },
+      { name: '連鎖毒爆', desc: '炸傷主目標並波及全場 40%；擊殺再引發二次爆炸' },
+      { name: '末日賢者之火', desc: '巨型紫金魔藥核彈轟炸全場＋敵全體陷入易傷' }
+    ]
   },
   ice_inquisitor: {
-    id: 'ice_inquisitor', tier: 2, icon: '❄️', name: '冰晶審判官', color: '#60a5fa', accent: '#e0f2fe',
-    hp: 36, atk: 21, shield: 0, special: 'shatter', trait: '對護盾目標雙倍傷',
+    id: 'ice_inquisitor', tier: 2, icon: '🧊', name: '極寒法師', color: '#60a5fa', accent: '#e0f2fe',
+    hp: 38, atk: 21, shield: 0, special: 'shatter', trait: '★升星：冰錐→碎冰爆→絕對零度',
     rigStyle: 'ranger',
-    parts: makeSubParts('ice_inquisitor')
-  },
-  permafrost_mech: {
-    id: 'permafrost_mech', tier: 3, icon: '🚂', name: '永凍機神', color: '#0ea5e9', accent: '#fde047',
-    hp: 78, atk: 28, shield: 20, isAoe: true, special: 'steal_shield', trait: '全體暴雪＋奪盾',
-    rigStyle: 'heavy',
-    parts: makeSubParts('permafrost_mech')
+    sprite: 'assets/chibi/ice_inquisitor.png',
+    parts: makeChibiParts('ice_inquisitor'),
+    skills: [
+      { name: '冰錐齊射', desc: '三連冰錐，對護盾目標雙倍傷' },
+      { name: '碎冰爆裂', desc: '擊碎護盾觸發全場冰爆 +14 傷並直擊 Boss 12 傷' },
+      { name: '絕對零度星環', desc: '巨大冰晶法陣壓下轟擊全場＋隨機冰封 1 隻敵怪' }
+    ]
   },
 
-  // ===== 中實彈血祭保底怪 =====
+  // ===== 第 3 槍：王牌全場大招 =====
+  dragon: {
+    id: 'dragon', tier: 3, icon: '🐉', name: '暗黑火龍', color: '#f97316', accent: '#fde047',
+    hp: 68, atk: 30, shield: 12, isAoe: true, special: 'cleave', trait: '全場大招：龍息→火海→☄️隕石雨',
+    rigStyle: 'dragon',
+    sprite: 'assets/chibi/dragon.png',
+    parts: makeChibiParts('dragon'),
+    skills: [
+      { name: '焦土龍息', desc: '【全體】暗紅龍息橫掃敵全場＋灼燒 Boss' },
+      { name: '煉獄火海', desc: '【全體】烈焰席捲全場＋敵全體灼燒流血＋重傷 Boss' },
+      { name: '☄️ 滅世隕石雨', desc: '【全體】天降 4 顆巨型燃燒隕石砸爆敵全場＋巨額爆燒 Boss' }
+    ]
+  },
+  titan: {
+    id: 'titan', tier: 3, icon: '⚡', name: '雷霆瓦爾基里', color: '#38bdf8', accent: '#fde047',
+    hp: 76, atk: 27, shield: 24, isAoe: true, special: 'armor', trait: '全場大招：雷掃→落雷→⚡審判天雷',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/titan.png',
+    parts: makeChibiParts('titan'),
+    skills: [
+      { name: '雷鳴橫掃', desc: '【全體】鎖鏈閃電貫穿敵全場＋自身 +14 護盾' },
+      { name: '天罰落雷', desc: '【全體】敵軍頭頂劈下金紫天雷柱＋敵全體降攻 15%' },
+      { name: '⚡ 眾神審判天雷', desc: '【全體】數道超粗藍金天雷連環轟落＋立刻回復 +1 格餘燼' }
+    ]
+  },
+  reaper: {
+    id: 'reaper', tier: 3, icon: '🌙', name: '冥界死神王', color: '#ef4444', accent: '#fca5a5',
+    hp: 58, atk: 34, shield: 0, isAoe: true, special: 'vamp', trait: '全場大招：收割→處決→🌙血月十字斬',
+    rigStyle: 'winged',
+    sprite: 'assets/chibi/reaper.png',
+    parts: makeChibiParts('reaper'),
+    skills: [
+      { name: '冥河收割', desc: '【全體】殘影巨鐮橫切敵全場＋自身吸血' },
+      { name: '死兆印記', desc: '【全體】血刃斬擊，血量低於 35% 敵怪直接處決秒殺' },
+      { name: '🌙 血月終焉十字斬', desc: '【全體】升起巨型血月全屏十字斬＋40% 處決＋每斬殺再劈 Boss' }
+    ]
+  },
+  permafrost_mech: {
+    id: 'permafrost_mech', tier: 3, icon: '❄️', name: '冰霜龍騎將', color: '#0ea5e9', accent: '#e0f2fe',
+    hp: 76, atk: 28, shield: 20, isAoe: true, special: 'steal_shield', trait: '全場大招：暴雪→碎冰→❄️天隕冰槍',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/permafrost_mech.png',
+    parts: makeChibiParts('permafrost_mech'),
+    skills: [
+      { name: '極寒風暴', desc: '【全體】冰藍暴雪橫掃全場（登場吸取敵全體盾）' },
+      { name: '冰川碎裂', desc: '【全體】暴雪＋把自身 50% 護盾轉為額外全體真傷' },
+      { name: '❄️ 永凍天隕冰槍', desc: '【全體】天降寒冰巨槍齊射＋強制凍結敵方最高攻怪 1 回合' }
+    ]
+  },
+
+  // ===== 中實彈血祭反噬怪 =====
   blood: {
-    id: 'blood', tier: 0, icon: '🩸', name: '狂暴血靈', color: '#f43f5e', accent: '#fda4af',
-    hp: 22, atk: 22, shield: 0, trait: '血祭反噬怪',
+    id: 'blood', tier: 0, icon: '👹', name: '血刃小鬼', color: '#f43f5e', accent: '#fda4af',
+    hp: 26, atk: 22, shield: 0, trait: '★升星：突刺→嗜血→血怒自爆',
     rigStyle: 'imp',
-    parts: makeParts('blood')
+    sprite: 'assets/chibi/blood.png',
+    parts: makeChibiParts('blood'),
+    skills: [
+      { name: '血祭突刺', desc: '高攻直衝單體' },
+      { name: '嗜血連斬', desc: '攻擊已受傷敵怪時傷害 +30%' },
+      { name: '血怒自爆', desc: '高攻狂斬 +35%＋陣亡時對敵方召喚師造成等量反噬傷' }
+    ]
   }
 };
 
 export const TIER_POOLS = [
-  ['golem', 'slime', 'wolf', 'frost_guard'],
-  ['archer', 'bomber', 'vampire', 'ice_inquisitor'],
+  ['golem', 'wolf', 'slime', 'frost_guard'],
+  ['vampire', 'archer', 'bomber', 'ice_inquisitor'],
   ['dragon', 'titan', 'reaper', 'permafrost_mech']
 ];
 
+export function getMonsterSkill(monId, star = 1) {
+  const def = MONSTERS[monId] || MONSTERS.blood;
+  const idx = Math.max(0, Math.min(2, (star || 1) - 1));
+  return (def.skills && def.skills[idx]) || { name: '暗影襲擊', desc: '' };
+}
+
 export function starMult(star) {
-  return star === 3 ? 2.1 : star === 2 ? 1.5 : 1.0;
+  return star === 3 ? 2.05 : star === 2 ? 1.48 : 1.0;
 }
 
 export function starStr(star) {

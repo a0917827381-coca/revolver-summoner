@@ -74,6 +74,7 @@ export const state = {
   shieldBursts: [],
   debris: [],
   groundCracks: [],
+  ultimateFx: [],
   particles: [],
   floats: [],
   // Run stats & Meta Progression
@@ -381,4 +382,17 @@ export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {
   }
   state.groundCracks = state.groundCracks || [];
   state.groundCracks.push({ x, y, color, radius, rays, life: 1.15, maxLife: 1.15 });
+}
+
+export function spawnUltimateFx(type, targetY, opts = {}) {
+  const dur = opts.dur || 0.85;
+  state.ultimateFx.push({
+    type,
+    targetY,
+    count: opts.count || 5,
+    color: opts.color || '#f97316',
+    t: 0,
+    dur,
+    seed: Math.random() * 100
+  });
 }
