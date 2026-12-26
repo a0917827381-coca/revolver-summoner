@@ -149,50 +149,52 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 280,
   let bodyLean = 0;
 
   if (animState === 'idle') {
+    // v8.0 沉穩深淵呼吸節奏（約 2.8～3.6 秒完整起伏一次，完全不暈眩、不抽搐）
     if (isFlying) {
-      speed = 2.3;
-      breathY = Math.sin(t * speed) * 5.6 - 3;
-      sxFactor = 1 - Math.sin(t * speed) * 0.025;
-      syFactor = 1 + Math.sin(t * speed) * 0.035;
-      armLRot = Math.sin(t * 4.2) * 0.42 - 0.25;
-      armRRot = -Math.sin(t * 4.2) * 0.42 + 0.25;
-      headTilt = Math.sin(t * speed - 0.5) * 0.12;
-      weaponRot = Math.sin(t * 3.0) * 0.18;
+      speed = 1.6;
+      breathY = Math.sin(t * speed) * 4.2 - 2.5;
+      sxFactor = 1 - Math.sin(t * speed) * 0.018;
+      syFactor = 1 + Math.sin(t * speed) * 0.022;
+      armLRot = Math.sin(t * 2.1 - 0.4) * 0.22 - 0.16;
+      armRRot = -Math.sin(t * 2.1 - 0.4) * 0.22 + 0.16;
+      headTilt = Math.sin(t * speed - 0.7) * 0.07;
+      weaponRot = Math.sin(t * speed - 1.1) * 0.09;
     } else if (rigStyle === 'heavy') {
-      speed = 1.65;
-      breathY = Math.sin(t * speed) * 2.5;
-      sxFactor = 1 + Math.sin(t * speed) * 0.035;
-      syFactor = 1 - Math.sin(t * speed) * 0.04;
-      armLRot = Math.sin(t * speed) * 0.18 - 0.1;
-      armRRot = -Math.sin(t * speed) * 0.18 + 0.12;
-      headTilt = Math.sin(t * speed - 0.8) * 0.08;
-      weaponRot = Math.sin(t * speed + 0.4) * 0.1;
+      speed = 1.25;
+      breathY = Math.sin(t * speed) * 2.0;
+      sxFactor = 1 + Math.sin(t * speed) * 0.022;
+      syFactor = 1 - Math.sin(t * speed) * 0.026;
+      armLRot = Math.sin(t * speed - 0.5) * 0.09 - 0.08;
+      armRRot = -Math.sin(t * speed - 0.5) * 0.09 + 0.08;
+      headTilt = Math.sin(t * speed - 0.9) * 0.05;
+      weaponRot = Math.sin(t * speed - 1.2) * 0.06;
     } else if (rigStyle === 'beast') {
-      speed = 3.5;
-      breathY = Math.abs(Math.sin(t * speed)) * 2.8;
-      sxFactor = 1 + Math.sin(t * speed * 2) * 0.03;
-      syFactor = 1 - Math.sin(t * speed * 2) * 0.04;
-      bodyLean = dir * 0.08 + Math.sin(t * speed) * 0.05;
-      armLRot = Math.sin(t * speed) * 0.36 - 0.2;
-      armRRot = -Math.sin(t * speed) * 0.36 + 0.2;
-      headTilt = Math.sin(t * speed) * 0.18;
-      weaponRot = Math.sin(t * speed) * 0.22;
+      speed = 1.75;
+      breathY = Math.sin(t * speed) * 2.2;
+      sxFactor = 1 + Math.sin(t * speed) * 0.02;
+      syFactor = 1 - Math.sin(t * speed) * 0.024;
+      bodyLean = dir * 0.06 + Math.sin(t * speed - 0.3) * 0.03;
+      armLRot = Math.sin(t * speed - 0.5) * 0.16 - 0.12;
+      armRRot = -Math.sin(t * speed - 0.5) * 0.16 + 0.12;
+      headTilt = Math.sin(t * speed - 0.8) * 0.08;
+      weaponRot = Math.sin(t * speed - 1.1) * 0.1;
     } else if (rigStyle === 'blob') {
-      speed = 3.2;
-      breathY = -Math.abs(Math.sin(t * speed)) * 4.2;
-      sxFactor = 1 + Math.cos(t * speed * 2) * 0.09;
-      syFactor = 1 - Math.cos(t * speed * 2) * 0.09;
-      armLRot = Math.sin(t * speed) * 0.4;
-      armRRot = -Math.sin(t * speed) * 0.4;
-      headTilt = Math.sin(t * speed) * 0.14;
+      speed = 1.6;
+      breathY = Math.sin(t * speed) * 2.6;
+      sxFactor = 1 + Math.cos(t * speed) * 0.045;
+      syFactor = 1 - Math.cos(t * speed) * 0.045;
+      armLRot = Math.sin(t * speed - 0.4) * 0.18;
+      armRRot = -Math.sin(t * speed - 0.4) * 0.18;
+      headTilt = Math.sin(t * speed - 0.8) * 0.06;
     } else {
-      breathY = Math.sin(t * speed) * (hasPngRig ? 3.5 : 2.2);
-      sxFactor = 1 - Math.sin(t * speed) * 0.035;
-      syFactor = 1 + Math.sin(t * speed) * 0.05;
-      headTilt = Math.sin(t * speed - 0.7) * 0.14;
-      armLRot = Math.sin(t * speed) * 0.3 - 0.15;
-      armRRot = -Math.sin(t * speed) * 0.3 + 0.15;
-      weaponRot = Math.sin(t * speed + 0.5) * 0.14;
+      speed = 1.45;
+      breathY = Math.sin(t * speed) * 2.2;
+      sxFactor = 1 - Math.sin(t * speed) * 0.02;
+      syFactor = 1 + Math.sin(t * speed) * 0.026;
+      headTilt = Math.sin(t * speed - 0.8) * 0.07;
+      armLRot = Math.sin(t * speed - 0.5) * 0.14 - 0.1;
+      armRRot = -Math.sin(t * speed - 0.5) * 0.14 + 0.1;
+      weaponRot = Math.sin(t * speed - 1.1) * 0.08;
     }
   }
 

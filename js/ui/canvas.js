@@ -1030,9 +1030,7 @@ export function drawCanvas() {
   drawSlashes();
   drawShieldBursts();
 
-  if (state.phase === 'ROULETTE' && !state.shotSeq) {
-    drawCylinder(W / 2, H / 2, Math.min(W, H) * 0.112);
-  }
+  // v8.0: 戰場中央完全淨空（6 膛狀態改整合至底部圓形板機環，絕不再擋住中間怪獸的頭！）
 
   if (state.shotSeq) {
     drawShotCinematic();

@@ -42,6 +42,7 @@ export const el = {
   btnCenterTrigger: document.getElementById('btnCenterTrigger'),
   centerMain: document.getElementById('centerMain'),
   centerSub: document.getElementById('centerSub'),
+  dockChambers: document.getElementById('dockChambers'),
   btnRightAction: document.getElementById('btnRightAction'),
   rightIco: document.getElementById('rightIco'),
   rightTxt: document.getElementById('rightTxt'),
@@ -60,6 +61,7 @@ export const el = {
 };
 
 let bubbleTimer = null;
+let toastTimer = null;
 let typeTimer = null;
 let typeSkipFn = null;
 
@@ -86,8 +88,16 @@ function clearStoryBg() {
   if (skipHint) skipHint.remove();
 }
 
-export function setLog(msg) {
+export function setLog(msg, duration = 2300) {
+  if (!el.logBar || !msg) return;
   el.logBar.textContent = msg;
+  el.logBar.classList.remove('hidden');
+  el.logBar.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.logBar.classList.remove('show');
+    el.logBar.classList.add('hidden');
+  }, duration);
 }
 
 export function showEnemyBubble(text, duration = 2600) {
@@ -588,7 +598,7 @@ export function updateUI() {
   if (el.hudBrand) el.hudBrand.textContent = state.chapter === 2 ? '🚂 極寒列車' : '🔫 六膛鎮魂場';
   const phoneEl = document.querySelector('.phone');
   if (phoneEl) phoneEl.classList.toggle('chapter-2', state.chapter === 2);
-  el.hudStage.textContent = state.stage <= 6 ? `第 ${state.stage}/6 戰` : `無盡 第 ${state.stage} 戰`;
+  el.hudStage.textContent = state.stage <= 6 ? `${state.stage}/6` : `無盡${state.stage}`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
   if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls} ▾`;
 
@@ -634,7 +644,8 @@ export function updateUI() {
 
   if (state.altarAffix && state.phase !== 'BATTLE') {
     el.affixBar.classList.remove('hidden');
-    el.affixBar.textContent = `${state.altarAffix.icon} ${state.altarAffix.name}：${state.altarAffix.desc}`;
+    el.affixBar.textContent = `${state.altarAffix.icon} ${state.altarAffix.name}`;
+    el.affixBar.onclick = () => setLog(`${state.altarAffix.icon} ${state.altarAffix.name}：${state.altarAffix.desc}`, 3400);
   } else {
     el.affixBar.classList.add('hidden');
   }
@@ -737,6 +748,19 @@ export function updateUI() {
     else cBtn.classList.add('mode-pull');
     el.centerMain.textContent = state.myShotsThisTurn === 0 ? '扣板機' : '再一槍';
     el.centerSub.textContent = state.allIn ? '🔥 +1★' : `實彈 ${pct}%`;
+  }
+
+  // 更新中央大圓鈕外圈的 6 顆左輪彈孔狀態（已開暗灰、未開亮金／高危轉紅）
+  if (el.dockChambers) {
+    const chDots = el.dockChambers.querySelectorAll('.ch-dot');
+    chDots.forEach((dot, idx) => {
+      const fired = idx < state.chamberIdx;
+      dot.classList.toggle('fired', fired);
+      dot.classList.toggle('live-hot', !fired && pct >= 50 && state.phase === 'ROULETTE');
+      dot.classList.toggle('hidden-dot', state.phase === 'PRE_BATTLE');
+    });
+  }
+  if (false) {
 
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
     if (el.rightIco) el.rightIco.textContent = '✋';

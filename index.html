@@ -113,70 +113,60 @@
       </div>
     </div>
 
-    <!-- Top HUD -->
-    <header class="hud">
-      <div class="brand" id="hudBrand">🔫 六膛鎮魂場</div>
-      <div class="hud-right">
-        <button class="pill soul-pill soul-btn" id="hudSouls" title="隨時開啟鎮魂培育室＆劇情回顧">🕯️ 45 ▾</button>
-        <span class="pill" id="hudStage" style="color:#67e8f9;">第 1/6 戰</span>
-        <span class="pill" id="hudRound" style="color:#fde047;">回合 1</span>
-        <button class="icon-btn" id="btnSound" title="開關音效">🔊</button>
-        <button class="icon-btn" id="btnHelp" title="玩法規則">？</button>
-      </div>
-    </header>
-
-    <!-- Enemy Summoner Strip + Speech Bubble -->
-    <section class="hp-strip top">
-      <div class="who">
-        <div class="av enemy" id="avEnemy"><img src="assets/avatars/enemy_1.jpg" alt="對手" /></div>
-        <div class="who-info">
-          <div class="who-name" id="enemyName">鐵膽牛仔・阿傑</div>
-          <div class="who-sub" id="enemySub">盯著你手上的左輪…</div>
+    <!-- Top Ultra-Slim Floating HUD (v8.0) -->
+    <header class="hud-v8">
+      <div class="hud-v8-top">
+        <div class="who-v8">
+          <div class="av enemy sm" id="avEnemy"><img src="assets/avatars/enemy_1.jpg" alt="對手" /></div>
+          <div class="enemy-hp-wrap">
+            <div class="enemy-name-line">
+              <span class="who-name" id="enemyName">鐵膽牛仔・阿傑</span>
+              <span class="hp-inline enemy" id="enemyHpTxt">75/75</span>
+            </div>
+            <div class="hp-track slim"><div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div></div>
+          </div>
+        </div>
+        <div class="hud-right-v8">
+          <button class="pill soul-pill soul-btn" id="hudSouls" title="鎮魂培育室＆劇情回顧">🕯️ 45▾</button>
+          <span class="pill stage-pill" id="hudStage">1/6</span>
+          <button class="icon-btn sm" id="btnSound" title="音效">🔊</button>
+          <button class="icon-btn sm" id="btnHelp" title="規則">？</button>
         </div>
       </div>
-      <div class="hp-box">
-        <div class="hp-num"><span style="color:#fca5a5;">敵方血量</span><span id="enemyHpTxt">75/75</span></div>
-        <div class="hp-track"><div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div></div>
+      <div class="hud-v8-sub">
+        <span class="hud-brand-mini" id="hudBrand">🔫 六膛鎮魂場</span>
+        <span class="hud-round-mini" id="hudRound">回合 1</span>
+        <button class="affix-pill-mini hidden" id="affixBar" title="點擊查看祭壇詞綴說明">🩸 血月祭壇</button>
       </div>
       <div class="speech-bubble hidden" id="enemyBubble"></div>
-    </section>
+      <span class="hidden" id="enemySub"></span>
+      <span class="hidden" id="oddsPill"></span>
+      <span class="hidden" id="ammoTxt"></span>
+      <span class="hidden" id="pctTxt"></span>
+    </header>
 
-    <!-- Dedicated Arena Status Strip (Odds & Altar Affix — Never Overlaps Monsters) -->
-    <section class="arena-info-strip" id="arenaInfoStrip">
-      <div class="odds-pill" id="oddsPill">
-        <span id="ammoTxt">💥 實彈 1 ｜ ⚪ 空彈 5</span>
-        <span class="pct low" id="pctTxt">實彈率 17%</span>
-      </div>
-      <div class="affix-bar hidden" id="affixBar">🩸 血月祭壇</div>
-    </section>
-
-    <!-- Center Vertical Arena & Shared 6-Chamber Revolver Canvas -->
-    <section class="stage-wrap" id="stageWrap">
+    <!-- Center 70%+ Panoramic Vertical Arena (ZERO Center Obstruction!) -->
+    <section class="stage-wrap stage-v8" id="stageWrap">
       <canvas id="gameCanvas"></canvas>
+      <!-- Ephemeral Floating Toast (Replaces Ugly Truncated Black Log Box) -->
+      <div class="arena-toast hidden" id="logBar"></div>
     </section>
 
-    <!-- Player Summoner Strip (Compact + Quick Roster Peek) -->
-    <section class="hp-strip bot">
-      <div class="who">
-        <div class="av player active" id="avPlayer"><img src="assets/avatars/player.jpg" alt="無名召喚師・你" /></div>
-        <div class="who-info">
-          <div class="who-name-row">
-            <span class="who-name">無名召喚師・你</span>
-            <button class="roster-peek-btn" id="btnPeekRoster" title="查看目前梯隊與異變器官">📋 梯隊</button>
+    <!-- Bottom Slim Player Strip + 6-Chamber Circular Revolver Trigger Dock -->
+    <section class="thumb-zone dock-v8">
+      <div class="player-bar-v8">
+        <button class="player-av-btn" id="btnPeekRoster" title="點擊查看梯隊與異變器官">
+          <div class="av player sm active" id="avPlayer"><img src="assets/avatars/player.jpg" alt="你" /></div>
+          <span class="av-peek-tag">📋</span>
+        </button>
+        <div class="player-hp-wrap">
+          <div class="player-hp-line">
+            <span class="player-hp-lbl">HP</span>
+            <span class="hp-inline player" id="playerHpTxt">100/100</span>
           </div>
-          <div class="who-sub" id="playerSub">輪到你對自己開槍！</div>
+          <div class="hp-track slim"><div class="hp-fill player" id="playerHpFill" style="width:100%;"></div></div>
         </div>
-      </div>
-      <div class="hp-box">
-        <div class="hp-num"><span style="color:#86efac;">我方血量</span><span id="playerHpTxt">100/100</span></div>
-        <div class="hp-track"><div class="hp-fill player" id="playerHpFill" style="width:100%;"></div></div>
-      </div>
-    </section>
-
-    <!-- Compact Circular Revolver Trigger Dock (Expanded Arena v7.0) -->
-    <section class="thumb-zone dock-v7">
-      <div class="compact-status-row">
-        <div class="ember-group">
+        <div class="ember-group v8">
           <span class="ember-label">餘燼</span>
           <div class="ember-dots" id="emberDots">
             <span class="ember-dot"></span>
@@ -185,7 +175,7 @@
           </div>
           <span class="ember-status" id="emberStatus">0/3</span>
         </div>
-        <div class="log-bar compact-log" id="logBar">扣下板機，召喚第一隻怪獸！</div>
+        <span class="hidden" id="playerSub"></span>
       </div>
 
       <div class="revolver-dock" id="revolverDock">
@@ -195,33 +185,27 @@
           <span class="ds-txt" id="allInTxt">孤注</span>
         </button>
 
-        <!-- Center Big Revolver Trigger Button (Pull / Eldritch Command / Start Battle) -->
+        <!-- Center Big 6-Chamber Circular Revolver Trigger -->
         <button class="dock-center-btn mode-pull" id="btnCenterTrigger">
-          <span class="dc-ring"></span>
+          <span class="dc-chambers" id="dockChambers">
+            <span class="ch-dot" data-i="0"></span>
+            <span class="ch-dot" data-i="1"></span>
+            <span class="ch-dot" data-i="2"></span>
+            <span class="ch-dot" data-i="3"></span>
+            <span class="ch-dot" data-i="4"></span>
+            <span class="ch-dot" data-i="5"></span>
+          </span>
           <span class="dc-main" id="centerMain">扣板機</span>
           <span class="dc-sub" id="centerSub">實彈 17%</span>
         </button>
 
-        <!-- Right Round Auxiliary Button: Pass Gun / Keep Embers & Fight -->
+        <!-- Right Round Auxiliary Button: Pass / Keep Embers & Fight -->
         <button class="dock-side-btn pass-round" id="btnRightAction" disabled>
           <span class="ds-ico" id="rightIco">✋</span>
           <span class="ds-txt" id="rightTxt">交槍</span>
         </button>
       </div>
     </section>
-
-    <!-- Quick-Peek Roster Modal (Zero Screen Space During Battle) -->
-    <div class="modal" id="rosterModal">
-      <div class="modal-card roster-modal-card">
-        <div class="modal-head">
-          <span>📋 目前召喚梯隊與異變</span>
-          <button class="icon-btn" id="btnCloseRoster">✕</button>
-        </div>
-        <div class="roster-modal-sub" id="streakTxt">本輪已開 0 槍 · 點卡片看器官說明</div>
-        <div class="roster-grid" id="rosterGrid"></div>
-        <div class="roster-modal-detail" id="rosterDetail">點擊任一梯隊卡片，查看已裝配異變器官效果。</div>
-      </div>
-    </div>
 
     <!-- Story / Evolution Altar / Victory / Defeat Overlay -->
     <div class="overlay" id="overlay">
@@ -256,6 +240,19 @@
   </div>
 
   <!-- Eldritch Command 3-of-6 Roguelike Modal -->
+  <!-- Quick-Peek Roster Modal (Properly Hidden .modal-bg) -->
+  <div class="modal-bg" id="rosterModal">
+    <div class="modal roster-modal-card">
+      <div class="modal-head">
+        <span>📋 目前召喚梯隊與異變</span>
+        <button class="icon-btn" id="btnCloseRoster">✕</button>
+      </div>
+      <div class="roster-modal-sub" id="streakTxt">本輪已開 0 槍 · 點卡片看器官說明</div>
+      <div class="roster-grid" id="rosterGrid"></div>
+      <div class="roster-modal-detail" id="rosterDetail">點擊任一梯隊卡片，查看已裝配異變器官效果。</div>
+    </div>
+  </div>
+
   <div class="modal-bg" id="cmdModal">
     <div class="modal cmd-modal">
       <div class="cmd-modal-head">

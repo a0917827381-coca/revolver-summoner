@@ -155,7 +155,7 @@ function loop(ts) {
     stepBattle(dt);
   } else {
     [...state.myUnits, ...state.enemyUnits].forEach(u => {
-      u.wobble += dt * 3.5;
+      u.wobble += dt * 1.15;
       u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 3);
       u.spawnPop = Math.max(0, (u.spawnPop || 0) - dt * 2.4);
       u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.2);

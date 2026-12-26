@@ -1836,3 +1836,231 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   line-height: 1.5;
   color: #e2e8f0;
 }
+
+/* ===== v8.0 Full-Bleed 70%+ Immersive Arena & 6-Chamber Circular Trigger ===== */
+.hud-v8 {
+  position: relative;
+  padding: 6px 10px 5px;
+  background: linear-gradient(180deg, rgba(8, 10, 18, 0.96), rgba(8, 10, 18, 0.78));
+  border-bottom: 1px solid rgba(212, 175, 110, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 6;
+}
+.hud-v8-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.who-v8 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.av.sm {
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0;
+}
+.enemy-hp-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.enemy-name-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.enemy-name-line .who-name {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hp-inline {
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.hp-inline.enemy { color: #fca5a5; }
+.hp-inline.player { color: #86efac; }
+.hp-track.slim {
+  height: 6px !important;
+}
+.hud-right-v8 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.hud-right-v8 .pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+}
+.hud-right-v8 .stage-pill {
+  color: #67e8f9;
+}
+.icon-btn.sm {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 12px !important;
+}
+.hud-v8-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.hud-brand-mini {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.hud-round-mini {
+  color: #fde047;
+  font-weight: 700;
+}
+.affix-pill-mini {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  background: rgba(59, 20, 92, 0.55);
+  color: #e9d5ff;
+  cursor: pointer;
+}
+.stage-wrap.stage-v8 {
+  flex: 1 1 auto !important;
+  min-height: 360px !important;
+  position: relative;
+}
+.arena-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0.86);
+  border: 1px solid rgba(223, 188, 120, 0.45);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arena-toast.show {
+  opacity: 1;
+}
+.arena-toast.hidden {
+  display: none;
+}
+.thumb-zone.dock-v8 {
+  padding: 6px 10px 10px !important;
+  gap: 7px !important;
+  background: linear-gradient(180deg, rgba(8, 10, 18, 0.84), rgba(6, 8, 14, 0.98));
+  border-top: 1px solid rgba(212, 175, 110, 0.22);
+}
+.player-bar-v8 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.player-av-btn {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.av-peek-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  font-size: 10px;
+  background: #0f172a;
+  border: 1px solid rgba(223, 188, 120, 0.65);
+  border-radius: 999px;
+  padding: 0 3px;
+  line-height: 1.3;
+}
+.player-hp-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.player-hp-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.player-hp-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #86efac;
+}
+.ember-group.v8 {
+  flex-shrink: 0;
+  gap: 4px;
+}
+/* 6-Chamber Dots Embedded Around Center Revolver Trigger */
+.dock-center-btn {
+  width: 92px !important;
+  height: 92px !important;
+}
+.dc-chambers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ch-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+.ch-dot[data-i="0"] { transform: rotate(0deg)   translateY(-38px); }
+.ch-dot[data-i="1"] { transform: rotate(60deg)  translateY(-38px); }
+.ch-dot[data-i="2"] { transform: rotate(120deg) translateY(-38px); }
+.ch-dot[data-i="3"] { transform: rotate(180deg) translateY(-38px); }
+.ch-dot[data-i="4"] { transform: rotate(240deg) translateY(-38px); }
+.ch-dot[data-i="5"] { transform: rotate(300deg) translateY(-38px); }
+.ch-dot.fired {
+  background: rgba(148, 163, 184, 0.25);
+  box-shadow: none;
+}
+.ch-dot.live-hot {
+  background: #f87171;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.95);
+}
+.ch-dot.hidden-dot {
+  opacity: 0;
+}
