@@ -278,7 +278,7 @@ export function showNarrativeEvent(ev, onContinue) {
   el.overlay.classList.add('show');
 }
 
-/** 戰後「🧬 深淵培育祭壇」：3 選 1 古神異變器官裝配 ＋ 共鳴進化升星（直衝 3★ 古神化）＋ 免費重骰 */
+/** 戰後「祭壇恩賜」：3 張並排直立式古神塔羅卡 ＋ 透明線框輔助鈕（v8.3） */
 export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = null, washOpen = false) {
   stopTypewriter();
   clearStoryBg();
@@ -286,26 +286,28 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
 
   el.overlay.classList.add('altar-mode');
   const bgLayer = document.createElement('div');
-  bgLayer.className = 'story-bg-layer';
+  bgLayer.className = 'story-bg-layer altar-bg-layer';
   bgLayer.style.backgroundImage = "url('assets/bg/altar_evolve_bg.jpg')";
   el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
 
-  el.ovTag.textContent = '🧬 深淵培育祭壇 · 戰後回復 +25 HP';
-  el.ovTag.classList.remove('hidden');
-  el.ovTitle.textContent = `🏆 擊敗【${state.stageSpec.name}】`;
+  el.ovTag.textContent = '';
+  el.ovTag.classList.add('hidden');
+  el.ovTitle.textContent = '祭 壇 恩 賜';
   el.ovTitle.style.color = '#fde68a';
-  el.ovSub.textContent = '選擇 1 項古神異變或升階，塑造你的專屬王牌梯隊：';
+  el.ovSub.innerHTML = `<div class="altar-sub-line">擊敗 ${state.stageSpec.name}　·　戰後 +25 HP</div>`;
   el.ovBtn.classList.add('hidden');
   el.ovBtn2.classList.add('hidden');
   el.rewardList.classList.remove('hidden');
   el.rewardList.innerHTML = '';
 
-  const tierLabels = ['第 1 槍', '第 2 槍', '第 3 槍'];
-
-  // 依序為 3 個梯隊各生成 1 個養成選項（預設 2 格異變槽；升至 3★ 古神化自動解鎖第 3 格！）
+  const tierLabels = ['第1槍', '第2槍', '第3槍'];
   const chapterMuts = getMutationsForChapter(state.chapter);
   const usedMutIds = new Set();
   let offeredCh2Mut = false;
+
+  const tarotGrid = document.createElement('div');
+  tarotGrid.className = 'tarot-grid';
+
   state.roster.forEach((cur, tIdx) => {
     const def = MONSTERS[cur.id];
     cur.mutations = cur.mutations || [];
@@ -313,22 +315,20 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
     const availMuts = chapterMuts.filter(m => !cur.mutations.includes(m.id) && !usedMutIds.has(m.id));
     const offerMutation = cur.mutations.length < maxSlots && availMuts.length > 0 && (cur.star >= 3 || tIdx < 2 || Math.random() < 0.65);
 
-    // 建立目前槽位狀態列（顯示已裝器官＋空槽＋3★解鎖鎖頭）
-    const slotChips = [];
+    // 極簡 3 顆槽位小點（已裝紫點 / 空槽空心 / 3★鎖）
+    const slotDots = [];
     for (let s = 0; s < 3; s++) {
       if (s < cur.mutations.length) {
-        const mu = MUTATIONS[cur.mutations[s]];
-        slotChips.push(`<span class="rc-slot-chip filled">${mu ? `${mu.icon} ${mu.name}` : '已裝'}</span>`);
+        slotDots.push('<span class="tc-dot filled" title="已裝異變"></span>');
       } else if (s < maxSlots) {
-        slotChips.push(`<span class="rc-slot-chip empty">空槽</span>`);
+        slotDots.push('<span class="tc-dot empty" title="空異變槽"></span>');
       } else {
-        slotChips.push(`<span class="rc-slot-chip locked">🔒 3★解鎖</span>`);
+        slotDots.push('<span class="tc-dot locked" title="3★解鎖第3格">🔒</span>');
       }
     }
-    const slotsHtml = `<div class="rc-slots"><span class="rc-slot-count">槽位 ${cur.mutations.length}/${maxSlots}</span>${slotChips.join('')}</div>`;
+    const dotsHtml = `<div class="tc-dots">${slotDots.join('')}</div>`;
 
-    const btn = document.createElement('button');
-    btn.className = `reward-card ${offerMutation ? 'mut-offer' : 'star-offer'}`;
+    const card = document.createElement('button');
 
     if (offerMutation) {
       let pool = availMuts;
@@ -343,21 +343,21 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
       if (mut.chapterOnly === 2) offeredCh2Mut = true;
       usedMutIds.add(mut.id);
       const isCh2Mut = mut.chapterOnly === 2;
-      btn.innerHTML = `
-        <div class="rc-left">
-          <div class="rc-icon-stack">
-            <img class="rc-mut-img" src="${mut.img}" alt="${mut.name}" />
-            <img class="rc-mon-mini" src="${def.parts.head}" alt="${def.name}" />
-          </div>
-          <div>
-            <div class="rc-title">🧬 ${tierLabels[tIdx]}【${def.name}】裝配「${mut.name}」</div>
-            <div class="rc-desc">${mut.desc}</div>
-            ${slotsHtml}
-          </div>
+      card.className = `tarot-card mut-card ${isCh2Mut ? 'ch2-card' : ''}`;
+      card.innerHTML = `
+        <div class="tc-who">
+          <span class="tc-tier">${tierLabels[tIdx]}</span>
+          <span class="tc-mon">${def.name}</span>
         </div>
-        <span class="rc-badge mut ${isCh2Mut ? 'ch2-mut' : ''}">${isCh2Mut ? `❄️ ${mut.tag}` : mut.tag}</span>
+        <div class="tc-art">
+          <img class="tc-img" src="${mut.img}" alt="${mut.name}" />
+          <img class="tc-mon-badge" src="${def.parts.head}" alt="${def.name}" />
+        </div>
+        <div class="tc-title">${mut.name}</div>
+        <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
+        ${dotsHtml}
       `;
-      btn.addEventListener('click', () => {
+      card.addEventListener('click', () => {
         cur.mutations.push(mut.id);
         SFX.upgrade();
         onNextStage();
@@ -367,34 +367,38 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
       const lvMult = getMonsterLevelMult(state.meta.monLevels[cur.id] || 1);
       const m = starMult(nextStar) * lvMult;
       const isCrown = nextStar === 3;
-      const nextName = isCrown && EVOLVED_TITLES[cur.id] ? EVOLVED_TITLES[cur.id] : def.name;
-      btn.innerHTML = `
-        <div class="rc-left">
-          <img class="reward-thumb" src="${def.parts.head}" alt="${def.name}" />
-          <div>
-            <div class="rc-title">${isCrown ? '👑 古神化！' : '★ 升階！'}${tierLabels[tIdx]} ${nextName} ${starStr(nextStar)}</div>
-            <div class="rc-desc">攻 ${Math.round(def.atk * m)} · 血 ${Math.round(def.hp * m)}${isCrown ? ' · 解鎖第 3 異變槽、古神金環與強化斬擊！' : ` · ${def.trait}`}</div>
-            ${slotsHtml}
-          </div>
+      card.className = `tarot-card star-card ${isCrown ? 'crown-card' : ''}`;
+      card.innerHTML = `
+        <div class="tc-who">
+          <span class="tc-tier">${tierLabels[tIdx]}</span>
+          <span class="tc-mon">${def.name}</span>
         </div>
-        <span class="rc-badge star">${isCrown ? '古神化+開槽' : `升 ${nextStar}★`}</span>
+        <div class="tc-art star">
+          <img class="tc-img star" src="${def.parts.head}" alt="${def.name}" />
+          <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
+        </div>
+        <div class="tc-title">${isCrown ? '古神覺醒' : `升至 ${nextStar}★`}</div>
+        <div class="tc-desc">攻${Math.round(def.atk * m)} 血${Math.round(def.hp * m)}${isCrown ? ' · 開第3槽' : ''}</div>
+        ${dotsHtml}
       `;
-      btn.addEventListener('click', () => {
+      card.addEventListener('click', () => {
         cur.star = nextStar;
         SFX.upgrade();
         onNextStage();
       });
     }
-    el.rewardList.appendChild(btn);
+    tarotGrid.appendChild(card);
   });
 
-  // 底部輔助選項：補血＋最大血量、以及「👁️ 深淵凝視」免費重骰
+  el.rewardList.appendChild(tarotGrid);
+
+  // 底部透明細線框輔助按鈕列
   const subRow = document.createElement('div');
-  subRow.className = 'reward-sub-row';
+  subRow.className = 'altar-ghost-row';
 
   const healBtn = document.createElement('button');
-  healBtn.className = 'secondary-btn';
-  healBtn.textContent = '❤️ 最大血量 +20 並補滿血';
+  healBtn.className = 'altar-ghost-btn heal';
+  healBtn.textContent = '❤️ 血量上限 +20 並補滿';
   healBtn.addEventListener('click', () => {
     state.playerMaxHp += 20;
     state.playerHp = state.playerMaxHp;
@@ -405,8 +409,8 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
 
   if (remRerolls > 0) {
     const rerollBtn = document.createElement('button');
-    rerollBtn.className = 'secondary-btn reroll-btn';
-    rerollBtn.textContent = `🎲 重骰選項 (${remRerolls})`;
+    rerollBtn.className = 'altar-ghost-btn reroll';
+    rerollBtn.textContent = `🎲 重骰 (${remRerolls})`;
     rerollBtn.addEventListener('click', () => {
       SFX.click();
       showRosterUpgrade(onNextStage, remRerolls - 1);
@@ -416,7 +420,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
 
   el.rewardList.appendChild(subRow);
 
-  // 🧪 鎮魂幣洗器官面板（只要任一梯隊已有裝配器官即可開啟：重洗 🕯️15 ／ 摘除騰槽 🕯️10）
+  // 🧪 鎮魂幣洗器官（有已裝器官才顯示，透明細線框收合）
   const hasAnyMut = state.roster.some(r => (r.mutations || []).length > 0);
   if (hasAnyMut) {
     const WASH_REROLL_COST = 15;
@@ -425,10 +429,10 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
     washWrap.className = 'wash-wrap';
 
     const toggleBtn = document.createElement('button');
-    toggleBtn.className = `secondary-btn wash-toggle-btn ${washOpen ? 'active' : ''}`;
+    toggleBtn.className = `altar-ghost-btn wash-toggle-btn ${washOpen ? 'active' : ''}`;
     toggleBtn.textContent = washOpen
-      ? `▲ 收起鎮魂幣洗器官（持有 🕯️ ${state.meta.souls}）`
-      : `🧪 鎮魂幣洗器官（持有 🕯️ ${state.meta.souls} · 重洗 15 / 摘除 10）`;
+      ? `▲ 收起洗器官（🕯️ ${state.meta.souls}）`
+      : `🧪 鎮魂幣洗器官（🕯️ ${state.meta.souls}）`;
     washWrap.appendChild(toggleBtn);
 
     const panel = document.createElement('div');
@@ -455,8 +459,8 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <div class="wash-info">
             <img class="wash-ico" src="${mu.img}" alt="${mu.name}" />
             <div>
-              <div class="wash-title">${tierLabels[tIdx]}【${def.name}】· ${mu.icon} ${mu.name}</div>
-              <div class="wash-desc">${mu.desc}</div>
+              <div class="wash-title">${tierLabels[tIdx]} ${def.name} · ${mu.name}</div>
+              <div class="wash-desc">${mu.shortDesc || mu.desc}</div>
             </div>
           </div>
           <div class="wash-btns"></div>
@@ -466,7 +470,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
         const btnWash = document.createElement('button');
         btnWash.className = 'wash-act-btn reroll';
         btnWash.disabled = state.meta.souls < WASH_REROLL_COST || candidates.length === 0;
-        btnWash.textContent = `🎲 重洗 🕯️${WASH_REROLL_COST}`;
+        btnWash.textContent = `🎲 🕯️${WASH_REROLL_COST}`;
         btnWash.onclick = () => {
           if (state.meta.souls < WASH_REROLL_COST || candidates.length === 0) return;
           state.meta.souls -= WASH_REROLL_COST;
@@ -478,7 +482,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           showRosterUpgrade(
             onNextStage,
             remRerolls,
-            `✨ 已花費 🕯️${WASH_REROLL_COST} 將【${def.name}】的「${mu.name}」洗成「${nextMut.icon} ${nextMut.name}」！`,
+            `✨ 已將 ${def.name} 的「${mu.name}」重洗為「${nextMut.name}」`,
             true
           );
         };
@@ -487,7 +491,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
         const btnDel = document.createElement('button');
         btnDel.className = 'wash-act-btn remove';
         btnDel.disabled = state.meta.souls < WASH_REMOVE_COST;
-        btnDel.textContent = `✂️ 摘除 🕯️${WASH_REMOVE_COST}`;
+        btnDel.textContent = `✂️ 🕯️${WASH_REMOVE_COST}`;
         btnDel.onclick = () => {
           if (state.meta.souls < WASH_REMOVE_COST) return;
           state.meta.souls -= WASH_REMOVE_COST;
@@ -498,7 +502,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           showRosterUpgrade(
             onNextStage,
             remRerolls,
-            `✂️ 已花費 🕯️${WASH_REMOVE_COST} 摘除【${def.name}】的「${mu.name}」，空出 1 格異變槽！`,
+            `✂️ 已摘除 ${def.name} 的「${mu.name}」`,
             true
           );
         };
@@ -513,8 +517,8 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
       const nowHidden = panel.classList.toggle('hidden');
       toggleBtn.classList.toggle('active', !nowHidden);
       toggleBtn.textContent = !nowHidden
-        ? `▲ 收起鎮魂幣洗器官（持有 🕯️ ${state.meta.souls}）`
-        : `🧪 鎮魂幣洗器官（持有 🕯️ ${state.meta.souls} · 重洗 15 / 摘除 10）`;
+        ? `▲ 收起洗器官（🕯️ ${state.meta.souls}）`
+        : `🧪 鎮魂幣洗器官（🕯️ ${state.meta.souls}）`;
     };
 
     washWrap.appendChild(panel);
@@ -534,59 +538,33 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   bgLayer.style.backgroundImage = "url('assets/bg/gameover_bg.jpg')";
   el.overlay.insertBefore(bgLayer, el.overlay.firstChild);
 
-  el.ovTag.textContent = state.chapter === 2 ? '💀 鎮魂清算 · 凍結於極寒列車' : '💀 鎮魂清算 · 命懸六膛';
-  el.ovTag.classList.remove('hidden');
+  el.ovTag.textContent = '';
+  el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '召 喚 師 殞 落';
 
   const epitaph = state.chapter === 2
-    ? '「極寒列車的汽笛漸遠，你的意識永遠留在了結霜的車廂裡…」'
-    : '「左輪的硝煙尚未散去，你的意識已被深淵徹底吞沒…」';
+    ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
+    : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」';
 
-  const payoutHtml = payout ? `
-    <div class="go-payout">
-      <div class="go-payout-top">
-        <span class="go-payout-label">🕯️ 鎮魂結算</span>
-        <span class="go-payout-gain">+${payout.total} 枚</span>
-        <span class="go-payout-total">持有 🕯️ ${state.meta.souls}</span>
-      </div>
-      <div class="go-payout-detail">勝場 +${payout.fromWins} · 空槍 +${payout.fromBlanks} · 孤注一擲 +${payout.fromAllIns}</div>
-    </div>
-  ` : '';
+  const soulLine = payout
+    ? `止步 第 ${state.stage} 戰　·　🕯️ +${payout.total}（持有 ${state.meta.souls}）`
+    : `止步 第 ${state.stage} 戰`;
 
   el.ovSub.innerHTML = `
     <div class="go-epitaph">${epitaph}</div>
-    <div class="go-card">
-      <div class="go-stats">
-        <div class="go-stat">
-          <div class="go-stat-lbl">止步關卡</div>
-          <div class="go-stat-val">第 ${state.stage} 戰</div>
-          <div class="go-stat-sub">最高 第 ${state.bestStage} 戰</div>
-        </div>
-        <div class="go-stat">
-          <div class="go-stat-lbl">本局勝場</div>
-          <div class="go-stat-val">${state.stats.wins} 勝</div>
-          <div class="go-stat-sub">${state.chapter === 2 ? '極寒列車' : '六膛鎮魂場'}</div>
-        </div>
-        <div class="go-stat">
-          <div class="go-stat-lbl">勇氣空槍</div>
-          <div class="go-stat-val">${state.stats.blanks} 次</div>
-          <div class="go-stat-sub">孤注 ${state.stats.allIns || 0} 次</div>
-        </div>
-      </div>
-      ${payoutHtml}
-    </div>
+    <div class="go-meta-line">${soulLine}</div>
   `;
   el.rewardList.classList.add('hidden');
 
   if (onOpenSanctum) {
-    el.ovBtn.textContent = '🕯️ 前往鎮魂培育室（強化血脈＆怪獸）';
+    el.ovBtn.textContent = '🕯️ 鎮魂培育室';
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onOpenSanctum;
-    el.ovBtn2.textContent = '🔄 擦乾血跡・再戰一局';
+    el.ovBtn2.textContent = '🔄 再戰一局';
     el.ovBtn2.classList.remove('hidden');
     el.ovBtn2.onclick = onRestart;
   } else {
-    el.ovBtn.textContent = '🔄 重新開局';
+    el.ovBtn.textContent = '🔄 再戰一局';
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onRestart;
     el.ovBtn2.classList.add('hidden');
@@ -640,7 +618,7 @@ export function updateUI() {
   el.oddsPill.classList.toggle('hidden', state.phase !== 'ROULETTE');
   el.ammoTxt.textContent = `💥 實彈 ${remLive} ｜ ⚪ 空彈 ${remTotal - remLive}`;
   el.pctTxt.textContent = `實彈率 ${pct}%`;
-  el.pctTxt.className = `pct ${pct >= 50 ? 'high' : pct >= 25 ? 'mid' : 'low'}`;
+  el.pctTxt.className = `hidden pct ${pct >= 50 ? 'high' : pct >= 25 ? 'mid' : 'low'}`;
 
   if (state.altarAffix && state.phase !== 'BATTLE') {
     el.affixBar.classList.remove('hidden');
@@ -748,6 +726,9 @@ export function updateUI() {
     else cBtn.classList.add('mode-pull');
     el.centerMain.textContent = state.myShotsThisTurn === 0 ? '扣板機' : '再一槍';
     el.centerSub.textContent = state.allIn ? '🔥 +1★' : `實彈 ${pct}%`;
+    rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
+    if (el.rightIco) el.rightIco.textContent = '✋';
+    if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';
   }
 
   // 更新中央大圓鈕外圈的 6 顆左輪彈孔狀態（已開暗灰、未開亮金／高危轉紅）
@@ -759,11 +740,5 @@ export function updateUI() {
       dot.classList.toggle('live-hot', !fired && pct >= 50 && state.phase === 'ROULETTE');
       dot.classList.toggle('hidden-dot', state.phase === 'PRE_BATTLE');
     });
-  }
-  if (false) {
-
-    rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
-    if (el.rightIco) el.rightIco.textContent = '✋';
-    if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';
   }
 }

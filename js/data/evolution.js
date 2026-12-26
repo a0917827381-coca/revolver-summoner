@@ -7,7 +7,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/thorns.jpg',
     name: '荊棘外殼',
     tag: '反傷坦',
-    desc: '挨打時將 40% 傷害直接反彈給攻擊者'
+    desc: '挨打時將 40% 傷害直接反彈給攻擊者',
+    shortDesc: '受擊反彈 40% 傷害'
   },
   aegis: {
     id: 'aegis',
@@ -15,7 +16,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/aegis.jpg',
     name: '噬魂護盾',
     tag: '全隊盾',
-    desc: '開戰瞬間為我方全體附加 +12 護盾'
+    desc: '開戰瞬間為我方全體附加 +12 護盾',
+    shortDesc: '開戰全隊 +12 護盾'
   },
   double_strike: {
     id: 'double_strike',
@@ -23,7 +25,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/double_strike.jpg',
     name: '雙重殘影',
     tag: '連擊輸出',
-    desc: '每回合攻擊 2 次！（第 2 擊造成 75% 傷害）'
+    desc: '每回合攻擊 2 次！（第 2 擊造成 75% 傷害）',
+    shortDesc: '每回合攻擊 2 次'
   },
   frenzy: {
     id: 'frenzy',
@@ -31,7 +34,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/frenzy.jpg',
     name: '斬殺狂潮',
     tag: '連殺追擊',
-    desc: '擊殺敵怪後立刻再追擊 1 次（每回合最多連斬 2 次）'
+    desc: '擊殺敵怪後立刻再追擊 1 次（每回合最多連斬 2 次）',
+    shortDesc: '擊殺追擊 1 次（上限2）'
   },
   soul_bomb: {
     id: 'soul_bomb',
@@ -39,7 +43,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/soul_bomb.jpg',
     name: '怨魂自爆',
     tag: '亡語爆破',
-    desc: '陣亡時化作怨魂，直擊敵方召喚師 100% 攻擊力傷害'
+    desc: '陣亡時化作怨魂，直擊敵方召喚師 100% 攻擊力傷害',
+    shortDesc: '陣亡直擊敵主 100% 攻'
   },
   gambler_pact: {
     id: 'gambler_pact',
@@ -47,7 +52,8 @@ export const MUTATIONS = {
     img: 'assets/mutations/gambler_pact.jpg',
     name: '賭徒血契',
     tag: '孤注一擲連動',
-    desc: '本輪只要開過「孤注一擲」，登場攻血額外 +35%'
+    desc: '本輪只要開過「孤注一擲」，登場攻血額外 +35%',
+    shortDesc: '開過孤注攻血 +35%'
   },
   // ===== 第二章《極寒列車・雙彈清算》專屬異變器官 =====
   frost_vein: {
@@ -57,7 +63,8 @@ export const MUTATIONS = {
     name: '永霜血脈',
     tag: '極寒減攻',
     chapterOnly: 2,
-    desc: '攻擊命中敵怪使其凍傷（永久 -20% 攻），並對護盾目標額外 +25% 冰傷'
+    desc: '攻擊命中敵怪使其凍傷（永久 -20% 攻），並對護盾目標額外 +25% 冰傷',
+    shortDesc: '命中凍傷 -20% 攻'
   },
   boiler_core: {
     id: 'boiler_core',
@@ -66,7 +73,8 @@ export const MUTATIONS = {
     name: '鍋爐核心',
     tag: '護盾轉攻',
     chapterOnly: 2,
-    desc: '開戰獲得 +18 護盾；攻擊時額外附加「自身當前護盾 50%」的灼熱傷害'
+    desc: '開戰獲得 +18 護盾；攻擊時額外附加「自身當前護盾 50%」的灼熱傷害',
+    shortDesc: '開戰 +18 盾並附盾傷'
   },
   ice_shatter: {
     id: 'ice_shatter',
@@ -75,7 +83,8 @@ export const MUTATIONS = {
     name: '碎冰共振',
     tag: '破盾貫穿',
     chapterOnly: 2,
-    desc: '攻擊護盾或凍傷目標傷害 +45%；擊碎護盾瞬間直擊敵方召喚師 10 傷'
+    desc: '攻擊護盾或凍傷目標傷害 +45%；擊碎護盾瞬間直擊敵方召喚師 10 傷',
+    shortDesc: '對盾/凍傷 +45% 傷'
   }
 };
 

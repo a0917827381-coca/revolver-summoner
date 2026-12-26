@@ -1404,20 +1404,21 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   cursor: not-allowed;
 }
 
-/* ===== v6.6 Dramatic Fallen Summoner Game Over Screen ===== */
+/* ===== v8.2 Minimal Cinematic Fallen Summoner Game Over Screen ===== */
 .overlay.gameover-mode {
   background: #070407;
   justify-content: flex-end;
-  padding-top: 20px;
-  padding-bottom: 24px;
-  gap: 8px;
+  align-items: center;
+  padding: 24px 24px 36px;
+  gap: 10px;
+  overflow: hidden;
 }
 .overlay.gameover-mode > *:not(.story-bg-layer) {
   position: relative;
   z-index: 2;
 }
 .gameover-bg-layer {
-  background-position: center top !important;
+  background-position: center 22% !important;
   background-size: cover !important;
   opacity: 0.96 !important;
   filter: none !important;
@@ -1428,25 +1429,20 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(8, 4, 10, 0.12) 0%,
-    rgba(12, 4, 10, 0.32) 38%,
-    rgba(12, 4, 8, 0.86) 58%,
-    rgba(7, 3, 7, 0.97) 100%
+    rgba(6, 3, 8, 0.25) 0%,
+    rgba(8, 3, 8, 0.08) 34%,
+    rgba(8, 3, 8, 0.58) 64%,
+    rgba(5, 2, 6, 0.92) 100%
   );
-  box-shadow: inset 0 0 80px rgba(153, 27, 27, 0.55);
-}
-.overlay.gameover-mode .ov-tag {
-  background: rgba(127, 29, 29, 0.65);
-  border-color: rgba(248, 113, 113, 0.65);
-  color: #fecaca;
-  letter-spacing: 1px;
+  box-shadow: inset 0 0 90px rgba(127, 29, 29, 0.48);
 }
 .overlay.gameover-mode .ov-title {
   font-size: 30px;
   font-weight: 900;
-  letter-spacing: 5px;
+  letter-spacing: 6px;
   color: #f87171;
-  text-shadow: 0 0 18px rgba(220, 38, 38, 0.85), 0 3px 10px rgba(0, 0, 0, 0.95);
+  margin-bottom: 0;
+  text-shadow: 0 0 22px rgba(220, 38, 38, 0.9), 0 3px 12px rgba(0, 0, 0, 0.98);
   animation: goFadeDrop 0.65s ease-out both;
 }
 @keyframes goFadeDrop {
@@ -1455,87 +1451,59 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
 }
 .overlay.gameover-mode .ov-sub {
   width: 100%;
-  max-width: 360px;
-  margin-bottom: 4px;
+  max-width: 340px;
+  margin-bottom: 12px;
+  text-align: center;
 }
 .go-epitaph {
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: italic;
-  color: #cbd5e1;
-  opacity: 0.88;
+  color: #e2e8f0;
+  opacity: 0.86;
   margin-bottom: 10px;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98);
 }
-.go-card {
-  background: rgba(12, 10, 18, 0.86);
-  border: 1px solid rgba(220, 38, 38, 0.42);
-  border-radius: 12px;
-  padding: 12px 10px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(127, 29, 29, 0.22);
-  backdrop-filter: blur(4px);
-}
-.go-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.go-stat {
-  background: rgba(20, 16, 28, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 8px;
-  padding: 7px 4px;
-}
-.go-stat-lbl {
-  font-size: 10px;
-  color: #94a3b8;
-  margin-bottom: 2px;
-}
-.go-stat-val {
-  font-size: 15px;
-  font-weight: 800;
-  color: #f8fafc;
-}
-.go-stat-sub {
-  font-size: 10px;
-  color: #fca5a5;
-  margin-top: 2px;
-  opacity: 0.85;
-}
-.go-payout {
-  margin-top: 9px;
-  padding-top: 9px;
-  border-top: 1px dashed rgba(248, 113, 113, 0.28);
-}
-.go-payout-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.go-payout-label {
-  font-size: 12px;
+.go-meta-line {
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.6px;
   color: #fde68a;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98);
 }
-.go-payout-gain {
-  font-size: 16px;
-  font-weight: 900;
-  color: #fbbf24;
-  text-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
-}
-.go-payout-total {
-  font-size: 11px;
-  padding: 2px 7px;
+/* 透明無底色線框按鈕（Ghost Buttons） */
+.overlay.gameover-mode .primary-btn,
+.overlay.gameover-mode .secondary-btn {
+  width: 100%;
+  max-width: 280px;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(2px);
   border-radius: 999px;
-  background: rgba(120, 53, 15, 0.45);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  color: #fde68a;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
 }
-.go-payout-detail {
-  margin-top: 4px;
-  font-size: 11px;
-  color: #94a3b8;
-  text-align: center;
+.overlay.gameover-mode .primary-btn {
+  border: 1px solid rgba(251, 191, 36, 0.62) !important;
+  color: #fde68a !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+.overlay.gameover-mode .primary-btn:hover,
+.overlay.gameover-mode .primary-btn:active {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-color: rgba(253, 224, 71, 0.92) !important;
+}
+.overlay.gameover-mode .secondary-btn {
+  border: 1px solid rgba(248, 113, 113, 0.45) !important;
+  color: #fecaca !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+.overlay.gameover-mode .secondary-btn:hover,
+.overlay.gameover-mode .secondary-btn:active {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(248, 113, 113, 0.85) !important;
 }
 
 /* ===== v6.7 Boss Dynamic Banter Panic & 2-Choice Narrative Event Cards ===== */
@@ -2063,4 +2031,256 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
 }
 .ch-dot.hidden-dot {
   opacity: 0;
+}
+
+/* ===== v8.3 3-Column Vertical Tarot Altar & Transparent Ghost Actions ===== */
+.overlay.altar-mode {
+  justify-content: center;
+  align-items: center;
+  padding: 20px 12px 24px;
+  gap: 8px;
+}
+.overlay.altar-mode > *:not(.story-bg-layer) {
+  position: relative;
+  z-index: 2;
+}
+.altar-bg-layer {
+  background-position: center !important;
+  background-size: cover !important;
+  opacity: 0.92 !important;
+}
+.altar-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 5, 12, 0.42) 0%,
+    rgba(8, 6, 16, 0.28) 42%,
+    rgba(6, 5, 12, 0.78) 100%
+  );
+}
+.overlay.altar-mode .ov-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #fde68a;
+  margin: 0;
+  text-shadow: 0 0 18px rgba(245, 158, 11, 0.65), 0 3px 10px rgba(0, 0, 0, 0.95);
+}
+.altar-sub-line {
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+.overlay.altar-mode .reward-list {
+  width: 100%;
+  max-width: 396px;
+  gap: 12px;
+}
+.tarot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.tarot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 6px 10px;
+  min-height: 214px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(16, 12, 28, 0.62), rgba(8, 7, 15, 0.80));
+  border: 1px solid rgba(192, 132, 252, 0.44);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(139, 92, 246, 0.14);
+  backdrop-filter: blur(4px);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.tarot-card:hover,
+.tarot-card:active {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(233, 213, 255, 0.92);
+  background: linear-gradient(180deg, rgba(30, 18, 52, 0.76), rgba(12, 9, 22, 0.88));
+  box-shadow: 0 12px 28px rgba(139, 92, 246, 0.35), inset 0 0 22px rgba(192, 132, 252, 0.25);
+}
+.tarot-card.ch2-card {
+  border-color: rgba(56, 189, 248, 0.52);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(14, 165, 233, 0.16);
+}
+.tarot-card.star-card {
+  border-color: rgba(251, 191, 36, 0.56);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(245, 158, 11, 0.16);
+}
+.tarot-card.crown-card {
+  border-color: rgba(253, 224, 71, 0.88);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.35), inset 0 0 20px rgba(251, 191, 36, 0.24);
+}
+.tc-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin-bottom: 8px;
+}
+.tc-tier {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #a78bfa;
+  letter-spacing: 0.8px;
+}
+.tarot-card.star-card .tc-tier {
+  color: #fbbf24;
+}
+.tc-mon {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+.tc-art {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+.tc-img {
+  width: 62px;
+  height: 62px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid rgba(216, 180, 254, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+.tc-img.star {
+  border-radius: 50%;
+  border-color: rgba(251, 191, 36, 0.78);
+  object-fit: contain;
+  background: rgba(15, 12, 24, 0.75);
+}
+.tc-mon-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #0b0d18;
+  border: 1.5px solid rgba(251, 191, 36, 0.75);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+.tc-star-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fef08a;
+  background: rgba(120, 53, 15, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.85);
+  white-space: nowrap;
+}
+.tc-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #f8fafc;
+  letter-spacing: 0.4px;
+  margin-bottom: 5px;
+  white-space: nowrap;
+}
+.tarot-card.star-card .tc-title {
+  color: #fde68a;
+}
+.tc-desc {
+  font-size: 10.5px;
+  line-height: 1.38;
+  color: #cbd5e1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+}
+.tc-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.tc-dot.filled {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c084fc;
+  box-shadow: 0 0 6px rgba(192, 132, 252, 0.9);
+}
+.tc-dot.empty {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  background: transparent;
+}
+.tc-dot.locked {
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.72;
+}
+/* 底部透明線框輔助按鈕 */
+.altar-ghost-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+.altar-ghost-btn {
+  flex: 1;
+  background: transparent !important;
+  border: 1px solid rgba(226, 232, 240, 0.36);
+  border-radius: 999px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  backdrop-filter: blur(2px);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.altar-ghost-btn:hover,
+.altar-ghost-btn:active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(253, 224, 71, 0.75);
+}
+.altar-ghost-btn.heal {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+.altar-ghost-btn.reroll {
+  flex: 0 0 auto;
+  border-color: rgba(251, 191, 36, 0.52);
+  color: #fde68a;
+}
+.altar-ghost-btn.wash-toggle-btn {
+  width: 100%;
+  border-color: rgba(192, 132, 252, 0.42);
+  color: #e9d5ff;
+  padding: 8px 12px;
+  font-size: 12px;
 }
