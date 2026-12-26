@@ -1,0 +1,369 @@
+// 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
+
+import { state, loadBestStage, hasSeenStory, markStorySeen } from './core/state.js';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js';
+import { STORY_SCENES, STORY_SCENES_CH2 } from './data/story.js';
+import { drawRandomCommands } from './data/commands.js';
+import { getBossBanter } from './data/bossDialogue.js';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js';
+import { initCanvas, drawCanvas, handleCanvasTap } from './ui/canvas.js';
+import { preloadAllMonsterAssets } from './ui/skeleton.js';
+import { openSanctum, closeSanctum } from './ui/sanctum.js';
+import {
+  el,
+  setLog,
+  hideOverlay,
+  showStoryCard,
+  showEnemyBubble,
+  showCommandPicker,
+  closeCommandPicker,
+  updateUI
+} from './ui/hud.js';
+import {
+  setBattleStarter,
+  startRouletteRound,
+  spawnMonster,
+  pullSelfTrigger,
+  stepShotSequence,
+  passGun,
+  runAiRoulette
+} from './core/roulette.js';
+import { setBattleCallbacks, beginBattle, stepBattle } from './core/battle.js';
+
+let animId = null;
+let lastTs = 0;
+
+function enterPreBattleOrFight() {
+  if (state.embers >= 3) {
+    state.phase = 'PRE_BATTLE';
+    state.busy = false;
+    state.allIn = false;
+    state.selectedUnitUid = null;
+    SFX.cast();
+    setLog('👁️ 雙方陣容已定案！瀕死餘燼已滿，可發動「古神禁術（3 選 1）」或點怪調整站位／集火！');
+    updateUI();
+    return;
+  }
+  beginBattle();
+}
+
+function startStage() {
+  hideOverlay();
+  closeCommandPicker();
+  closeSanctum();
+  const stageList = getStagesForChapter(state.chapter);
+  const affixList = getAffixesForChapter(state.chapter);
+  const isEndless = state.stage > stageList.length;
+  const idx = isEndless ? ((state.stage - 1) % stageList.length) : (state.stage - 1);
+  const scale = isEndless ? Math.pow(1.25, state.stage - stageList.length) : 1;
+  const base = stageList[idx];
+
+  state.stageSpec = {
+    ...base,
+    scale,
+    name: isEndless ? `深淵・${base.name} +${state.stage - stageList.length}` : base.name,
+    hp: Math.round(base.hp * scale)
+  };
+  state.altarAffix = affixList[Math.floor(Math.random() * affixList.length)];
+  state.enemyMaxHp = state.stageSpec.hp;
+  state.enemyHp = state.stageSpec.hp;
+  state.myUnits = [];
+  state.enemyUnits = [];
+  state.slashes = [];
+  state.projectiles = [];
+  state.beams = [];
+  state.afterimages = [];
+  state.shieldBursts = [];
+  state.debris = [];
+  state.groundCracks = [];
+  state.allIn = false;
+  state.selectedUnitUid = null;
+  state.focusEnemyUid = null;
+  state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
+  state.bossPanicTriggered = false;
+  state.roundNum = 1;
+  state.nextFirstTurn = 'mine';
+  startRouletteRound();
+  if (state.nextStagePenalty === 'enemy_ghost') {
+    state.nextStagePenalty = null;
+    spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * 0.7);
+    setLog('🩸 上戰收下的血籌碼招來怨念！敵方開局多出 1 隻殘影血靈！');
+    updateUI();
+  }
+}
+
+function initGame(skipPrologue = false) {
+  closeSanctum();
+  state.stage = 1;
+  state.clearedMain = false;
+  const bonusHp = (state.meta.talents.vitality || 0) * 15;
+  state.playerMaxHp = 100 + bonusHp;
+  state.playerHp = state.playerMaxHp;
+  state.embers = Math.min(3, state.meta.talents.ember_soul || 0);
+  state.allIn = false;
+  state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
+  state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
+  state.seenEvents = [];
+  state.bossPanicTriggered = false;
+  state.nextStagePenalty = null;
+  state.nextStageBuff = null;
+
+  const proKey = state.chapter === 2 ? 'ch2_prologue' : 'prologue';
+  const proScene = state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue;
+  if (skipPrologue || hasSeenStory(proKey)) {
+    startStage();
+  } else {
+    markStorySeen(proKey);
+    state.phase = 'PROLOGUE';
+    updateUI();
+    showStoryCard(proScene, () => startStage());
+  }
+}
+
+function openSanctumScreen(allowResume = false) {
+  const prevPhase = state.phase;
+  hideOverlay();
+  closeCommandPicker();
+  if (allowResume && (prevPhase === 'ROULETTE' || prevPhase === 'PRE_BATTLE')) {
+    openSanctum(
+      () => initGame(false),
+      () => {
+        state.phase = prevPhase;
+        updateUI();
+      }
+    );
+  } else {
+    openSanctum(() => initGame(false));
+  }
+}
+
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.4);
+  if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
+  if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - dt * 0.75);
+  state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, dt * 11);
+
+  if (state.shotSeq) {
+    stepShotSequence(dt);
+  } else if (state.phase === 'ROULETTE' && state.turn === 'enemy' && !state.busy && state.aiTimer > 0) {
+    state.aiTimer -= dt;
+    if (state.aiTimer <= 0) runAiRoulette();
+  } else if (state.phase === 'BATTLE') {
+    stepBattle(dt);
+  } else {
+    [...state.myUnits, ...state.enemyUnits].forEach(u => {
+      u.wobble += dt * 1.15;
+      u.hitFlash = Math.max(0, (u.hitFlash || 0) - dt * 3);
+      u.spawnPop = Math.max(0, (u.spawnPop || 0) - dt * 2.4);
+      u.powerFlash = Math.max(0, (u.powerFlash || 0) - dt * 2.2);
+    });
+  }
+
+  state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
+  state.groundCracks = (state.groundCracks || []).filter(c => { c.life -= dt; return c.life > 0; });
+  state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
+  state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
+  state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });
+  state.shieldBursts = state.shieldBursts.filter(sb => { sb.life -= dt; return sb.life > 0; });
+  state.projectiles = state.projectiles.filter(pr => {
+    pr.t += dt;
+    if (pr.t >= 0) {
+      const p = Math.min(1, pr.t / pr.dur);
+      const curve = Math.sin(p * Math.PI);
+      pr.x = pr.x0 + (pr.x1 - pr.x0) * p + (pr.curveX || 0) * curve;
+      pr.y = pr.y0 + (pr.y1 - pr.y0) * p - (pr.arcH || 0) * curve;
+      if (pr.trail) {
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > 7) pr.trail.shift();
+      }
+    }
+    return pr.t < pr.dur;
+  });
+  state.debris = state.debris.filter(d => {
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.vy += 320 * dt;
+    d.rot += d.vrot * dt;
+    d.life -= dt;
+    return d.life > 0;
+  });
+  state.particles = state.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.life -= dt; return p.life > 0; });
+  state.floats = state.floats.filter(f => { f.y += f.vy * dt; f.life -= dt * 0.95; return f.life > 0; });
+
+  drawCanvas();
+  animId = requestAnimationFrame(loop);
+}
+
+// ===== Wire Events (v7.0 Circular Revolver Dock) =====
+function openEldritchCommandPicker() {
+  if (state.phase !== 'PRE_BATTLE' || state.embers < 3) return;
+  SFX.click();
+  const offered = drawRandomCommands(3);
+  showCommandPicker(offered, cmd => {
+    state.embers = 0;
+    const msg = cmd.execute();
+    closeCommandPicker();
+    if (msg) setLog(`${msg} 點中央「⚔️ 開戰」交鋒！`);
+    const cmdLine = getBossBanter(state.chapter, state.stage, 'playerCommand');
+    if (cmdLine) showEnemyBubble(cmdLine, 3000);
+    updateUI();
+  });
+}
+
+el.btnCenterTrigger.addEventListener('click', () => {
+  if (state.phase === 'PRE_BATTLE') {
+    if (state.embers >= 3) {
+      openEldritchCommandPicker();
+    } else {
+      SFX.click();
+      closeCommandPicker();
+      beginBattle();
+    }
+    return;
+  }
+  pullSelfTrigger('mine');
+});
+
+el.btnRightAction.addEventListener('click', () => {
+  if (state.phase === 'PRE_BATTLE') {
+    SFX.click();
+    closeCommandPicker();
+    beginBattle();
+    return;
+  }
+  passGun('mine');
+});
+
+el.btnAllIn.addEventListener('click', () => {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.busy || state.shotSeq) return;
+  state.allIn = !state.allIn;
+  SFX.click();
+  setLog(state.allIn
+    ? '🔥 孤注一擲 ON！中實彈 -40 HP，空彈直接 +1★！'
+    : '已關閉孤注一擲。');
+  updateUI();
+});
+
+if (el.btnPeekRoster && el.rosterModal) {
+  el.btnPeekRoster.addEventListener('click', () => {
+    SFX.click();
+    updateUI();
+    el.rosterModal.classList.add('open');
+  });
+}
+if (el.btnCloseRoster && el.rosterModal) {
+  el.btnCloseRoster.addEventListener('click', () => el.rosterModal.classList.remove('open'));
+  el.rosterModal.addEventListener('click', e => {
+    if (e.target === el.rosterModal) el.rosterModal.classList.remove('open');
+  });
+}
+
+el.btnCloseCmd.addEventListener('click', () => closeCommandPicker());
+el.cmdModal.addEventListener('click', e => { if (e.target === el.cmdModal) closeCommandPicker(); });
+
+el.canvas.addEventListener('click', e => {
+  const msg = handleCanvasTap(e.clientX, e.clientY);
+  if (msg) setLog(msg);
+  updateUI();
+});
+
+if (el.hudSouls) {
+  el.hudSouls.addEventListener('click', () => {
+    if (state.shotSeq || state.busy || state.phase === 'BATTLE' || state.phase === 'LOADING') return;
+    SFX.click();
+    openSanctumScreen(state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE');
+  });
+}
+
+el.btnSound.addEventListener('click', () => {
+  const on = toggleSound();
+  el.btnSound.textContent = on ? '🔊' : '🔇';
+});
+el.btnHelp.addEventListener('click', () => el.helpModal.classList.add('open'));
+el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.remove('open'));
+el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) el.helpModal.classList.remove('open'); });
+
+window.addEventListener('keydown', e => {
+  if (el.helpModal.classList.contains('open')) {
+    if (e.key === 'Escape') el.helpModal.classList.remove('open');
+    return;
+  }
+  if (el.cmdModal.classList.contains('open')) {
+    if (e.key === 'Escape') closeCommandPicker();
+    return;
+  }
+  if (state.phase === 'PRE_BATTLE' && (e.code === 'Space' || e.key === 'Enter')) {
+    e.preventDefault();
+    if (state.embers < 3) beginBattle();
+    return;
+  }
+  if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.busy && !state.shotSeq) {
+    if (e.code === 'Space' || e.key === 'a' || e.key === 'A') { e.preventDefault(); pullSelfTrigger('mine'); }
+    else if (e.key === 'd' || e.key === 'D') passGun('mine');
+  }
+});
+
+// ===== Ritual Preloader Bootstrap =====
+window.onload = function () {
+  if (window.__BLOCKED_LINE_BROWSER__) return;
+  loadBestStage();
+  if (!state.meta.unlockedCh2) state.chapter = 1;
+  initCanvas(el.canvas, el.stageWrap);
+  setBattleStarter(enterPreBattleOrFight);
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen);
+
+  const preloader = document.getElementById('preloader');
+  const loaderStatus = document.getElementById('loaderStatus');
+  const loaderBarFill = document.getElementById('loaderBarFill');
+  const loaderBtns = document.getElementById('loaderBtns');
+  const btnEnter = document.getElementById('btnEnterGame');
+  const btnSanctum = document.getElementById('btnOpenSanctum');
+  const dots = Array.from(document.querySelectorAll('.loader-dot'));
+
+  preloadAllMonsterAssets((loaded, total) => {
+    const pct = Math.round((loaded / Math.max(1, total)) * 100);
+    if (loaderBarFill) loaderBarFill.style.width = `${pct}%`;
+    if (loaderStatus) loaderStatus.textContent = `正在喚醒深淵古神… ${loaded} / ${total} (${pct}%)`;
+    const litCount = Math.floor((loaded / Math.max(1, total)) * 6);
+    dots.forEach((d, idx) => d.classList.toggle('lit', idx < litCount));
+  }).then(() => {
+    dots.forEach(d => d.classList.add('lit'));
+    if (loaderStatus) loaderStatus.textContent = `古神祭壇與骨骼已全數覺醒（持有 🕯️ ${state.meta.souls} 鎮魂幣）`;
+    if (loaderBtns) loaderBtns.classList.remove('hidden');
+    if (btnEnter) {
+      btnEnter.onclick = () => {
+        unlockAudio();
+        state.chapter = 1;
+        if (preloader) preloader.classList.add('done');
+        initGame(false);
+      };
+    }
+    const btnEnterCh2 = document.getElementById('btnEnterCh2');
+    if (btnEnterCh2) {
+      if (state.meta.unlockedCh2) {
+        btnEnterCh2.classList.remove('hidden');
+        btnEnterCh2.onclick = () => {
+          unlockAudio();
+          state.chapter = 2;
+          if (preloader) preloader.classList.add('done');
+          initGame(false);
+        };
+      } else {
+        btnEnterCh2.classList.add('hidden');
+      }
+    }
+    if (btnSanctum) {
+      btnSanctum.onclick = () => {
+        unlockAudio();
+        if (preloader) preloader.classList.add('done');
+        openSanctum(() => initGame(false));
+      };
+    }
+  });
+
+  if (animId) cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+};

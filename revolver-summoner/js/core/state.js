@@ -1,0 +1,241 @@
+// 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
+
+const SAVE_KEY = 'revolver_summoner_save_v1';
+const META_KEY = 'revolver_summoner_meta_v5';
+
+const DEFAULT_META = {
+  souls: 45, // 新手贈送 45 鎮魂幣，進培育室就能立刻體驗升級或解鎖！
+  unlocked: ['golem', 'archer', 'dragon'],
+  monLevels: { golem: 1, archer: 1, dragon: 1 },
+  loadout: ['golem', 'archer', 'dragon'],
+  talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
+  seenStories: [],
+  unlockedCh2: false
+};
+
+export const state = {
+  phase: 'LOADING', // LOADING | SANCTUM | PROLOGUE | ROULETTE | PRE_BATTLE | BATTLE | REWARD | STORY | GAMEOVER
+  chapter: 1,
+  stage: 1,
+  roundNum: 1,
+  thermalState: 'normal',
+  enemyThermalState: 'normal',
+  clearedMain: false,
+  playerHp: 100,
+  playerMaxHp: 100,
+  enemyHp: 75,
+  enemyMaxHp: 75,
+  stageSpec: null,
+  altarAffix: null,
+  roster: [], // [{ id, star, mutations: [] }]
+  chambers: [],
+  chamberIdx: 0,
+  turn: 'mine',
+  nextFirstTurn: 'mine',
+  myShotsThisTurn: 0,
+  enemyShotsThisTurn: 0,
+  myPassed: false,
+  enemyPassed: false,
+  busy: false,
+  aiTimer: 0,
+  // Tactical Depth Systems
+  embers: 0,
+  allIn: false,
+  usedAllInThisRound: false,
+  selectedUnitUid: null,
+  focusEnemyUid: null,
+  // Units & Battle
+  myUnits: [],
+  enemyUnits: [],
+  battleQueue: [],
+  activeAnim: null,
+  shotSeq: null,
+  // Visual FX & Combat Juice
+  cylAngle: 0,
+  cylTargetAngle: 0,
+  flashColor: null,
+  flashAlpha: 0,
+  bloodVignette: 0,
+  shake: 0,
+  hitstop: 0,
+  shockwaves: [],
+  slashes: [],
+  projectiles: [],
+  beams: [],
+  afterimages: [],
+  shieldBursts: [],
+  debris: [],
+  groundCracks: [],
+  particles: [],
+  floats: [],
+  // Run stats & Meta Progression
+  stats: { wins: 0, blanks: 0, bangs: 0, allIns: 0 },
+  seenEvents: [],
+  bossPanicTriggered: false,
+  nextStagePenalty: null,
+  nextStageBuff: null,
+  bestStage: 1,
+  meta: JSON.parse(JSON.stringify(DEFAULT_META))
+};
+
+export function loadMeta() {
+  try {
+    const raw = localStorage.getItem(META_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state.meta = {
+          souls: typeof parsed.souls === 'number' ? parsed.souls : DEFAULT_META.souls,
+          unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length >= 3 ? parsed.unlocked : [...DEFAULT_META.unlocked],
+          monLevels: { ...DEFAULT_META.monLevels, ...(parsed.monLevels || {}) },
+          loadout: Array.isArray(parsed.loadout) && parsed.loadout.length === 3 ? parsed.loadout : [...DEFAULT_META.loadout],
+          talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) },
+          seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : [],
+          unlockedCh2: !!parsed.unlockedCh2
+        };
+      }
+    }
+  } catch (_) {}
+}
+
+export function saveMeta() {
+  try {
+    localStorage.setItem(META_KEY, JSON.stringify(state.meta));
+  } catch (_) {}
+}
+
+export function hasSeenStory(id) {
+  return Array.isArray(state.meta.seenStories) && state.meta.seenStories.includes(id);
+}
+
+export function markStorySeen(id) {
+  if (!Array.isArray(state.meta.seenStories)) state.meta.seenStories = [];
+  if (!state.meta.seenStories.includes(id)) {
+    state.meta.seenStories.push(id);
+    saveMeta();
+  }
+}
+
+export function resetSeenStories() {
+  state.meta.seenStories = [];
+  saveMeta();
+}
+
+/** 依本局勝場、勇氣空槍與孤注一擲次數結算並發放永久「🕯️ 鎮魂幣」 */
+export function grantRunSouls(isVictory = false) {
+  const fromWins = state.stats.wins * 22;
+  const fromBlanks = state.stats.blanks * 4;
+  const fromAllIns = (state.stats.allIns || 0) * 8;
+  const bonus = isVictory ? 50 : 10;
+  const total = Math.max(15, fromWins + fromBlanks + fromAllIns + bonus);
+  state.meta.souls += total;
+  saveMeta();
+  return { total, fromWins, fromBlanks, fromAllIns, bonus };
+}
+
+export function loadBestStage() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data && typeof data.bestStage === 'number') state.bestStage = data.bestStage;
+    }
+  } catch (_) {}
+  loadMeta();
+}
+
+export function saveBestStage() {
+  if (state.stage > state.bestStage) {
+    state.bestStage = state.stage;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ bestStage: state.bestStage }));
+    } catch (_) {}
+  }
+}
+
+export function spawnBurst(x, y, color, count = 20) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 55 + Math.random() * 190;
+    state.particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 0.38 + Math.random() * 0.34,
+      maxLife: 0.72,
+      size: 2.5 + Math.random() * 3.5,
+      color
+    });
+  }
+}
+
+export function spawnShock(x, y, color, maxR = 85) {
+  state.shockwaves.push({ x, y, r: 10, maxR, color, life: 0.42, maxLife: 0.42 });
+}
+
+export function spawnSlash(x, y, color, dir = -1, scale = 1, style = 'arc') {
+  state.slashes.push({
+    x, y, color,
+    angle: dir < 0 ? -0.65 : 2.45,
+    scale,
+    style, // 'arc' | 'cross' | 'heavy'
+    life: style === 'cross' ? 0.50 : 0.44,
+    maxLife: style === 'cross' ? 0.50 : 0.44
+  });
+}
+
+export function spawnProjectile(x0, y0, x1, y1, color, style = 'orb', dur = 0.24, opts = {}) {
+  state.projectiles.push({
+    x0, y0, x1, y1,
+    x: x0, y: y0,
+    color, style,
+    t: -(opts.delay || 0),
+    dur,
+    arcH: opts.arcH || 0,
+    curveX: opts.curveX || 0,
+    trail: []
+  });
+}
+
+export function spawnBeam(x0, y0, x1, y1, color, coreColor = '#fef08a', width = 18, dur = 0.42, style = 'laser') {
+  state.beams.push({
+    x0, y0, x1, y1,
+    color, coreColor, width,
+    style, // 'laser' | 'siphon'
+    life: dur,
+    maxLife: dur
+  });
+}
+
+export function spawnAfterimage(x, y, color, radius = 26) {
+  state.afterimages.push({
+    x, y, color, radius,
+    life: 0.26,
+    maxLife: 0.26
+  });
+}
+
+export function spawnShieldBurst(x, y, shattered = false) {
+  state.shieldBursts.push({
+    x, y, shattered,
+    life: shattered ? 0.42 : 0.28,
+    maxLife: shattered ? 0.42 : 0.28
+  });
+}
+
+export function spawnFloat(x, y, text, color, size = 18) {
+  state.floats.push({ x, y, text, color, size, vy: -52, life: 1.05 });
+}
+
+export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {
+  const rays = [];
+  const count = 7;
+  for (let i = 0; i < count; i++) {
+    const baseAng = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const len = radius * (0.65 + Math.random() * 0.5);
+    const midBend = (Math.random() - 0.5) * 0.45;
+    rays.push({ ang: baseAng, len, midBend });
+  }
+  state.groundCracks = state.groundCracks || [];
+  state.groundCracks.push({ x, y, color, radius, rays, life: 1.15, maxLife: 1.15 });
+}
