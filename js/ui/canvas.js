@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=11.0';
-import { starStr } from '../data/monsters.js?v=11.0';
-import { MUTATIONS } from '../data/evolution.js?v=11.0';
-import { SFX } from '../core/audio.js?v=11.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=11.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=11.1';
+import { starStr } from '../data/monsters.js?v=11.1';
+import { MUTATIONS } from '../data/evolution.js?v=11.1';
+import { SFX } from '../core/audio.js?v=11.1';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=11.1';
 
 let canvasEl = null;
 let ctx = null;

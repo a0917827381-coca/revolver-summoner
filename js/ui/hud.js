@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=11.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=11.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=11.0';
-import { SFX } from '../core/audio.js?v=11.0';
-import { ICONS } from './icons.js?v=11.0';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=11.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=11.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=11.1';
+import { SFX } from '../core/audio.js?v=11.1';
+import { ICONS } from './icons.js?v=11.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
