@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=11.1';
+import { state, saveMeta } from '../core/state.js?v=11.2';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -665,7 +665,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '鐘樓大主教・索倫',
-        portrait: 'assets/portraits/ch3_enemy_6.jpg',
+        portrait: 'assets/portraits/ch3_enemy_6.png',
         text: '「歡迎抵達終點，無名召喚師。六膛鎮魂場與極寒列車不過是篩選——這裡的左輪，從第一發就是三空三實。」'
       },
       {
@@ -686,7 +686,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '敲鐘傀儡・多米尼克',
-        portrait: 'assets/portraits/ch3_enemy_1.jpg',
+        portrait: 'assets/portraits/ch3_enemy_1.png',
         text: '「鐺……齒輪卡死了。上層的血淚修女已聽見你的槍聲……」'
       },
       {
@@ -707,7 +707,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '血淚修女・維羅妮卡',
-        portrait: 'assets/portraits/ch3_enemy_2.jpg',
+        portrait: 'assets/portraits/ch3_enemy_2.png',
         text: '「這座鐘樓每轉動一圈，就吞噬一名輸家的名字。你贏得越多，大主教越想把你鑄進核心……」'
       }
     ]
@@ -722,7 +722,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '齒輪處刑人・克羅諾斯',
-        portrait: 'assets/portraits/ch3_enemy_3.jpg',
+        portrait: 'assets/portraits/ch3_enemy_3.png',
         text: '「連三彈輪盤都斬不斷你的命線……前方是歌劇魅影與六翼審判者，別死在半路了！」'
       }
     ]
@@ -737,7 +737,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '猩紅魅影・塞壬',
-        portrait: 'assets/portraits/ch3_enemy_4.jpg',
+        portrait: 'assets/portraits/ch3_enemy_4.png',
         text: '「呵呵……面具碎了。下一個站在血月前的，是連天使都墮落的六翼守門人。」'
       }
     ]
@@ -752,7 +752,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '墮落審判翼・路西法爾',
-        portrait: 'assets/portraits/ch3_enemy_5.jpg',
+        portrait: 'assets/portraits/ch3_enemy_5.png',
         text: '「我的黑焰也攔不住你……去吧，大主教索倫就在鐘樓最高處等你扣下最後一發扳機。」'
       },
       {
@@ -773,7 +773,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'left',
         speaker: '鐘樓大主教・索倫',
-        portrait: 'assets/portraits/ch3_enemy_6.jpg',
+        portrait: 'assets/portraits/ch3_enemy_6.png',
         text: '「三顆實彈竟全數偏向吾身……原來你才是這場鎮魂局真正的破局者……」'
       },
       {
