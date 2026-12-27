@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.5';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.5';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.5';
-import { SFX } from './audio.js?v=13.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.5';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=13.5';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.5';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.5';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.5';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.7';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.7';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.7';
+import { SFX } from './audio.js?v=13.7';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.7';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=13.7';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.7';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.7';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.7';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.7';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -432,11 +432,12 @@ export function stepBattle(dt) {
     return;
   }
 
-  // 🎯 戰中主動互動：破綻補槍倒數與生成
+  // 🎯 戰中主動互動：破綻補槍倒數與生成（1.85s 窗口＋鎖定音效＋同步亮起左鈕）
   if (state.battleWeakpoint) {
     state.battleWeakpoint.life -= dt;
     if (state.battleWeakpoint.life <= 0 || !state.battleWeakpoint.unit || state.battleWeakpoint.unit.hp <= 0) {
       state.battleWeakpoint = null;
+      updateUI();
     }
   } else {
     state.weakpointCooldown = Math.max(0, (state.weakpointCooldown || 0) - dt);
@@ -444,8 +445,10 @@ export function stepBattle(dt) {
     const busyBlocking = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
     if (state.weakpointCooldown <= 0 && enemyAlive.length > 0 && !busyBlocking) {
       const pickEnemy = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
-      state.battleWeakpoint = { unit: pickEnemy, life: 1.35, maxLife: 1.35 };
-      state.weakpointCooldown = 1.95;
+      state.battleWeakpoint = { unit: pickEnemy, life: 1.85, maxLife: 1.85 };
+      state.weakpointCooldown = 1.85;
+      SFX.hammerCock();
+      updateUI();
     }
   }
 
@@ -1514,6 +1517,7 @@ export function finalizeStageEnd(outcome) {
   }
 
   if (state.playerHp <= 0) {
+    setFirstBlankPity(true);
     endOfRoundCleanup();
     state.activeAnim = null;
     state.battleQueue = [];

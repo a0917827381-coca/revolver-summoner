@@ -49,6 +49,10 @@ export const state = {
   isTripleBurst: false,
   pendingCounterShot: null,
   usedAllInThisRound: false,
+  roundSelfLiveTriggered: false,
+  nextMatchFirstBlankPity: (() => {
+    try { return localStorage.getItem('rs_pity_first_blank') === '1'; } catch { return false; }
+  })(),
   selectedUnitUid: null,
   focusEnemyUid: null,
   // Units & Battle
@@ -313,6 +317,15 @@ export function resetAllSaves() {
   state.bestStage = 1;
   state.chapter = 1;
   state.meta = JSON.parse(JSON.stringify(DEFAULT_META));
+}
+
+/** 隱藏防連敗保底：輸掉一場後，下一場第 1 回合第 1 槍必為空彈（跨重試／回大廳保留，不顯示於介面） */
+export function setFirstBlankPity(enabled) {
+  state.nextMatchFirstBlankPity = Boolean(enabled);
+  try {
+    if (enabled) localStorage.setItem('rs_pity_first_blank', '1');
+    else localStorage.removeItem('rs_pity_first_blank');
+  } catch { /* ignore */ }
 }
 
 export function saveBestStage() {

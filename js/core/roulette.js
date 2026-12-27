@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.5';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.5';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.5';
-import { SFX } from './audio.js?v=13.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.5';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.5';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=13.7';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.7';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.7';
+import { SFX } from './audio.js?v=13.7';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.7';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.7';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.7';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -364,10 +364,25 @@ export function startRouletteRound() {
     const livePos = 2 + Math.floor(Math.random() * 4);
     arr.fill('blank');
     arr[livePos] = 'live';
+    if (state.nextMatchFirstBlankPity) setFirstBlankPity(false);
   } else {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    // 隱藏防連敗保底：上一場輸過 → 下一場第 1 回合第 1 槍必為空彈（維持章節原本實彈總數）
+    if (state.roundNum === 1 && state.nextMatchFirstBlankPity) {
+      if (arr[0] !== 'blank') {
+        const blankIdxs = [];
+        for (let k = 1; k < arr.length; k++) {
+          if (arr[k] === 'blank') blankIdxs.push(k);
+        }
+        if (blankIdxs.length > 0) {
+          const swapIdx = blankIdxs[Math.floor(Math.random() * blankIdxs.length)];
+          [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+        }
+      }
+      setFirstBlankPity(false);
     }
   }
   state.chambers = arr;

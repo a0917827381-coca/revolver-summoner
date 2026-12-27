@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.5';
-import { starStr } from '../data/monsters.js?v=13.5';
-import { MUTATIONS } from '../data/evolution.js?v=13.5';
-import { SFX } from '../core/audio.js?v=13.5';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.5';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.7';
+import { starStr } from '../data/monsters.js?v=13.7';
+import { MUTATIONS } from '../data/evolution.js?v=13.7';
+import { SFX } from '../core/audio.js?v=13.7';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.7';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.5';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.7';
 }
 
 let canvasEl = null;
@@ -121,7 +121,7 @@ export function handleCanvasTap(clientX, clientY) {
     }
     const wp = state.battleWeakpoint;
     if (wp && wp.unit && wp.unit.hp > 0) {
-      if (Math.hypot(x - wp.unit.x, y - wp.unit.y) <= 64 && qteHandlers.onWeakpointShot) {
+      if (Math.hypot(x - wp.unit.x, y - wp.unit.y) <= 84 && qteHandlers.onWeakpointShot) {
         qteHandlers.onWeakpointShot();
         return null;
       }
@@ -1308,12 +1308,26 @@ function drawBattleActiveQte(W, H, now) {
   if (wp && wp.unit && wp.unit.hp > 0) {
     const u = wp.unit;
     const ratio = Math.max(0, Math.min(1, wp.life / wp.maxLife));
-    const pulse = 1 + Math.sin(now * 16) * 0.08;
-    const r = 36 * pulse;
+    const pulse = 1 + Math.sin(now * 16) * 0.09;
+    const r = 46 * pulse;
     ctx.save();
     ctx.translate(u.x, u.y);
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
-    ctx.lineWidth = 4;
+    const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, r + 16);
+    glow.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
+    glow.addColorStop(0.65, 'rgba(251, 191, 36, 0.16)');
+    glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 16, 0, Math.PI * 2);
+    ctx.fill();
+    // 外圍收縮瞄準環，讓破綻一眼就看得到
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + ratio * 24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();

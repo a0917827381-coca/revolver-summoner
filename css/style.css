@@ -4500,3 +4500,14 @@ body {
   0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), 0 0 0 2px rgba(253, 224, 71, 0.5); }
   50% { transform: scale(1.09); box-shadow: 0 0 28px rgba(56, 189, 248, 1), 0 0 0 5px rgba(253, 224, 71, 0.85); }
 }
+.dock-side-btn.mode-weakpoint-ready {
+  border-color: #f87171;
+  background: radial-gradient(circle at 35% 30%, #991b1b, #2b090d 78%);
+  color: #fef08a;
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.88), 0 0 0 3px rgba(253, 224, 71, 0.65);
+  animation: weakpointRingPulse 0.6s ease-in-out infinite;
+}
+@keyframes weakpointRingPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(239, 68, 68, 0.82), 0 0 0 2px rgba(253, 224, 71, 0.55); }
+  50% { transform: scale(1.1); box-shadow: 0 0 30px rgba(239, 68, 68, 1), 0 0 0 5px rgba(253, 224, 71, 0.9); }
+}

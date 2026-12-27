@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.5';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.5';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.5';
-import { SFX } from '../core/audio.js?v=13.5';
-import { ICONS } from './icons.js?v=13.5';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.7';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.7';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.7';
+import { SFX } from '../core/audio.js?v=13.7';
+import { ICONS } from './icons.js?v=13.7';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1026,6 +1026,7 @@ export function updateUI() {
     el.emberStatus.classList.remove('full');
   }
 
+  el.btnAllIn.classList.remove('mode-weakpoint-ready');
   el.btnAllIn.disabled = !canShootFoe;
   el.btnAllIn.classList.toggle('active', shootFoeHot);
   el.btnAllIn.classList.toggle('ready-hot', shootFoeHot);
@@ -1039,6 +1040,7 @@ export function updateUI() {
   rBtn.classList.remove('mode-keep', 'mode-block-ready');
 
   if (state.phase === 'FINISHING') {
+    el.btnAllIn.disabled = true;
     cBtn.disabled = true;
     rBtn.disabled = true;
     cBtn.classList.add('mode-passive');
@@ -1047,7 +1049,10 @@ export function updateUI() {
   } else if (state.phase === 'BATTLE') {
     const snipeReady = isSnipeUnlocked() && state.embers >= 1;
     const blockReady = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
-    const weakReady = !!(state.activeAnim && state.activeAnim.weakpoint && state.activeAnim.weakpoint.active);
+    const weakReady = !!(state.battleWeakpoint && state.battleWeakpoint.unit && state.battleWeakpoint.unit.hp > 0);
+    el.btnAllIn.disabled = !weakReady;
+    el.btnAllIn.classList.toggle('mode-weakpoint-ready', weakReady);
+    if (el.allInTxt) el.allInTxt.textContent = '補槍';
     cBtn.disabled = !snipeReady;
     rBtn.disabled = !blockReady;
     if (snipeReady) {
@@ -1057,14 +1062,14 @@ export function updateUI() {
     } else {
       cBtn.classList.add('mode-passive');
       if (weakReady) {
-        el.centerMain.textContent = '點發光怪';
-        el.centerSub.textContent = '直接點破綻';
+        el.centerMain.textContent = '按左鈕／怪';
+        el.centerSub.textContent = '🎯 破綻補槍';
       } else if (blockReady) {
-        el.centerMain.textContent = '按右鈕';
+        el.centerMain.textContent = '按右鈕／我方';
         el.centerSub.textContent = '🛡️ 格擋彈反';
       } else {
         el.centerMain.textContent = '交鋒中';
-        el.centerSub.textContent = isSnipeUnlocked() ? '集滿餘燼可狙擊' : '留意破綻與格擋';
+        el.centerSub.textContent = isSnipeUnlocked() ? '集滿餘燼可狙擊' : '左補槍 · 右格擋';
       }
     }
     if (blockReady) {
@@ -1162,7 +1167,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=13.5',
+      bg: 'assets/ui/clear_ch1.jpg?v=13.7',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1171,7 +1176,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=13.5',
+      bg: 'assets/ui/clear_ch2.jpg?v=13.7',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1180,7 +1185,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=13.5',
+      bg: 'assets/ui/clear_ch3.jpg?v=13.7',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'
