@@ -1,15 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.1';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.1';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.1';
-import { drawRandomCommands } from './data/commands.js?v=13.1';
-import { getBossBanter } from './data/bossDialogue.js?v=13.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.1';
-import { ICONS } from './ui/icons.js?v=13.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.3';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.3';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.3';
+import { drawRandomCommands } from './data/commands.js?v=13.3';
+import { getBossBanter } from './data/bossDialogue.js?v=13.3';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.3';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.3';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.3';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.3';
+import { ICONS } from './ui/icons.js?v=13.3';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=13.1';
+} from './ui/hud.js?v=13.3';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -31,8 +31,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=13.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.1';
+} from './core/roulette.js?v=13.3';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.3';
 
 let animId = null;
 let lastTs = 0;
@@ -90,6 +90,7 @@ function startStage() {
   state.stageEndPending = null;
   state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
   state.bossPanicTriggered = false;
+  state.selectedStartStage = Math.min(getMaxUnlockedStage(state.chapter), Math.max(1, state.stage || 1));
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
   saveRunProgress();
@@ -209,7 +210,13 @@ function loop(ts) {
   if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - rawDt * 0.75);
   state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, rawDt * 11);
 
-  if (state.shotSeq || state.pendingCounterShot) {
+  const overlayPaused = Boolean(
+    (el.overlay && el.overlay.classList.contains('show')) ||
+    document.getElementById('sanctumOverlay')?.classList.contains('show')
+  );
+  if (overlayPaused) {
+    // 祭壇／劇情／事件／主大廳開啟時完全暫停戰局推進
+  } else if (state.shotSeq || state.pendingCounterShot) {
     stepShotSequence(dt);
   } else if (state.phase === 'ROULETTE' && state.turn === 'enemy' && !state.busy && state.aiTimer > 0) {
     state.aiTimer -= dt;
@@ -233,8 +240,21 @@ function loop(ts) {
     state.aceCutIn.t += dt;
     if (state.aceCutIn.t >= state.aceCutIn.dur) state.aceCutIn = null;
   }
-  state.myUnits.forEach(u => { if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8); });
-  state.enemyUnits.forEach(u => { if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8); });
+  const tickUnitArrival = (u) => {
+    if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8);
+    if (u.walkFromMuzzle > 0) u.walkFromMuzzle = Math.max(0, u.walkFromMuzzle - dt / 0.38);
+    if (u.namePopDelay > 0) {
+      u.namePopDelay -= dt;
+      if (u.namePopDelay <= 0) {
+        u.namePopDelay = 0;
+        u.namePop = 1.0;
+      }
+    } else if (u.namePop > 0) {
+      u.namePop = Math.max(0, u.namePop - dt / 0.55);
+    }
+  };
+  state.myUnits.forEach(tickUnitArrival);
+  state.enemyUnits.forEach(tickUnitArrival);
   state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
   state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
   state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });
@@ -592,7 +612,7 @@ window.onload = function () {
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true), openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true, state.stage), openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');

@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.1';
-import { starStr } from '../data/monsters.js?v=13.1';
-import { MUTATIONS } from '../data/evolution.js?v=13.1';
-import { SFX } from '../core/audio.js?v=13.1';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.1';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.3';
+import { starStr } from '../data/monsters.js?v=13.3';
+import { MUTATIONS } from '../data/evolution.js?v=13.3';
+import { SFX } from '../core/audio.js?v=13.3';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.3';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.1';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.3';
 }
 
 let canvasEl = null;
@@ -281,11 +281,43 @@ function drawUnitHUD(u, idx) {
     ctx.fillText(`${crown}${u.star <= 3 ? starStr(u.star) : `★${u.star}`}`, u.x, Math.max(10, topCursor));
     topCursor -= 13;
   }
+  if (u.injuredStun) {
+    ctx.font = '900 10.5px sans-serif';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('🩸重傷停動', u.x, Math.max(10, topCursor));
+    topCursor -= 13;
+  }
   if (u.fervor) {
     ctx.font = '900 10px sans-serif';
     ctx.fillStyle = '#fde047';
     ctx.fillText('🔥狂熱', u.x, Math.max(10, topCursor));
     topCursor -= 13;
+  }
+  // 登場就定位時，名字與星級放大彈跳發光一次
+  if (u.namePop && u.namePop > 0) {
+    const np = u.namePop;
+    const popScale = 1 + Math.sin(np * Math.PI) * 0.56;
+    const starLbl = (u.star || 1) <= 3 ? starStr(u.star || 1) : `★${u.star}`;
+    const bannerTxt = `${u.name} ${starLbl}`;
+    ctx.save();
+    ctx.translate(u.x, Math.max(24, topCursor - 10));
+    ctx.scale(popScale, popScale);
+    ctx.globalAlpha = Math.min(1, np * 2.2);
+    ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    const bwPop = ctx.measureText(bannerTxt).width + 18;
+    ctx.fillStyle = 'rgba(10, 14, 26, 0.92)';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.roundRect(-bwPop / 2, -12, bwPop, 24, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(bannerTxt, 0, 0.5);
+    ctx.restore();
   }
   if (u.mutations && u.mutations.length > 0) {
     const mIcons = u.mutations.map(id => MUTATIONS[id]?.icon || '').join('');
@@ -1172,12 +1204,23 @@ export function drawCanvas() {
     }
   } else {
     const drawWithDrop = (u, i, total) => {
+      const wk = u.walkFromMuzzle || 0;
       const sa = u.spawnAnim || 0;
+      const savedX = u.x;
       const savedY = u.y;
-      if (sa > 0) u.y = savedY - Math.pow(sa, 2) * 76;
+      if (wk > 0) {
+        const prog = 1 - wk;
+        const ease = 1 - Math.pow(1 - prog, 2.2);
+        const hop = Math.abs(Math.sin(prog * Math.PI * 3)) * 13;
+        u.x = W / 2 + (savedX - W / 2) * ease;
+        u.y = H * 0.50 + (savedY - H * 0.50) * ease - hop;
+      } else if (sa > 0) {
+        u.y = savedY - Math.pow(sa, 2) * 76;
+      }
       drawSkeletalMonster(ctx, u, 'idle', H, null, total);
-      u.y = savedY;
       drawUnitHUD(u, i);
+      u.x = savedX;
+      u.y = savedY;
     };
     state.enemyUnits.forEach((u, i) => drawWithDrop(u, i, state.enemyUnits.length));
     state.myUnits.forEach((u, i) => drawWithDrop(u, i, state.myUnits.length));

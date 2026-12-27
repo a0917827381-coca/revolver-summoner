@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.1';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.1';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.1';
-import { SFX } from './audio.js?v=13.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.1';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.1';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.3';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.3';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.3';
+import { SFX } from './audio.js?v=13.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.3';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.3';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -206,6 +206,7 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
       existing.mutations = Array.from(new Set([...(existing.mutations || []), ...mutations]));
     }
     existing.powerFlash = 1.0;
+    existing.namePop = 1.0;
     SFX.upgrade();
     spawnBurst(existing.homeX, existing.homeY, existing.star >= 3 ? '#fbbf24' : '#fde047', 28);
     spawnShock(existing.homeX, existing.homeY, existing.star >= 3 ? '#f59e0b' : '#6ee7b7', 86);
@@ -267,7 +268,11 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
     mutations: [...mutations],
     hitFlash: 0,
     powerFlash: star >= 3 ? 1.0 : 0.8,
-    spawnAnim: 1.0,
+    spawnAnim: 0,
+    walkFromMuzzle: 1.0,
+    namePopDelay: 0.36,
+    namePop: 0,
+    injuredStun: false,
     recoilY: 0,
     wobble: Math.random() * 6,
     homeX: W / 2, homeY: side === 'mine' ? H * 0.77 : H * 0.25,
@@ -478,13 +483,16 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     state.nextFirstTurn = 'enemy';
 
     applyShakenDebuff(state.myUnits);
-    let shatteredName = '';
-    if (state.myUnits.length > 1) {
-      const lost = state.myUnits.pop();
-      shatteredName = lost.name;
-      spawnBurst(lost.homeX, lost.homeY, '#ef4444', 32);
-      spawnFloat(lost.homeX, lost.homeY - 36, `💀 ${lost.name} 驚懼爆散！`, '#f87171', 15);
-      layoutUnits();
+    let injuredName = '';
+    if (state.myUnits.length > 0) {
+      const injured = state.myUnits[state.myUnits.length - 1];
+      injuredName = injured.name;
+      injured.hp = Math.max(1, Math.round(injured.hp * 0.5));
+      injured.shield = 0;
+      injured.injuredStun = true;
+      injured.hitFlash = 1;
+      spawnBurst(injured.homeX, injured.homeY, '#ef4444', 24);
+      spawnFloat(injured.homeX, injured.homeY - 40, `🩸 ${injured.name} 重傷・本回合無法行動`, '#f87171', 15);
     }
 
     const res = spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * bloodMult);
@@ -494,8 +502,8 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     spawnFloat(W / 2, H * 0.68, `${dmgTitle}${lostEmber ? ` · 餘燼 -${lostEmber}` : ''}`, '#fca5a5', 18);
     spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
 
-    const extraLost = shatteredName ? `、【${shatteredName}】爆散` : '';
-    setLog(`💥 砰！！你重創 -${dmg} HP、我軍失魂 -40% 攻${extraLost}，鮮血反噬幫對手招出【${res.unit.name}】！`);
+    const extraInjured = injuredName ? `、【${injuredName}】重傷停動一回合` : '';
+    setLog(`💥 砰！！你重創 -${dmg} HP、我軍失魂 -40% 攻${extraInjured}，鮮血反噬幫對手招出【${res.unit.name}】！`);
     if (!isCounter) {
       const pBangLine = getBossBanter(state.chapter, state.stage, 'playerBang') || state.stageSpec.quotes?.onPlayerBang;
       if (pBangLine) showEnemyBubble(pBangLine, 3000);
@@ -505,13 +513,16 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     state.nextFirstTurn = 'mine';
 
     applyShakenDebuff(state.enemyUnits);
-    let shatteredName = '';
-    if (state.enemyUnits.length > 1) {
-      const lost = state.enemyUnits.pop();
-      shatteredName = lost.name;
-      spawnBurst(lost.homeX, lost.homeY, '#ef4444', 32);
-      spawnFloat(lost.homeX, lost.homeY - 36, `💀 ${lost.name} 爆散！`, '#fde047', 15);
-      layoutUnits();
+    let injuredName = '';
+    if (state.enemyUnits.length > 0) {
+      const injured = state.enemyUnits[state.enemyUnits.length - 1];
+      injuredName = injured.name;
+      injured.hp = Math.max(1, Math.round(injured.hp * 0.5));
+      injured.shield = 0;
+      injured.injuredStun = true;
+      injured.hitFlash = 1;
+      spawnBurst(injured.homeX, injured.homeY, '#ef4444', 24);
+      spawnFloat(injured.homeX, injured.homeY - 40, `🩸 ${injured.name} 重傷・本回合無法行動`, '#fde047', 15);
     }
 
     const res = spawnMonster('mine', 'blood', 1, bloodMult * bloodTalentMult);
@@ -521,8 +532,8 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     spawnFloat(W / 2, H * 0.28, `${dmgTitle} · 敵軍失魂！`, '#fde047', 18);
     spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
 
-    const extraLost = shatteredName ? `、敵軍【${shatteredName}】爆散` : '';
-    setLog(`💥 砰！！對手中彈重創 -${dmg} HP、敵軍失魂 -40% 攻${extraLost}，鮮血反噬為你凝出【${res.unit.name}】！`);
+    const extraInjured = injuredName ? `、敵軍【${injuredName}】重傷停動一回合` : '';
+    setLog(`💥 砰！！對手中彈重創 -${dmg} HP、敵軍失魂 -40% 攻${extraInjured}，鮮血反噬為你凝出【${res.unit.name}】！`);
     if (!isCounter) {
       const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
       if (eBangLine) showEnemyBubble(eBangLine, 3000);
@@ -668,7 +679,7 @@ export function stepShotSequence(dt) {
   const resolveT = seq.resolveT || (fast ? 0.82 : 1.30);
   const endT = isAimEnemy
     ? (seq.bullet === 'live' ? 1.85 : 1.55)
-    : (seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (fast ? 1.22 : 1.85));
+    : (seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (resolveT + 0.65));
 
   if (seq.t >= 0.25 && seq.t < resolveT - 0.35) {
     const targetTicks = Math.floor((seq.t - 0.25) / 0.08) + 1;

@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.1';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.1';
-import { SFX } from './audio.js?v=13.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=13.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.1';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.3';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.3';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.3';
+import { SFX } from './audio.js?v=13.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.3';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=13.3';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.3';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.3';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.3';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -78,14 +78,40 @@ export function triggerBattleBlock() {
   const { W, H } = viewport;
   a.blockQte.active = false;
   a.blockQte.blocked = true;
-  updateUI();
+
   const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.homeX : W / 2);
   const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.homeY : H - 64);
+
+  // 逆轉級完美彈反：減傷 75% ＋ 反震敵方出招怪 ＋ 受擊友軍 +15 護盾 ＋ 玩家餘燼 +1
+  state.embers = Math.min(3, (state.embers || 0) + 1);
+  if (a.isAoe) {
+    state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 15; });
+  } else if (a.targetUnit && a.targetUnit.hp > 0) {
+    a.targetUnit.shield = (a.targetUnit.shield || 0) + 15;
+  }
+
+  let parryDmg = 0;
+  if (a.unit && a.unit.hp > 0) {
+    parryDmg = Math.max(18, Math.round((a.unit.atk || 20) * 0.55));
+    a.unit.hp = Math.max(0, a.unit.hp - parryDmg);
+    a.unit.hitFlash = 1;
+    a.unit.recoilY = -22;
+    spawnBeam(bx, by, a.unit.x, a.unit.y, '#38bdf8', '#fef08a', 14, 0.30, 'laser');
+    spawnShock(a.unit.x, a.unit.y, '#38bdf8', 96);
+    spawnBurst(a.unit.x, a.unit.y, '#fde047', 24);
+    spawnFloat(a.unit.homeX, a.unit.homeY - 46, `⚡ 彈反真傷 -${parryDmg}`, '#fde047', 18);
+  }
+
   SFX.upgrade();
-  spawnShieldBurst(bx, by, false);
-  spawnShock(bx, by, '#38bdf8', 98);
-  spawnBurst(bx, by, '#bae6fd', 20);
-  spawnFloat(bx, by - 54, '🛡️ 完美格擋！減傷 50%', '#7dd3fc', 19);
+  SFX.crit();
+  state.shake = Math.max(state.shake, 0.45);
+  spawnShieldBurst(bx, by, true);
+  spawnShock(bx, by, '#38bdf8', 124);
+  spawnBurst(bx, by, '#bae6fd', 28);
+  spawnFloat(bx, by - 58, `🛡️ 完美彈反！減傷75% · +15盾 · 餘燼+1`, '#7dd3fc', 17);
+  cleanupDead();
+  updateUI();
+  checkStageEnd();
   return true;
 }
 
@@ -95,16 +121,44 @@ export function triggerWeakpointShot() {
   const { W, H } = viewport;
   const target = wp.unit;
   state.battleWeakpoint = null;
-  state.weakpointCooldown = 1.65;
-  const critDmg = 16 + (state.stage || 1) * 3;
-  SFX.bang();
-  state.shake = Math.max(state.shake, 0.36);
-  spawnBeam(W / 2, H - 38, target.x, target.y, '#ef4444', '#fef08a', 14, 0.28, 'laser');
-  spawnShock(target.x, target.y, '#fbbf24', 86);
-  spawnBurst(target.x, target.y, '#ef4444', 22);
-  damageUnit(target, critDmg);
-  target.recoilY = -24;
-  spawnFloat(target.homeX, target.homeY - 64, `🎯 破綻補槍 -${critDmg}！`, '#fde047', 19);
+  state.weakpointCooldown = 1.55;
+
+  // 逆轉級破綻處決：擊碎全盾＋高額真傷（殘血 ≤30% 直接斬殺）＋貫穿 Boss -14 ＋ 餘燼 +1 ＋ 打斷蓄力
+  const brokeShield = target.shield > 0;
+  target.shield = 0;
+  const isExecute = target.hp <= Math.max(1, target.maxHp * 0.30);
+  const critDmg = isExecute
+    ? target.hp
+    : (32 + (state.stage || 1) * 6 + (state.chapter || 1) * 10);
+
+  target.hp = Math.max(0, target.hp - critDmg);
+  target.hitFlash = 1;
+  target.recoilY = -28;
+
+  // 貫穿 Boss 本體 -14 HP ＋ 充能餘燼 +1
+  const bossSplash = 14;
+  state.enemyHp = Math.max(0, state.enemyHp - bossSplash);
+  state.embers = Math.min(3, (state.embers || 0) + 1);
+
+  // 若正好在蓄力出招，直接震退打斷！
+  let interrupted = false;
+  if (state.activeAnim && state.activeAnim.unit === target && state.activeAnim.stage === 'windup') {
+    state.activeAnim = null;
+    interrupted = true;
+  }
+
+  SFX.bangLoud();
+  state.shake = Math.max(state.shake, 0.58);
+  spawnBeam(W / 2, H - 38, target.x, target.y, '#ef4444', '#fef08a', 18, 0.34, 'laser');
+  spawnShock(target.x, target.y, '#fbbf24', 112);
+  spawnBurst(target.x, target.y, '#ef4444', 32);
+  spawnShock(W / 2, 34, '#ef4444', 76);
+  spawnFloat(W / 2, 44, `🎯 貫穿 Boss -${bossSplash} · 餘燼+1`, '#fca5a5', 16);
+
+  const label = isExecute
+    ? `💀 破綻處決！斬殺 -${critDmg}`
+    : `🎯 破綻真傷 -${critDmg}${brokeShield ? '（破盾）' : ''}${interrupted ? ' · 打斷!' : ''}`;
+  spawnFloat(target.homeX, target.homeY - 64, label, '#fde047', 19);
   cleanupDead();
   updateUI();
   checkStageEnd();
@@ -334,6 +388,7 @@ function endOfRoundCleanup() {
     u.frenzyCount = 0;
     u.shaken = false;
     u.frozen = false;
+    u.injuredStun = false;
     u.frostbite = false;
     u.overheated = false;
     u.fervor = false;
@@ -427,6 +482,14 @@ export function stepBattle(dt) {
       spawnShock(next.homeX, next.homeY, '#7dd3fc', 96);
       spawnFloat(next.homeX, next.homeY - 56, '❄️ 破冰解凍（本輪跳過）', '#bae6fd', 16);
       setLog(`❄️【${next.name}】仍處於絕對零度冰封狀態，跳過本回合行動！`);
+      return;
+    }
+    if (next.injuredStun) {
+      next.injuredStun = false;
+      SFX.hit();
+      spawnBurst(next.homeX, next.homeY, '#ef4444', 14);
+      spawnFloat(next.homeX, next.homeY - 56, '🩸 重傷・本回合無法行動', '#fca5a5', 16);
+      setLog(`🩸【${next.name}】身負重傷，本回合無法行動（下回合恢復）！`);
       return;
     }
     const isEcho = !!nextItem.isEcho;
@@ -878,7 +941,7 @@ function resolveMonsterStrike(u, anim) {
     else if (star === 1) dmg = Math.round(dmg * 1.15);
   }
   if (anim.blockQte?.blocked) {
-    dmg = Math.max(1, Math.round(dmg * 0.5));
+    dmg = Math.max(1, Math.round(dmg * 0.25));
   }
 
   // ===== 觸發專屬帥氣終極全場特效（隕石雨／審判天雷／血月十字斬／天隕冰槍／永夜血雨／賢者核彈／星環／十字裁決） =====
@@ -1293,7 +1356,7 @@ function cleanupDead() {
 }
 
 export function checkStageEnd() {
-  if (state.stageEndPending || state.phase === 'FINISHING') return true;
+  if (state.stageEndPending || state.phase === 'FINISHING' || state.phase === 'REWARD' || state.phase === 'GAMEOVER') return true;
   if (state.enemyHp <= 0 || state.playerHp <= 0) {
     const outcome = state.enemyHp <= 0 ? 'win' : 'lose';
     const { W, H } = viewport;
@@ -1348,6 +1411,7 @@ export function finalizeStageEnd(outcome) {
     SFX.win();
     state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 25);
     unlockNextStage(state.chapter, state.stage);
+    state.selectedStartStage = getMaxUnlockedStage(state.chapter);
     saveBestStage();
     updateUI();
 
@@ -1438,6 +1502,7 @@ export function finalizeStageEnd(outcome) {
     state.activeAnim = null;
     state.battleQueue = [];
     state.phase = 'GAMEOVER';
+    state.selectedStartStage = Math.min(getMaxUnlockedStage(state.chapter), Math.max(1, state.stage || 1));
     clearRunProgress();
     SFX.lose();
     saveBestStage();

@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.1';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.1';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.1';
-import { SFX } from '../core/audio.js?v=13.1';
-import { ICONS } from './icons.js?v=13.1';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.3';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.3';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.3';
+import { SFX } from '../core/audio.js?v=13.3';
+import { ICONS } from './icons.js?v=13.3';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -144,6 +144,10 @@ export function hideEnemyBubble() {
 export function hideOverlay() {
   stopTypewriter();
   clearStoryBg();
+  if (el.rewardList) {
+    el.rewardList.innerHTML = '';
+    el.rewardList.classList.add('hidden');
+  }
   el.overlay.classList.remove('show');
 }
 
@@ -571,6 +575,23 @@ export function showNarrativeEvent(ev, onContinue) {
 export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = null, washOpen = false) {
   stopTypewriter();
   clearStoryBg();
+  // 祭壇開啟時強制暫停所有戰鬥／輪盤／AI 計時，直到玩家完成選擇
+  state.phase = 'REWARD';
+  state.busy = false;
+  state.shotSeq = null;
+  state.pendingCounterShot = null;
+  state.activeAnim = null;
+  state.battleQueue = [];
+  state.aiTimer = 0;
+
+  let altarPicked = false;
+  const finishAltar = () => {
+    if (altarPicked) return;
+    altarPicked = true;
+    hideOverlay();
+    if (onNextStage) onNextStage();
+  };
+
   const remRerolls = rerollsLeft === null ? (state.meta.talents.reroll_eye || 0) : rerollsLeft;
 
   el.overlay.classList.add('altar-mode');
@@ -647,9 +668,10 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
         ${dotsHtml}
       `;
       card.addEventListener('click', () => {
+        if (altarPicked) return;
         cur.mutations.push(mut.id);
         SFX.upgrade();
-        onNextStage();
+        finishAltar();
       });
     } else {
       const nextStar = cur.star + 1;
@@ -671,9 +693,10 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
         ${dotsHtml}
       `;
       card.addEventListener('click', () => {
+        if (altarPicked) return;
         cur.star = nextStar;
         SFX.upgrade();
-        onNextStage();
+        finishAltar();
       });
     }
     tarotGrid.appendChild(card);
@@ -689,10 +712,11 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
   healBtn.className = 'altar-ghost-btn heal';
   healBtn.textContent = '❤️ 血量上限 +20 並補滿';
   healBtn.addEventListener('click', () => {
+    if (altarPicked) return;
     state.playerMaxHp += 20;
     state.playerHp = state.playerMaxHp;
     SFX.upgrade();
-    onNextStage();
+    finishAltar();
   });
   subRow.appendChild(healBtn);
 
@@ -847,15 +871,16 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   `;
   el.rewardList.classList.add('hidden');
 
+  const retryLabel = `🔄 重試第 ${state.stage} 戰`;
   if (onOpenSanctum) {
-    el.ovBtn.textContent = '🕯️ 鎮魂培育室';
+    el.ovBtn.textContent = retryLabel;
     el.ovBtn.classList.remove('hidden');
-    el.ovBtn.onclick = onOpenSanctum;
-    el.ovBtn2.textContent = '🔄 再戰一局';
+    el.ovBtn.onclick = onRestart;
+    el.ovBtn2.textContent = '🏠 返回大廳整備';
     el.ovBtn2.classList.remove('hidden');
-    el.ovBtn2.onclick = onRestart;
+    el.ovBtn2.onclick = onOpenSanctum;
   } else {
-    el.ovBtn.textContent = '🔄 再戰一局';
+    el.ovBtn.textContent = retryLabel;
     el.ovBtn.classList.remove('hidden');
     el.ovBtn.onclick = onRestart;
     el.ovBtn2.classList.add('hidden');
@@ -1112,7 +1137,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=13.1',
+      bg: 'assets/ui/clear_ch1.jpg?v=13.3',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1121,7 +1146,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=13.1',
+      bg: 'assets/ui/clear_ch2.jpg?v=13.3',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1130,7 +1155,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=13.1',
+      bg: 'assets/ui/clear_ch3.jpg?v=13.3',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'
