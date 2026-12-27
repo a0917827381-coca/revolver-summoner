@@ -62,6 +62,8 @@ export const state = {
   activeAnim: null,
   shotSeq: null,
   triggerGuardUntil: 0,
+  bossPhase2Triggered: false,
+  stageStartSnapshot: null,
   battleWeakpoint: null,
   weakpointCooldown: 0,
   snipe: null,

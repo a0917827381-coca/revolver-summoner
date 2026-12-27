@@ -1,15 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=14.1';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=14.1';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=14.1';
-import { drawRandomCommands } from './data/commands.js?v=14.1';
-import { getBossBanter } from './data/bossDialogue.js?v=14.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=14.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=14.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=14.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=14.1';
-import { ICONS } from './ui/icons.js?v=14.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=14.2';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=14.2';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=14.2';
+import { drawRandomCommands } from './data/commands.js?v=14.2';
+import { getBossBanter } from './data/bossDialogue.js?v=14.2';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=14.2';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=14.2';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=14.2';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=14.2';
+import { ICONS } from './ui/icons.js?v=14.2';
 import {
   el,
   setLog,
@@ -20,7 +20,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=14.1';
+} from './ui/hud.js?v=14.2';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -33,9 +33,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=14.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=14.1';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=14.1';
+} from './core/roulette.js?v=14.2';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=14.2';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=14.2';
 
 let animId = null;
 let lastTs = 0;
@@ -94,6 +94,15 @@ function startStage() {
   state.stageEndPending = null;
   state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
   state.bossPanicTriggered = false;
+  state.bossPhase2Triggered = false;
+  state.stageStartSnapshot = {
+    chapter: state.chapter,
+    stage: state.stage,
+    embers: state.embers,
+    playerMaxHp: state.playerMaxHp,
+    playerHp: state.playerHp,
+    roster: state.roster.map(r => ({ id: r.id, star: r.star, mutations: [...(r.mutations || [])] }))
+  };
   state.selectedStartStage = Math.min(getMaxUnlockedStage(state.chapter), Math.max(1, state.stage || 1));
   state.roundNum = 1;
   state.nextFirstTurn = 'mine';
@@ -164,6 +173,31 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   }
 }
 
+function retryCurrentStage() {
+  const snap = state.stageStartSnapshot;
+  if (snap && snap.chapter === state.chapter && snap.stage === state.stage) {
+    closeSanctum();
+    hideOverlay();
+    state.clearedMain = false;
+    state.battleWeakpoint = null;
+    state.weakpointCooldown = 0;
+    state.snipe = null;
+    state.stageEndPending = null;
+    state.playerMaxHp = Math.max(snap.playerMaxHp, 120 + (state.meta.talents.vitality || 0) * 15);
+    state.playerHp = state.playerMaxHp;
+    state.embers = Math.min(3, Math.max(snap.embers || 0, state.meta.talents.ember_soul || 0));
+    state.roster = snap.roster.map(r => ({ id: r.id, star: r.star, mutations: [...(r.mutations || [])] }));
+    state.allIn = false;
+    state.bossPanicTriggered = false;
+    state.bossPhase2Triggered = false;
+    state.nextStagePenalty = null;
+    state.nextStageBuff = null;
+    startStage();
+    return;
+  }
+  initGame(true, state.stage);
+}
+
 function openSanctumScreen(allowResume = false) {
   const prevPhase = state.phase;
   hideOverlay();
@@ -198,14 +232,15 @@ function loop(ts) {
       const outcome = state.stageEndPending.outcome;
       finalizeStageEnd(outcome);
     }
-  } else if (state.phase === 'BATTLE' && state.snipe?.active && !state.snipe.inCancelZone) {
-    state.snipe.timer -= rawDt;
-    if (state.snipe.timer <= 0) {
-      state.snipe = null;
-      SFX.dryClick();
-      updateUI();
-    } else {
-      dt = rawDt * 0.15;
+  } else if (state.phase === 'BATTLE' && state.snipe?.active) {
+    dt = rawDt * 0.04;
+    if (!state.snipe.inCancelZone) {
+      state.snipe.timer -= rawDt;
+      if (state.snipe.timer <= 0) {
+        state.snipe = null;
+        SFX.dryClick();
+        updateUI();
+      }
     }
   }
 
@@ -348,7 +383,7 @@ el.btnCenterTrigger.addEventListener('pointerdown', e => {
     targetType: null,
     targetUnit: null,
     lastLockKey: null,
-    timer: 3.5,
+    timer: 4.0,
     maxTimer: 3.5
   };
   SFX.snipeEnter();
@@ -654,7 +689,7 @@ window.onload = function () {
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, () => initGame(true, state.stage), openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, retryCurrentStage, openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');

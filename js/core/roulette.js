@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.1';
-import { MONSTERS, starMult } from '../data/monsters.js?v=14.1';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.1';
-import { SFX } from './audio.js?v=14.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.1';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.1';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.2';
+import { MONSTERS, starMult } from '../data/monsters.js?v=14.2';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.2';
+import { SFX } from './audio.js?v=14.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.2';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.2';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -97,6 +97,7 @@ export function canShootEnemy() {
 export function shootEnemyTrigger() {
   if (!canShootEnemy()) return;
   if (performance.now() < (state.triggerGuardUntil || 0)) return;
+  if (typeof document !== 'undefined' && document.activeElement?.blur) document.activeElement.blur();
   hideEnemyBubble();
   state.selectedUnitUid = null;
   state.busy = true;
@@ -338,7 +339,7 @@ export function startRouletteRound() {
   state.phase = 'ROULETTE';
   state.busy = false;
   state.shotSeq = null;
-  state.triggerGuardUntil = (state.roundNum > 1 && state.nextFirstTurn === 'mine') ? performance.now() + 450 : 0;
+  state.triggerGuardUntil = state.roundNum > 1 ? Math.max(state.triggerGuardUntil || 0, performance.now() + 450) : 0;
   state.allIn = false;
   state.tripleBurstLeft = 0;
   state.isTripleBurst = false;
@@ -406,7 +407,7 @@ export function startRouletteRound() {
     });
   }
 
-  const ammoLbl = isCh3 ? '3 空 3 實（三彈終審）' : (isCh2 ? '4 空 2 實（雙彈清算）' : '5 空 1 實');
+  const ammoLbl = isCh3 ? '3 空 3 實 · 三彈終審' : (isCh2 ? '4 空 2 實 · 雙彈清算' : '5 空 1 實');
   const shortAmmo = isCh3 ? '3 空 3 實' : (isCh2 ? '4 空 2 實' : '5 空 1 實');
   const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
   setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】對自己開槍！`);
@@ -1003,6 +1004,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
 
 export function passGun(who = 'mine') {
   if (state.phase !== 'ROULETTE' || state.busy || state.shotSeq || state.isTripleBurst || state.pendingCounterShot) return;
+  if (who === 'mine' && performance.now() < (state.triggerGuardUntil || 0)) return;
   const { W, H } = viewport;
   if (who === 'mine') {
     if (state.turn !== 'mine' || state.myShotsThisTurn === 0) return;
@@ -1043,6 +1045,7 @@ export function passGun(who = 'mine') {
       return;
     }
     state.turn = 'mine';
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 450);
     setLog(`✋ ${state.stageSpec.name} 見好就收把槍遞給你！輪到你決定開幾槍！`);
     const passLine = getBossBanter(state.chapter, state.stage, 'enemyPass');
     if (passLine) showEnemyBubble(passLine, 2600);

@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=14.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=14.1';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=14.1';
-import { SFX } from './audio.js?v=14.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=14.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=14.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=14.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=14.1';
-import { markTutStepDone } from './tutorial.js?v=14.1';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=14.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=14.2';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=14.2';
+import { SFX } from './audio.js?v=14.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=14.2';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=14.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=14.2';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=14.2';
+import { markTutStepDone } from './tutorial.js?v=14.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -70,6 +70,49 @@ export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null,
   onOpenSanctumCb = onOpenSanctum;
   onEnterCh2Cb = onEnterCh2;
   onEnterCh3Cb = onEnterCh3;
+}
+
+/** 統一敵方召喚師扣血（第 6 戰最終頭目於 50% 半血時強制鎖血並觸發二階段覺醒反制） */
+function applyEnemyBossDamage(rawDmg) {
+  const dmg = Math.max(0, Math.round(rawDmg || 0));
+  if (dmg <= 0) return;
+  const halfHp = Math.ceil((state.enemyMaxHp || 100) * 0.5);
+  if (state.stage === 6 && !state.bossPhase2Triggered && state.enemyHp > halfHp && (state.enemyHp - dmg) <= halfHp) {
+    state.enemyHp = halfHp;
+    state.bossPhase2Triggered = true;
+    const { W, H } = viewport;
+    SFX.bangLoud();
+    state.shake = Math.max(state.shake, 1.15);
+    state.bloodVignette = Math.max(state.bloodVignette, 0.36);
+    spawnShock(W / 2, H * 0.22, '#fbbf24', 210);
+    spawnBurst(W / 2, H * 0.22, '#f43f5e', 38);
+    spawnFloat(W / 2, H * 0.24, '👑 二階段覺醒！半血鎖血！', '#fde047', 19);
+    // 二階段反制：所有存活敵怪 +22 護盾，並讓我方最高星（或最高攻）單位陷入「💔 脆弱」
+    state.enemyUnits.forEach(eu => {
+      if (eu.hp > 0) {
+        eu.shield = (eu.shield || 0) + 22;
+        eu.powerFlash = 1.0;
+        spawnBurst(eu.homeX, eu.homeY, '#fbbf24', 12);
+      }
+    });
+    const livingMine = state.myUnits.filter(u => u.hp > 0);
+    if (livingMine.length > 0) {
+      livingMine.sort((a, b) => (b.star || 1) - (a.star || 1) || b.atk - a.atk);
+      const topUnit = livingMine[0];
+      topUnit.vuln = true;
+      topUnit.hitFlash = 1.0;
+      spawnShock(topUnit.homeX, topUnit.homeY, '#f43f5e', 88);
+      spawnFloat(topUnit.homeX, topUnit.homeY - 46, '👑 頭目威壓 · 💔脆弱！', '#fda4af', 16);
+    }
+    showStatusBanner(
+      `👑 ${state.stageSpec?.name || '最終頭目'} · 二階段覺醒！`,
+      '半血掀桌反制 · 敵軍全體 +22 護盾 · 我方主力陷入脆弱',
+      'crimson',
+      2800
+    );
+    return;
+  }
+  state.enemyHp = Math.max(0, state.enemyHp - dmg);
 }
 
 export function triggerBattleBlock() {
@@ -142,7 +185,7 @@ export function triggerWeakpointShot() {
 
   // 貫穿 Boss 本體 -14 HP ＋ 充能餘燼 +1
   const bossSplash = 14;
-  state.enemyHp = Math.max(0, state.enemyHp - bossSplash);
+  applyEnemyBossDamage(bossSplash);
   state.embers = Math.min(3, (state.embers || 0) + 1);
 
   // 若正好在蓄力出招，直接震退打斷！
@@ -281,7 +324,7 @@ export function executeSnipeShot(snipe) {
     spawnFloat(targetUnit.homeX, targetUnit.homeY - 66, '🔥 鎮魂融冰！+25% 狂熱', '#fdba74', 19);
   } else if (targetType === 'boss') {
     const dmg = Math.round(baseDmg * 0.85);
-    state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    applyEnemyBossDamage(dmg);
     spawnBeam(W / 2, H - 12, W / 2, 26, '#c084fc', '#fef08a', 16, 0.32, 'laser');
     spawnShock(W / 2, 28, '#c084fc', 112);
     spawnBurst(W / 2, 28, '#fde047', 28);
@@ -803,7 +846,7 @@ function resolveMonsterStrike(u, anim) {
       spawnFloat(W / 2, H * 0.78, '🩸 合擊血契！本體 +18 HP', '#86efac', 16);
     }
     if (!hasTank && !hasHealer) {
-      state.enemyHp = Math.max(0, state.enemyHp - 22);
+      applyEnemyBossDamage(22);
       spawnShock(W / 2, 30, '#fde047', 95);
       spawnFloat(W / 2, 40, '⚡ 雙輸出連攜貫穿 -22！', '#fde047', 18);
     }
@@ -870,7 +913,7 @@ function resolveMonsterStrike(u, anim) {
           spawnFloat(f.homeX, f.homeY - 34, `-${waveDmg}`, '#fde047', 16);
         });
       } else {
-        state.enemyHp = Math.max(0, state.enemyHp - waveDmg);
+        applyEnemyBossDamage(waveDmg);
         spawnShock(W / 2, 34, '#fde047', 110);
         spawnFloat(W / 2, 46, `👑 王牌奧義 -${waveDmg}！`, '#fde047', 19);
       }
@@ -883,7 +926,7 @@ function resolveMonsterStrike(u, anim) {
     spawnFloat(u.homeX, u.homeY - 64, `🍷 猩紅聖杯 +${heal} HP`, '#fda4af', 15);
   }
   if (u.mutations?.includes('eclipse_halo') && isMine) {
-    state.enemyHp = Math.max(0, state.enemyHp - 12);
+    applyEnemyBossDamage(12);
     spawnFloat(W / 2, 34, '🌘 血月審判環 -12！', '#e9d5ff', 16);
   }
   if (u.monId === 'clockwork_knight' && !anim.isBetrayal) {
@@ -921,7 +964,7 @@ function resolveMonsterStrike(u, anim) {
   if (u.monId === 'fallen_seraph' && !anim.isBetrayal) {
     if (star >= 2) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.95 });
     const pDmg = star >= 3 ? 24 : (star === 2 ? 16 : 10);
-    if (isMine) state.enemyHp = Math.max(0, state.enemyHp - pDmg);
+    if (isMine) applyEnemyBossDamage(pDmg);
     else state.playerHp = Math.max(0, state.playerHp - pDmg);
     spawnFloat(W / 2, isMine ? 34 : H - 34, `🌟 六翼天罰穿透 -${pDmg}！`, '#fde047', 18);
     if (star >= 3) {
@@ -1084,14 +1127,14 @@ function resolveMonsterStrike(u, anim) {
       // 🧊 極寒法師 ★2「碎冰爆裂」：擊碎護盾時觸發全場冰爆＋直傷 Boss
       if (u.monId === 'ice_inquisitor' && star === 2 && !anim.isBetrayal && hadShieldBefore && target.shield <= 0) {
         oppAlive.filter(o => o !== target && o.hp > 0).forEach(o => damageUnit(o, 14));
-        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - 12);
+        if (isMine) applyEnemyBossDamage(12);
         else state.playerHp = Math.max(0, state.playerHp - 12);
         spawnShock(target.homeX, target.homeY, '#38bdf8', 110);
         spawnFloat(W / 2, isMine ? 34 : H - 34, '🧊 碎冰爆裂 -12！', '#7dd3fc', 17);
       }
 
       if (hadShieldBefore && target.shield <= 0 && isMine && u.mutations?.includes('ice_shatter')) {
-        state.enemyHp = Math.max(0, state.enemyHp - 10);
+        applyEnemyBossDamage(10);
         spawnBurst(W / 2, 26, '#22d3ee', 22);
         spawnFloat(W / 2, 34, '💎 碎冰貫穿 -10！', '#67e8f9', 18);
       }
@@ -1150,7 +1193,7 @@ function resolveMonsterStrike(u, anim) {
       if (u.overkill && effectiveDmg > totalPool) {
         const overflow = Math.round(effectiveDmg - totalPool);
         if (overflow > 0) {
-          state.enemyHp = Math.max(0, state.enemyHp - overflow);
+          applyEnemyBossDamage(overflow);
           spawnBurst(W / 2, 26, '#ef4444', 24);
           spawnFloat(W / 2, 36, `🩸 溢出貫穿 -${overflow}!`, '#fca5a5', 20);
         }
@@ -1201,7 +1244,7 @@ function resolveMonsterStrike(u, anim) {
       // 🌙 冥界死神王 ★3：每斬殺 1 隻再劈 Boss 18 傷
       if (u.monId === 'reaper' && star >= 3 && killsThisStrike > 0) {
         const bonusBoss = killsThisStrike * 18;
-        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - bonusBoss);
+        if (isMine) applyEnemyBossDamage(bonusBoss);
         else state.playerHp = Math.max(0, state.playerHp - bonusBoss);
         spawnFloat(W / 2, isMine ? 34 : H - 34, `🌙 血月追魂 -${bonusBoss}！`, '#fca5a5', 19);
       }
@@ -1213,7 +1256,7 @@ function resolveMonsterStrike(u, anim) {
           spawnFloat(hurtAlly.homeX, hurtAlly.homeY - 46, '🦇 血宴治療 +12', '#86efac', 14);
         }
       } else if (u.monId === 'vampire' && star >= 3) {
-        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - 15);
+        if (isMine) applyEnemyBossDamage(15);
         else state.playerHp = Math.max(0, state.playerHp - 15);
         spawnFloat(W / 2, isMine ? 34 : H - 34, '🦇 永夜血雨穿透 -15！', '#fda4af', 17);
       }
@@ -1224,14 +1267,14 @@ function resolveMonsterStrike(u, anim) {
 
       if (u.special === 'pierce') {
         const pDmg = star >= 3 ? 18 : (star === 2 ? 12 : 8);
-        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - pDmg);
+        if (isMine) applyEnemyBossDamage(pDmg);
         else state.playerHp = Math.max(0, state.playerHp - pDmg);
         spawnFloat(W / 2, isMine ? 30 : H - 26, `🔫 烈焰穿透 -${pDmg}`, '#fde047', 17);
       }
       if (u.special === 'cleave') {
         const mult = star >= 3 ? 0.65 : (star === 2 ? 0.55 : 0.35);
         const cDmg = Math.round(dmg * mult);
-        if (isMine) state.enemyHp = Math.max(0, state.enemyHp - cDmg);
+        if (isMine) applyEnemyBossDamage(cDmg);
         else state.playerHp = Math.max(0, state.playerHp - cDmg);
         spawnBurst(W / 2, isMine ? 28 : H - 28, '#fbbf24', 22);
         spawnFloat(W / 2, isMine ? 34 : H - 30, star >= 3 ? `☄️ 隕石爆燒 -${cDmg}` : `🐉 龍息灼燒 -${cDmg}`, '#fbbf24', 18);
@@ -1243,7 +1286,7 @@ function resolveMonsterStrike(u, anim) {
     const hitEnemy = anim.hitEnemySummoner;
     spawnGroundCrack(W / 2, hitEnemy ? 34 : H - 34, hitEnemy ? '#f59e0b' : '#ef4444', 52);
     if (hitEnemy) {
-      state.enemyHp = Math.max(0, state.enemyHp - dmg);
+      applyEnemyBossDamage(dmg);
       spawnBurst(W / 2, 26, anim.isBetrayal ? '#e879f9' : '#f59e0b', 32);
       spawnShock(W / 2, 26, anim.isBetrayal ? '#e879f9' : '#fde047', 96);
       spawnFloat(W / 2, 42, anim.isBetrayal ? `👁️ 瘋狂自噬 -${dmg}!` : `⚔️ 直擊敵方 -${dmg}!`, '#fde047', 23);
@@ -1325,7 +1368,7 @@ function cleanupDead() {
       if (hasVengeance || hasSoulBomb) {
         const mult = (hasVengeance ? 1 : 0) + (hasSoulBomb ? 1 : 0);
         const vDmg = Math.max(5, u.atk * mult);
-        state.enemyHp = Math.max(0, state.enemyHp - vDmg);
+        applyEnemyBossDamage(vDmg);
         spawnProjectile(u.homeX, u.homeY, W / 2, 26, '#fde047', 'orb', 0.25);
         spawnFloat(W / 2, 34, `${hasSoulBomb ? '💀 怨魂自爆' : '⏳ 怨魂復仇'} -${vDmg}!`, '#fde047', 19);
       }
@@ -1338,7 +1381,7 @@ function cleanupDead() {
         spawnShock(u.homeX, u.homeY, '#f97316', 105);
         spawnBurst(u.homeX, u.homeY, '#fb923c', 36);
         if (oppList.length > 0) damageUnit(oppList[0], bDmg);
-        if (isMineSide) state.enemyHp = Math.max(0, state.enemyHp - bDmg);
+        if (isMineSide) applyEnemyBossDamage(bDmg);
         else state.playerHp = Math.max(0, state.playerHp - bDmg);
         spawnFloat(u.homeX, u.homeY - 12, `💣 深淵爆破 -${bDmg}!`, '#fb923c', 20);
       } else if (u.monId === 'slime' && (u.canRevive || (u.star || 1) >= 3) && !u.revivedOnce) {
@@ -1351,7 +1394,7 @@ function cleanupDead() {
         spawnFloat(u.homeX, u.homeY - 48, '💀 不滅骸骨復活！', '#a5f3fc', 18);
       } else if (u.monId === 'blood' && (u.star || 1) >= 3) {
         const bDmg = Math.max(12, u.atk);
-        if (isMineSide) state.enemyHp = Math.max(0, state.enemyHp - bDmg);
+        if (isMineSide) applyEnemyBossDamage(bDmg);
         else state.playerHp = Math.max(0, state.playerHp - bDmg);
         spawnShock(u.homeX, u.homeY, '#ef4444', 95);
         spawnFloat(W / 2, isMineSide ? 34 : H - 34, `👹 血怒自爆 -${bDmg}！`, '#fb7185', 18);

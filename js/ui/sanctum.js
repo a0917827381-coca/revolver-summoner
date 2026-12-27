@@ -11,8 +11,8 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=14.1';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=14.1';
+} from '../core/state.js?v=14.2';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=14.2';
 import {
   STORY_SCENES,
   STORY_ORDER,
@@ -20,7 +20,7 @@ import {
   STORY_ORDER_CH2,
   STORY_SCENES_CH3,
   STORY_ORDER_CH3
-} from '../data/story.js?v=14.1';
+} from '../data/story.js?v=14.2';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=14.1';
-import { SFX } from '../core/audio.js?v=14.1';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=14.1';
-import { ICONS } from './icons.js?v=14.1';
+} from '../data/evolution.js?v=14.2';
+import { SFX } from '../core/audio.js?v=14.2';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=14.2';
+import { ICONS } from './icons.js?v=14.2';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -392,14 +392,28 @@ function renderMonstersTab(container) {
 }
 
 // ===== 專屬召喚獸精美簡介＆強化視窗（精簡無冗字＋異變器官欄） =====
+function clearMonsterDetailFx() {
+  const lvFloat = document.getElementById('mdLvFloat');
+  const burstLayer = document.getElementById('mdBurstLayer');
+  const spriteWrap = document.getElementById('mdSpriteWrap');
+  if (lvFloat) {
+    lvFloat.classList.remove('show');
+    lvFloat.textContent = '';
+  }
+  if (burstLayer) burstLayer.innerHTML = '';
+  if (spriteWrap) spriteWrap.classList.remove('levelup-pop');
+}
+
 function openMonsterDetail(monId, tierIdx) {
   const modal = document.getElementById('monsterDetailModal');
   if (!modal) return;
+  clearMonsterDetailFx();
   renderMonsterDetail(monId, tierIdx, false);
   modal.classList.add('open');
 }
 
 function closeMonsterDetail() {
+  clearMonsterDetailFx();
   const modal = document.getElementById('monsterDetailModal');
   if (modal) modal.classList.remove('open');
 }

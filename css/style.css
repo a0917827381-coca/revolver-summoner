@@ -4587,7 +4587,7 @@ body {
 .tut-banner {
   position: absolute;
   left: 50%;
-  bottom: 42px;
+  bottom: 66px;
   transform: translateX(-50%);
   width: min(94%, 372px);
   display: flex;
