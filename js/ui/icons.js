@@ -139,5 +139,26 @@ export const ICONS = {
     <circle cx="12" cy="12" r="7.4" stroke="#fb7185" stroke-width="1.8"/>
     <circle cx="12" cy="12" r="2.2" fill="#fde047"/>
     <path d="M12 2.2V6.2M12 17.8V21.8M2.2 12H6.2M17.8 12H21.8" stroke="#f43f5e" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+
+  talentVitality: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 20.4C12 20.4 4.2 15.2 4.2 9.4C4.2 6.5 6.4 4.4 9.1 4.4C10.6 4.4 11.5 5.1 12 6C12.5 5.1 13.4 4.4 14.9 4.4C17.6 4.4 19.8 6.5 19.8 9.4C19.8 15.2 12 20.4 12 20.4Z" fill="rgba(244,63,94,0.22)" stroke="#fb7185" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M8.5 11.4H10.6L11.6 9L12.8 13.4L13.8 11.4H15.6" stroke="#fde047" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  talentEmber: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12.4 2.8C12.4 2.8 17.8 7.1 17.8 13C17.8 16.8 15.2 20.2 12 20.2C8.8 20.2 6.2 16.8 6.2 13C6.2 10.6 7.4 8.5 8.8 7.2C8.6 8.8 9.4 9.8 10.4 10.1C10 7.4 11.1 4.6 12.4 2.8Z" fill="rgba(245,158,11,0.24)" stroke="#fbbf24" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M12 11.5C13.6 13 14.2 14.6 14.2 16C14.2 17.4 13.2 18.4 12 18.4C10.8 18.4 9.8 17.4 9.8 16C9.8 14.6 10.4 13 12 11.5Z" fill="#f97316"/>
+  </svg>`,
+
+  talentBlood: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 3L19 7.2V16.8L12 21L5 16.8V7.2L12 3Z" fill="rgba(190,18,60,0.2)" stroke="#f43f5e" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 7.2C12 7.2 8.8 11.3 8.8 13.8C8.8 15.6 10.2 17 12 17C13.8 17 15.2 15.6 15.2 13.8C15.2 11.3 12 7.2 12 7.2Z" fill="#fb7185" stroke="#ffe4e6" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`,
+
+  talentEye: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M2.6 12C4.6 7.8 8.1 5.6 12 5.6C15.9 5.6 19.4 7.8 21.4 12C19.4 16.2 15.9 18.4 12 18.4C8.1 18.4 4.6 16.2 2.6 12Z" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1.9" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="3.4" stroke="#fde047" stroke-width="1.7"/>
+    <path d="M12 9.4V14.6" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/>
   </svg>`
 };

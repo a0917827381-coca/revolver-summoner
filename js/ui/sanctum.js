@@ -11,8 +11,8 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=13.8';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=13.8';
+} from '../core/state.js?v=13.9';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=13.9';
 import {
   STORY_SCENES,
   STORY_ORDER,
@@ -20,7 +20,7 @@ import {
   STORY_ORDER_CH2,
   STORY_SCENES_CH3,
   STORY_ORDER_CH3
-} from '../data/story.js?v=13.8';
+} from '../data/story.js?v=13.9';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=13.8';
-import { SFX } from '../core/audio.js?v=13.8';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=13.8';
-import { ICONS } from './icons.js?v=13.8';
+} from '../data/evolution.js?v=13.9';
+import { SFX } from '../core/audio.js?v=13.9';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=13.9';
+import { ICONS } from './icons.js?v=13.9';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -620,15 +620,23 @@ function renderTalentsTab(container) {
   hint.textContent = '跨章節永久加成，所有對局自動生效。';
   container.appendChild(hint);
 
+  const TALENT_ICONS = {
+    vitality: ICONS.talentVitality,
+    ember_soul: ICONS.talentEmber,
+    blood_lord: ICONS.talentBlood,
+    reroll_eye: ICONS.talentEye
+  };
+
   TALENTS.forEach(t => {
     const lv = state.meta.talents[t.id] || 0;
     const isMax = lv >= t.maxLv;
     const cost = getTalentCost(t, lv);
+    const tIcon = TALENT_ICONS[t.id] || ICONS.bloodline;
 
     const card = document.createElement('div');
     card.className = 'talent-card';
     card.innerHTML = `
-      <div class="tc-ico">${ICONS.bloodline}</div>
+      <div class="tc-ico">${tIcon}</div>
       <div class="tc-info">
         <div class="tc-name">${t.name} <span class="tc-lv">Lv.${lv}/${t.maxLv}</span></div>
         <div class="tc-desc">${t.desc(lv)}</div>

@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.8';
-import { starStr } from '../data/monsters.js?v=13.8';
-import { MUTATIONS } from '../data/evolution.js?v=13.8';
-import { SFX } from '../core/audio.js?v=13.8';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.8';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.9';
+import { starStr } from '../data/monsters.js?v=13.9';
+import { MUTATIONS } from '../data/evolution.js?v=13.9';
+import { SFX } from '../core/audio.js?v=13.9';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.9';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.8';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.9';
 }
 
 let canvasEl = null;
@@ -496,28 +496,24 @@ function drawShotCinematic() {
   const shakeAmt = (t >= 0.85 && t < 1.30) ? 5.5 : (t >= 0.35 && t < 0.85 ? 1.8 : 0);
   const jx = (Math.random() - 0.5) * shakeAmt;
   const jy = (Math.random() - 0.5) * shakeAmt;
-  const gunY = isAimEnemy ? cy - 34 : (isMine ? cy + 8 : cy - 8);
+  const gunY = isAimEnemy ? cy + 6 : (isMine ? cy + 8 : cy - 8);
 
   if (isAimEnemy) {
-    // 射敵準星鎖定圈（猩紅金十字準星）
-    const lockR = Math.max(36, 118 - Math.min(1, t / 0.85) * 62);
+    // 射敵準星鎖定圈（猩紅金十字準星，置於彈倉上方留白處，絕不與彈倉重疊）
+    const lockR = Math.max(26, 68 - Math.min(1, t / 0.85) * 38);
     ctx.save();
-    ctx.translate(cx, H * 0.24);
+    ctx.translate(cx, H * 0.21);
     ctx.strokeStyle = 'rgba(244, 63, 94, 0.88)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, lockR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(-lockR - 14, 0); ctx.lineTo(-lockR + 12, 0);
-    ctx.moveTo(lockR - 12, 0); ctx.lineTo(lockR + 14, 0);
-    ctx.moveTo(0, -lockR - 14); ctx.lineTo(0, -lockR + 12);
-    ctx.moveTo(0, lockR - 12); ctx.lineTo(0, lockR + 14);
+    ctx.moveTo(-lockR - 12, 0); ctx.lineTo(-lockR + 10, 0);
+    ctx.moveTo(lockR - 10, 0); ctx.lineTo(lockR + 12, 0);
+    ctx.moveTo(0, -lockR - 12); ctx.lineTo(0, -lockR + 10);
+    ctx.moveTo(0, lockR - 10); ctx.lineTo(0, lockR + 12);
     ctx.stroke();
-    ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fda4af';
-    ctx.fillText('鎖定對手・指槍決鬥', 0, lockR + 24);
     ctx.restore();
   }
 
@@ -713,16 +709,27 @@ function drawShotCinematic() {
   ctx.shadowBlur = 10;
   if (t < 0.85) {
     ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(isMine ? '槍口正對準你自己……' : `${state.stageSpec?.name || '對手'}舉槍對準自己……`, cx, 36);
-  } else if (t < 1.30) {
+    ctx.fillStyle = isAimEnemy ? '#fda4af' : '#e2e8f0';
+    const aimTxt = isAimEnemy
+      ? '🎯 調轉槍口，鎖定對手……'
+      : (isMine ? '槍口正對準你自己……' : `${state.stageSpec?.name || '對手'}舉槍對準自己……`);
+    ctx.fillText(aimTxt, cx, 36);
+  } else if (t < resolveT) {
     ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = '#fde047';
-    ctx.fillText(isMine ? '「喀啦……」屏息，扣下扳機' : '「喀啦……」對手扣下扳機', cx, 38);
+    ctx.fillStyle = isAimEnemy ? '#fca5a5' : '#fde047';
+    const pullTxt = isAimEnemy
+      ? '「喀啦……」扣下對敵扳機！'
+      : (isMine ? '「喀啦……」屏息，扣下扳機' : '「喀啦……」對手扣下扳機');
+    ctx.fillText(pullTxt, cx, 38);
   } else {
     ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = seq.bullet === 'blank' ? '#6ee7b7' : '#f87171';
-    ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 28);
+    if (isAimEnemy) {
+      ctx.fillStyle = seq.bullet === 'live' ? '#f87171' : '#94a3b8';
+      ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 28);
+    } else {
+      ctx.fillStyle = seq.bullet === 'blank' ? '#6ee7b7' : '#f87171';
+      ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 28);
+    }
   }
   ctx.shadowBlur = 0;
 
@@ -1288,12 +1295,21 @@ export function drawCanvas() {
 
   state.floats.forEach(ft => {
     ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
-    ctx.font = `900 ${ft.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    let fSize = ft.size;
+    ctx.font = `900 ${fSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    let tw = ctx.measureText(ft.text).width;
+    const maxW = Math.max(120, W - 20);
+    if (tw > maxW) {
+      fSize = Math.max(11, Math.floor(ft.size * (maxW / tw)));
+      ctx.font = `900 ${fSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      tw = ctx.measureText(ft.text).width;
+    }
+    const drawX = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, ft.x));
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
-    ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+    ctx.fillText(ft.text, drawX + 2, ft.y + 2);
     ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.fillText(ft.text, drawX, ft.y);
   });
   ctx.globalAlpha = 1;
 
@@ -1357,7 +1373,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.fillStyle = '#fde047';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 6;
-    ctx.fillText('🎯 補槍', 0, -r - 12);
+    ctx.fillText('🎯 補槍', 0, r + 18);
     ctx.restore();
   }
 

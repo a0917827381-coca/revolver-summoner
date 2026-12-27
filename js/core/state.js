@@ -61,6 +61,7 @@ export const state = {
   battleQueue: [],
   activeAnim: null,
   shotSeq: null,
+  triggerGuardUntil: 0,
   battleWeakpoint: null,
   weakpointCooldown: 0,
   snipe: null,
