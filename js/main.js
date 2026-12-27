@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=15.1';
-import { getChapter } from './data/chapters/index.js?v=15.1';
-import { drawRandomCommands } from './data/commands.js?v=15.1';
-import { getBossBanter } from './data/bossDialogue.js?v=15.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=15.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=15.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=15.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=15.1';
-import { ICONS } from './ui/icons.js?v=15.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=16.0';
+import { getChapter } from './data/chapters/index.js?v=16.0';
+import { drawRandomCommands } from './data/commands.js?v=16.0';
+import { getBossBanter } from './data/bossDialogue.js?v=16.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=16.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=16.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=16.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=16.0';
+import { ICONS } from './ui/icons.js?v=16.0';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=15.1';
+} from './ui/hud.js?v=16.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=15.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=15.1';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=15.1';
+} from './core/roulette.js?v=16.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=16.0';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=16.0';
 
 let animId = null;
 let lastTs = 0;
@@ -763,7 +763,24 @@ window.onload = function () {
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, retryCurrentStage, openSanctumScreen, (nextChId) => { state.chapter = nextChId; initGame(false); });
+  setBattleCallbacks(() => {
+    const justClearedFirstStageEver = (state.chapter === 1 && state.stage === 1 && !state.meta.guidedSanctum);
+    state.stage += 1;
+    if (justClearedFirstStageEver) {
+      state.meta.guidedSanctum = true;
+      saveMeta();
+      saveRunProgress();
+      hideOverlay();
+      closeCommandPicker();
+      openSanctum(
+        (st = 1) => initGame(false, st),
+        () => resumeSavedRun(),
+        { tab: 'campaign', isLiveResume: false, showFirstVisitGuide: true }
+      );
+      return;
+    }
+    startStage();
+  }, retryCurrentStage, openSanctumScreen, (nextChId) => { state.chapter = nextChId; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');
@@ -776,12 +793,22 @@ setStageEndChecker(checkStageEnd);
   }).then(() => {
     if (loaderBarFill) loaderBarFill.style.width = '100%';
     if (loaderStatus) loaderStatus.textContent = '古神祭壇已覺醒';
-    // 預載完成直接無縫進入一體化暗黑主大廳（Home）
-    openSanctum(
-      (st = 1) => { unlockAudio(); initGame(false, st); },
-      loadRunProgress() ? () => { unlockAudio(); resumeSavedRun(); } : null,
-      { tab: 'campaign', isLiveResume: false }
-    );
+    // 首次遊玩（無存檔且未看過序幕）：直接無縫進入第一章第 1 戰，避免一進門就被系統資訊淹沒
+    const isBrandNewPlayer = !hasSeenStory('prologue')
+      && !loadRunProgress()
+      && !state.meta.guidedSanctum
+      && getMaxUnlockedStage(1) <= 1
+      && (state.bestStage || 1) <= 1;
+    if (isBrandNewPlayer) {
+      state.chapter = 1;
+      initGame(false, 1);
+    } else {
+      openSanctum(
+        (st = 1) => { unlockAudio(); initGame(false, st); },
+        loadRunProgress() ? () => { unlockAudio(); resumeSavedRun(); } : null,
+        { tab: 'campaign', isLiveResume: false }
+      );
+    }
     setTimeout(() => {
       if (preloader) preloader.classList.add('done');
     }, 180);

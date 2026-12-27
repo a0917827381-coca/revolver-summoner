@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=15.1';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=15.1';
+} from '../core/state.js?v=16.0';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=16.0';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=15.1';
+} from '../data/chapters/index.js?v=16.0';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=15.1';
-import { SFX } from '../core/audio.js?v=15.1';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=15.1';
-import { ICONS } from './icons.js?v=15.1';
+} from '../data/evolution.js?v=16.0';
+import { SFX } from '../core/audio.js?v=16.0';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=16.0';
+import { ICONS } from './icons.js?v=16.0';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -40,6 +40,8 @@ let confirmResetArmed = false;
 let onStartRunCb = null;
 let onResumeCb = null;
 let isResumeLiveBattle = false;
+let showFirstVisitGuide = false;
+let chapterPickerOpen = false;
 
 const CH2_ONLY_MONSTERS = new Set(['frost_guard', 'ice_inquisitor', 'permafrost_mech']);
 const CH3_ONLY_MONSTERS = new Set(['clockwork_knight', 'crimson_nun', 'fallen_seraph']);
@@ -51,10 +53,10 @@ const TIER_META = [
 ];
 
 const NAV_DEFS = [
-  { id: 'tabCampaign', key: 'campaign', label: '出征', icon: ICONS.campaign, title: '六膛鎮魂場' },
+  { id: 'tabCampaign', key: 'campaign', label: '殿堂', icon: ICONS.campaign, title: '鎮魂殿堂' },
   { id: 'tabMonsters', key: 'monsters', label: '召喚獸', icon: ICONS.monsters, title: '召喚獸殿堂' },
   { id: 'tabTalents', key: 'talents', label: '血脈', icon: ICONS.bloodline, title: '召喚師血脈' },
-  { id: 'tabStory', key: 'story', label: '劇情', icon: ICONS.story, title: '鎮魂紀事錄' },
+  { id: 'tabStory', key: 'story', label: '紀事', icon: ICONS.story, title: '鎮魂紀事錄' },
   { id: 'tabSave', key: 'save', label: '存檔', icon: ICONS.save, title: '契約存檔庫' }
 ];
 
@@ -62,6 +64,8 @@ export function openSanctum(onStartRun, onResume = null, opts = {}) {
   onStartRunCb = onStartRun;
   onResumeCb = onResume;
   isResumeLiveBattle = !!opts.isLiveResume;
+  showFirstVisitGuide = !!opts.showFirstVisitGuide;
+  chapterPickerOpen = false;
   if (opts.tab) activeTab = opts.tab;
   else activeTab = 'campaign';
 
@@ -103,10 +107,14 @@ function wireMonsterDetailClose() {
 }
 
 export function renderSanctum() {
+  const overlayEl = document.getElementById('sanctumOverlay');
   const bodyEl = document.getElementById('sanctumBody');
   const soulsEl = document.getElementById('sanctumSouls');
   const titleEl = document.getElementById('homeHeaderTitle');
   if (!bodyEl) return;
+  if (overlayEl) {
+    overlayEl.classList.toggle('mode-hall', activeTab === 'campaign');
+  }
 
   if (soulsEl) {
     soulsEl.innerHTML = `${ICONS.soul}<span>${state.meta.souls}</span>`;
@@ -120,6 +128,7 @@ export function renderSanctum() {
     const btn = document.getElementById(n.id);
     if (!btn) return;
     btn.classList.toggle('active', activeTab === n.key);
+    btn.classList.toggle('guide-pulse', showFirstVisitGuide && (n.key === 'monsters' || n.key === 'talents'));
     if (!btn.dataset.rendered) {
       btn.dataset.rendered = '1';
       btn.innerHTML = `<span class="hnav-ico">${n.icon}</span><span class="hnav-lbl">${n.label}</span>`;
@@ -127,6 +136,8 @@ export function renderSanctum() {
     btn.onclick = () => {
       if (activeTab === n.key) return;
       activeTab = n.key;
+      chapterPickerOpen = false;
+      if (n.key === 'monsters' || n.key === 'talents') showFirstVisitGuide = false;
       confirmResetArmed = false;
       SFX.click();
       renderSanctum();
@@ -171,153 +182,262 @@ function getEquippedMutationsForMonster(monId) {
 
 function renderCampaignTab(container) {
   const ch = getEffectiveChapter();
+  const chCfg = getChapter(ch);
   const maxStage = getMaxUnlockedStage(ch);
   if (!state.selectedStartStage || state.selectedStartStage > maxStage || state.selectedStartStage < 1) {
     state.selectedStartStage = maxStage;
   }
 
   const wrap = document.createElement('div');
-  wrap.className = 'camp-fit-wrap';
+  wrap.className = 'hall-stage-wrap';
 
-  // 1. 繼續對局單行橫幅（有進度才出現）
+  // 飄浮燭火微塵層（增加殿堂生命感）
+  const embersLayer = document.createElement('div');
+  embersLayer.className = 'hall-embers';
+  embersLayer.setAttribute('aria-hidden', 'true');
+  embersLayer.innerHTML = '<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>';
+  wrap.appendChild(embersLayer);
+
+  // 1. 頂部哥德式石刻章節橫幅（取代佔版面的表格清單，點擊展開章節與關卡抽屜）
+  const topZone = document.createElement('div');
+  topZone.className = 'hall-top-zone';
+
+  const plaque = document.createElement('button');
+  plaque.type = 'button';
+  plaque.className = `hall-chapter-plaque ch-${ch}${chapterPickerOpen ? ' open' : ''}`;
+  const chIco = ICONS[chCfg.iconKey] || ICONS.star;
+  plaque.innerHTML = `
+    <span class="hcp-ico">${chIco}</span>
+    <span class="hcp-copy">
+      <span class="hcp-title">${chCfg.title}</span>
+      <span class="hcp-sub">${chCfg.chambers.compactLabel} · 起點第 ${state.selectedStartStage}/${maxStage} 戰</span>
+    </span>
+    <span class="hcp-caret">${chapterPickerOpen ? '▲' : '切換 ▾'}</span>
+  `;
+  plaque.onclick = () => {
+    SFX.click();
+    chapterPickerOpen = !chapterPickerOpen;
+    renderSanctum();
+  };
+  topZone.appendChild(plaque);
+
+  // 首次打完第 1 戰的新手殿堂歡迎指引（一次性、不擋畫面）
+  if (showFirstVisitGuide) {
+    const guideCard = document.createElement('div');
+    guideCard.className = 'hall-first-guide';
+    guideCard.innerHTML = `
+      <div class="hfg-body">
+        <div class="hfg-title">🕯️ 鎮魂殿堂已為你敞開！</div>
+        <div class="hfg-desc">你持有 <strong>${state.meta.souls} 枚鎮魂幣</strong>：點法陣上的召喚獸或下方「血脈」永久強化，準備好點「繼續第 2 戰」直接續戰！</div>
+      </div>
+      <button class="hfg-close" type="button" aria-label="關閉提示">✕</button>
+    `;
+    guideCard.querySelector('.hfg-close').onclick = () => {
+      SFX.click();
+      showFirstVisitGuide = false;
+      renderSanctum();
+    };
+    topZone.appendChild(guideCard);
+  }
+  wrap.appendChild(topZone);
+
+  // 2. 中央滿版「六膛召喚石台」：讓 3 隻出戰怪獸直接站在法陣上呼吸！
+  const dais = document.createElement('div');
+  dais.className = 'hall-dais-stage';
+
+  const daisOrder = [
+    { tm: TIER_META[0], posClass: 'pos-left' },
+    { tm: TIER_META[2], posClass: 'pos-center' },
+    { tm: TIER_META[1], posClass: 'pos-right' }
+  ];
+
+  daisOrder.forEach(({ tm, posClass }) => {
+    const id = state.meta.loadout[tm.poolIdx];
+    const m = MONSTERS[id];
+    if (!m) return;
+    const lv = state.meta.monLevels[id] || 1;
+    const mutCount = getEquippedMutationsForMonster(id).length;
+    const upCost = getMonsterUpgradeCost(lv);
+    const canUpgrade = lv < 5 && state.meta.souls >= upCost;
+
+    const unitBtn = document.createElement('button');
+    unitBtn.type = 'button';
+    unitBtn.className = `hall-dais-unit ${posClass}`;
+    unitBtn.style.setProperty('--mon-col', m.color || '#f59e0b');
+    unitBtn.innerHTML = `
+      ${canUpgrade ? '<span class="hdu-up-dot" title="可消耗鎮魂幣強化">▲</span>' : ''}
+      <img src="${m.sprite}" alt="${m.name}" class="hdu-sprite" />
+      <span class="hdu-shadow" aria-hidden="true"></span>
+      <span class="hdu-plate">
+        <span class="hdu-name">${m.name}</span>
+        <span class="hdu-meta">Lv.${lv}${mutCount > 0 ? ` · ${mutCount}器` : ''}</span>
+      </span>
+    `;
+    unitBtn.onclick = () => {
+      SFX.click();
+      showFirstVisitGuide = false;
+      openMonsterDetail(id, tm.poolIdx);
+    };
+    dais.appendChild(unitBtn);
+  });
+
+  const daisHint = document.createElement('div');
+  daisHint.className = 'hall-dais-hint';
+  daisHint.textContent = '點擊法陣上的召喚獸即可強化或換陣';
+  dais.appendChild(daisHint);
+  wrap.appendChild(dais);
+
+  // 3. 底部哥德式出征／續戰石階主按鈕區
+  const footerZone = document.createElement('div');
+  footerZone.className = 'hall-footer-zone';
+
+  const savedRun = loadRunProgress();
   if (onResumeCb) {
-    const savedRun = loadRunProgress();
-    let resumeText = '返回目前對局';
+    let resumeMain = '返回目前對局';
+    let resumeSub = '無縫接續剛才的戰況';
     if (!isResumeLiveBattle && savedRun) {
-      const chTag = getChapter(savedRun.chapter).label;
+      const rCh = getChapter(savedRun.chapter);
       const stTag = savedRun.stage <= 6 ? `第 ${savedRun.stage}/6 戰` : `無盡第 ${savedRun.stage} 戰`;
-      resumeText = `繼續對局 · ${chTag} ${stTag}（HP ${savedRun.playerHp}/${savedRun.playerMaxHp}）`;
+      resumeMain = `繼續對局 · ${rCh.label} ${stTag}`;
+      resumeSub = `HP ${savedRun.playerHp}/${savedRun.playerMaxHp} · 保留現有梯隊與異變`;
     }
     const resumeBtn = document.createElement('button');
-    resumeBtn.className = 'home-resume-card compact';
+    resumeBtn.type = 'button';
+    resumeBtn.className = 'primary-btn hall-cta-btn is-resume';
     resumeBtn.innerHTML = `
-      <span class="hrc-ico">${isResumeLiveBattle ? ICONS.back : ICONS.play}</span>
-      <span class="hrc-title">${resumeText}</span>
+      <span class="hcta-ico">${isResumeLiveBattle ? ICONS.back : ICONS.play}</span>
+      <span class="hcta-copy">
+        <span class="hcta-main">${resumeMain}</span>
+        <span class="hcta-sub">${resumeSub}</span>
+      </span>
     `;
     resumeBtn.onclick = () => {
       SFX.click();
+      showFirstVisitGuide = false;
       closeSanctum();
       onResumeCb();
     };
-    wrap.appendChild(resumeBtn);
-  }
+    footerZone.appendChild(resumeBtn);
 
-  // 2. 動態章節選擇卡片（由章節註冊表自動生成）
-  const chList = document.createElement('div');
-  chList.className = `home-chapter-list compact${listChapters().length > 3 ? ' has-many' : ''}`;
-  const chapters = listChapters().map(c => ({
-    num: c.id,
-    title: c.title,
-    ammo: c.chambers.compactLabel,
-    perk: c.perk,
-    icon: ICONS[c.iconKey] || ICONS.star,
-    unlocked: isChapterUnlocked(c.id),
-    lockHint: c.lockHint
-  }));
-
-  chapters.forEach(item => {
-    const card = document.createElement('button');
-    card.className = `home-ch-card ch-${item.num}${ch === item.num ? ' active' : ''}${item.unlocked ? '' : ' locked'}`;
-    card.disabled = !item.unlocked;
-    card.innerHTML = `
-      <span class="hch-ico">${item.unlocked ? item.icon : ICONS.lock}</span>
-      <span class="hch-body">
-        <span class="hch-title">${item.title}</span>
-        <span class="hch-sub">${item.unlocked ? item.perk : item.lockHint}</span>
-      </span>
-      <span class="hch-ammo">${item.ammo}</span>
-    `;
-    if (item.unlocked) {
-      card.onclick = () => {
-        SFX.click();
-        state.chapter = item.num;
-        state.selectedStartStage = getMaxUnlockedStage(item.num);
-        renderSanctum();
-        updateUI();
-      };
-    }
-    chList.appendChild(card);
-  });
-  wrap.appendChild(chList);
-
-  // 3. 精修 1–6 起點關卡圓點條
-  const stageRow = document.createElement('div');
-  stageRow.className = 'home-stage-box';
-  const stageLbl = document.createElement('div');
-  stageLbl.className = 'hsb-label';
-  stageLbl.textContent = `起點關卡（${maxStage}/6）`;
-  const dotsWrap = document.createElement('div');
-  dotsWrap.className = 'hsb-dots';
-  for (let st = 1; st <= 6; st++) {
-    const b = document.createElement('button');
-    const unlocked = st <= maxStage;
-    b.className = `hsb-dot${state.selectedStartStage === st ? ' active' : ''}${unlocked ? '' : ' locked'}`;
-    b.disabled = !unlocked;
-    if (unlocked) b.textContent = `${st}`;
-    else b.innerHTML = ICONS.lock;
-    if (unlocked) {
-      b.onclick = () => {
-        SFX.click();
-        state.selectedStartStage = st;
-        renderSanctum();
-      };
-    }
-    dotsWrap.appendChild(b);
-  }
-  stageRow.appendChild(stageLbl);
-  stageRow.appendChild(dotsWrap);
-  wrap.appendChild(stageRow);
-
-  // 4. 目前出戰梯隊 3 格速覽（點擊直接開簡介視窗）
-  const squadStrip = document.createElement('div');
-  squadStrip.className = 'home-squad-strip compact';
-  const sqHead = document.createElement('div');
-  sqHead.className = 'hsq-head';
-  sqHead.innerHTML = `<span>出戰梯隊</span><button class="hsq-edit-btn" type="button">更換 / 強化 ›</button>`;
-  sqHead.querySelector('.hsq-edit-btn').onclick = () => {
-    SFX.click();
-    activeTab = 'monsters';
-    renderSanctum();
-  };
-  squadStrip.appendChild(sqHead);
-
-  const sqGrid = document.createElement('div');
-  sqGrid.className = 'hsq-grid';
-  TIER_META.forEach(tm => {
-    const id = state.meta.loadout[tm.poolIdx];
-    const m = MONSTERS[id];
-    const lv = state.meta.monLevels[id] || 1;
-    const mutCount = getEquippedMutationsForMonster(id).length;
-    const item = document.createElement('button');
-    item.className = 'hsq-slot';
-    item.style.setProperty('--mon-col', m.color || '#f59e0b');
-    item.innerHTML = `
-      <span class="hsq-role">${tm.short}${mutCount > 0 ? ` · ${mutCount}器` : ''}</span>
-      <img src="${m.sprite}" alt="${m.name}" class="hsq-img" />
-      <span class="hsq-name">${m.name}</span>
-      <span class="hsq-lv">Lv.${lv}</span>
-    `;
-    item.onclick = () => {
+    const freshBtn = document.createElement('button');
+    freshBtn.type = 'button';
+    freshBtn.className = 'hall-secondary-link';
+    freshBtn.textContent = `改開新征途（${chCfg.label} · 第 ${state.selectedStartStage} 戰）`;
+    freshBtn.onclick = () => {
       SFX.click();
-      openMonsterDetail(id, tm.poolIdx);
+      showFirstVisitGuide = false;
+      closeSanctum();
+      if (onStartRunCb) onStartRunCb(state.selectedStartStage);
     };
-    sqGrid.appendChild(item);
-  });
-  squadStrip.appendChild(sqGrid);
-  wrap.appendChild(squadStrip);
+    footerZone.appendChild(freshBtn);
+  } else {
+    const goBtn = document.createElement('button');
+    goBtn.type = 'button';
+    goBtn.className = `primary-btn hall-cta-btn ch-${ch}`;
+    goBtn.innerHTML = `
+      <span class="hcta-ico">${chIco}</span>
+      <span class="hcta-copy">
+        <span class="hcta-main">踏入${chCfg.shortName}</span>
+        <span class="hcta-sub">${chCfg.label} · 第 ${state.selectedStartStage} 戰（${chCfg.chambers.compactLabel}）</span>
+      </span>
+    `;
+    goBtn.onclick = () => {
+      SFX.click();
+      showFirstVisitGuide = false;
+      closeSanctum();
+      if (onStartRunCb) onStartRunCb(state.selectedStartStage);
+    };
+    footerZone.appendChild(goBtn);
+  }
+  wrap.appendChild(footerZone);
 
-  // 5. 底部出征主按鈕（一屏內直接可見）
-  const chName = ch === 3 ? '第三章' : (ch === 2 ? '第二章' : '第一章');
-  const chIco = ch === 3 ? ICONS.ch3 : (ch === 2 ? ICONS.ch2 : ICONS.ch1);
-  const goBtn = document.createElement('button');
-  goBtn.className = `primary-btn home-launch-btn ch-${ch}`;
-  goBtn.innerHTML = `${chIco}<span>出征${chName} · 第 ${state.selectedStartStage} 戰</span>`;
-  goBtn.onclick = () => {
-    SFX.click();
-    closeSanctum();
-    if (onStartRunCb) onStartRunCb(state.selectedStartStage);
-  };
-  wrap.appendChild(goBtn);
+  // 4. 章節與起點關卡浮層抽屜（點擊頂部石牌時展開，不佔用主畫面空間）
+  if (chapterPickerOpen) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'hall-picker-backdrop';
+    backdrop.onclick = e => {
+      if (e.target === backdrop) {
+        SFX.click();
+        chapterPickerOpen = false;
+        renderSanctum();
+      }
+    };
+
+    const sheet = document.createElement('div');
+    sheet.className = 'hall-picker-sheet';
+    sheet.innerHTML = `
+      <div class="hps-head">
+        <span>選擇章節與起點關卡</span>
+        <button class="hps-close" type="button" aria-label="關閉">✕</button>
+      </div>
+    `;
+    sheet.querySelector('.hps-close').onclick = () => {
+      SFX.click();
+      chapterPickerOpen = false;
+      renderSanctum();
+    };
+
+    const chList = document.createElement('div');
+    chList.className = 'home-chapter-list compact has-many';
+    listChapters().forEach(c => {
+      const unlocked = isChapterUnlocked(c.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `home-ch-card ch-${c.id}${ch === c.id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      card.disabled = !unlocked;
+      card.innerHTML = `
+        <span class="hch-ico">${unlocked ? (ICONS[c.iconKey] || ICONS.star) : ICONS.lock}</span>
+        <span class="hch-body">
+          <span class="hch-title">${c.title}</span>
+          <span class="hch-sub">${unlocked ? c.perk : c.lockHint}</span>
+        </span>
+        <span class="hch-ammo">${c.chambers.compactLabel}</span>
+      `;
+      if (unlocked) {
+        card.onclick = () => {
+          SFX.click();
+          state.chapter = c.id;
+          state.selectedStartStage = getMaxUnlockedStage(c.id);
+          renderSanctum();
+          updateUI();
+        };
+      }
+      chList.appendChild(card);
+    });
+    sheet.appendChild(chList);
+
+    const stageRow = document.createElement('div');
+    stageRow.className = 'home-stage-box';
+    const stageLbl = document.createElement('div');
+    stageLbl.className = 'hsb-label';
+    stageLbl.textContent = `起點關卡（${maxStage}/6）`;
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'hsb-dots';
+    for (let st = 1; st <= 6; st++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const unlocked = st <= maxStage;
+      b.className = `hsb-dot${state.selectedStartStage === st ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      b.disabled = !unlocked;
+      if (unlocked) b.textContent = `${st}`;
+      else b.innerHTML = ICONS.lock;
+      if (unlocked) {
+        b.onclick = () => {
+          SFX.click();
+          state.selectedStartStage = st;
+          chapterPickerOpen = false;
+          renderSanctum();
+        };
+      }
+      dotsWrap.appendChild(b);
+    }
+    stageRow.appendChild(stageLbl);
+    stageRow.appendChild(dotsWrap);
+    sheet.appendChild(stageRow);
+
+    backdrop.appendChild(sheet);
+    wrap.appendChild(backdrop);
+  }
 
   container.appendChild(wrap);
 }

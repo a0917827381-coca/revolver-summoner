@@ -11,6 +11,7 @@ const DEFAULT_META = {
   loadout: ['golem', 'archer', 'dragon'],
   talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
   seenStories: [],
+  guidedSanctum: false,
   unlockedChapters: [1],
   unlockedCh2: false,
   unlockedCh3: false,
@@ -135,6 +136,9 @@ export function loadMeta() {
           loadout: Array.isArray(parsed.loadout) && parsed.loadout.length === 3 ? parsed.loadout : [...DEFAULT_META.loadout],
           talents: { ...DEFAULT_META.talents, ...(parsed.talents || {}) },
           seenStories: Array.isArray(parsed.seenStories) ? [...parsed.seenStories] : [],
+          guidedSanctum: typeof parsed.guidedSanctum === 'boolean'
+            ? parsed.guidedSanctum
+            : Boolean(parsed.unlockedCh2 || (Number(parsed.unlockedStages?.[1]) || 1) >= 2 || (Array.isArray(parsed.seenStories) && parsed.seenStories.length > 0)),
           unlockedChapters: normalizeUnlockedChapters(parsed),
           unlockedCh2: false,
           unlockedCh3: false,

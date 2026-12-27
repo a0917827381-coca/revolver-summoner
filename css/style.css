@@ -904,8 +904,9 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg') center top / cover no-repeat;
-  filter: brightness(0.42) contrast(1.08);
+  background: url('../assets/bg/sanctum_bg.jpg?v=16.0') center center / cover no-repeat;
+  filter: brightness(0.36) contrast(1.08);
+  transition: filter 0.35s ease;
   z-index: 0;
 }
 .sanctum-inner {
@@ -4865,4 +4866,430 @@ body {
 @keyframes soulLinkPulse {
   0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.62), 0 0 10px rgba(251, 191, 36, 0.35); }
   50% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.68), 0 0 22px rgba(251, 191, 36, 0.78); }
+}
+
+/* ===== v16.0 Atmospheric Dark Summoner's Sanctum Hall ===== */
+.sanctum-overlay.mode-hall .sanctum-bg {
+  filter: brightness(0.92) contrast(1.04) saturate(1.06);
+}
+.sanctum-overlay.mode-hall .sanctum-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 8, 16, 0.72) 0%, rgba(6, 8, 16, 0.08) 26%, rgba(6, 8, 16, 0.05) 62%, rgba(5, 7, 13, 0.88) 100%);
+  pointer-events: none;
+}
+.sanctum-overlay.mode-hall .home-head {
+  background: linear-gradient(180deg, rgba(8, 10, 20, 0.84), rgba(8, 10, 20, 0.25)) !important;
+  border-bottom-color: rgba(251, 191, 36, 0.14);
+}
+.sanctum-overlay.mode-hall .home-body.tab-campaign {
+  padding: 6px 12px 10px !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sanctum-overlay.mode-hall .home-bottom-nav {
+  background: linear-gradient(180deg, rgba(10, 12, 22, 0.78), rgba(5, 7, 13, 0.96));
+  backdrop-filter: blur(8px);
+}
+
+.hnav-btn.guide-pulse {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(251, 191, 36, 0.14);
+  animation: guideNavGlow 1.4s ease-in-out infinite;
+}
+@keyframes guideNavGlow {
+  0%, 100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+  50% { box-shadow: 0 0 14px rgba(251, 191, 36, 0.52); }
+}
+
+.hall-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.hall-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.hall-embers span {
+  position: absolute;
+  bottom: 22%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px #f59e0b;
+  opacity: 0;
+  animation: hallEmberRise 5.2s ease-in infinite;
+}
+.hall-embers span:nth-child(1) { left: 16%; animation-delay: 0s; animation-duration: 5.4s; }
+.hall-embers span:nth-child(2) { left: 28%; animation-delay: 1.2s; animation-duration: 4.8s; }
+.hall-embers span:nth-child(3) { left: 42%; animation-delay: 2.3s; animation-duration: 6.1s; }
+.hall-embers span:nth-child(4) { left: 55%; animation-delay: 0.7s; animation-duration: 5.0s; }
+.hall-embers span:nth-child(5) { left: 68%; animation-delay: 3.1s; animation-duration: 5.7s; }
+.hall-embers span:nth-child(6) { left: 82%; animation-delay: 1.8s; animation-duration: 4.6s; }
+.hall-embers span:nth-child(7) { left: 36%; animation-delay: 3.8s; animation-duration: 5.9s; background: #fb7185; }
+.hall-embers span:nth-child(8) { left: 63%; animation-delay: 2.7s; animation-duration: 5.2s; background: #fde68a; }
+@keyframes hallEmberRise {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  20% { opacity: 0.75; }
+  80% { opacity: 0.45; }
+  100% { transform: translateY(-210px) translateX(12px) scale(1.2); opacity: 0; }
+}
+
+.hall-top-zone {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hall-chapter-plaque {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: linear-gradient(135deg, rgba(12, 16, 30, 0.82), rgba(24, 16, 26, 0.78));
+  backdrop-filter: blur(6px);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.16);
+  transition: transform 0.15s ease, border-color 0.18s ease;
+}
+.hall-chapter-plaque:active { transform: scale(0.985); }
+.hall-chapter-plaque.ch-2 { border-color: rgba(56, 189, 248, 0.52); }
+.hall-chapter-plaque.ch-3 { border-color: rgba(244, 63, 94, 0.56); }
+.hcp-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+  flex-shrink: 0;
+}
+.hcp-ico .g-ico { width: 18px; height: 18px; }
+.hcp-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hcp-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fef3c7;
+  letter-spacing: 0.3px;
+}
+.hcp-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.hcp-caret {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  color: #fde68a;
+}
+
+.hall-first-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(45, 22, 16, 0.92), rgba(18, 22, 38, 0.92));
+  border: 1px solid rgba(251, 191, 36, 0.68);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 16px rgba(245, 158, 11, 0.22);
+}
+.hfg-body { flex: 1 1 auto; }
+.hfg-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 2px;
+}
+.hfg-desc {
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #e2e8f0;
+}
+.hfg-desc strong { color: #fde68a; }
+.hfg-close {
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 中央召喚石台：3 隻出戰怪獸立於六膛法陣上 */
+.hall-dais-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 26px;
+  min-height: 180px;
+}
+.hall-dais-unit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.hall-dais-unit:active { transform: scale(0.94); }
+.hall-dais-unit.pos-left {
+  width: 31%;
+  margin-bottom: 8px;
+  z-index: 2;
+}
+.hall-dais-unit.pos-center {
+  width: 38%;
+  margin-bottom: 30px;
+  z-index: 3;
+}
+.hall-dais-unit.pos-right {
+  width: 31%;
+  margin-bottom: 8px;
+  z-index: 2;
+}
+.hdu-sprite {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 12px color-mix(in srgb, var(--mon-col) 48%, transparent));
+  animation: hallBreathe 3.1s ease-in-out infinite;
+  pointer-events: none;
+}
+.hall-dais-unit.pos-center .hdu-sprite {
+  width: 102px;
+  height: 102px;
+  animation-delay: -1.1s;
+}
+.hall-dais-unit.pos-right .hdu-sprite {
+  animation-delay: -2.1s;
+}
+@keyframes hallBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+.hdu-shadow {
+  width: 64px;
+  height: 14px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(251, 191, 36, 0.22) 55%, rgba(0, 0, 0, 0) 78%);
+  pointer-events: none;
+}
+.hall-dais-unit.pos-center .hdu-shadow {
+  width: 78px;
+  height: 16px;
+}
+.hdu-plate {
+  margin-top: 3px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 11, 20, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+.hdu-name {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+.hdu-meta {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde68a;
+}
+.hdu-up-dot {
+  position: absolute;
+  top: 2px;
+  right: 12%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #1c1104;
+  background: linear-gradient(180deg, #fef08a, #f59e0b);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+  animation: hallBreathe 1.8s ease-in-out infinite;
+  z-index: 4;
+}
+.hall-dais-hint {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(254, 243, 199, 0.72);
+  text-shadow: 0 1px 6px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 底部哥德式出征石階主按鈕 */
+.hall-footer-zone {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.hall-cta-btn {
+  width: 100%;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px !important;
+  border-radius: 15px !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.78) !important;
+  background: linear-gradient(180deg, #9a241b 0%, #581214 55%, #2b090c 100%) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72), 0 0 18px rgba(245, 158, 11, 0.34), inset 0 1px 0 rgba(254, 240, 138, 0.4) !important;
+  color: #fef3c7 !important;
+}
+.hall-cta-btn.ch-2 {
+  border-color: rgba(125, 211, 252, 0.78) !important;
+  background: linear-gradient(180deg, #164e63 0%, #0f2942 58%, #091628 100%) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72), 0 0 18px rgba(56, 189, 248, 0.34) !important;
+}
+.hall-cta-btn.is-resume {
+  border-color: rgba(110, 231, 183, 0.82) !important;
+  background: linear-gradient(180deg, #0f513c 0%, #0b2f28 58%, #071c19 100%) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72), 0 0 18px rgba(16, 185, 129, 0.34) !important;
+}
+.hcta-ico {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fde047;
+}
+.hcta-ico .g-ico { width: 20px; height: 20px; }
+.hcta-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+.hcta-main {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+.hcta-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(254, 243, 199, 0.82);
+}
+.hall-secondary-link {
+  background: rgba(8, 12, 22, 0.66);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hall-secondary-link:active { transform: scale(0.97); }
+
+/* 章節與起點關卡浮層抽屜 */
+.hall-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(4, 6, 12, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+}
+.hall-picker-sheet {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(15, 20, 36, 0.98), rgba(9, 12, 22, 0.98));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+}
+.hps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fde68a;
+}
+.hps-close {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media (max-height: 680px) {
+  .hdu-sprite { width: 68px; height: 68px; }
+  .hall-dais-unit.pos-center .hdu-sprite { width: 84px; height: 84px; }
+  .hall-dais-stage { padding-bottom: 20px; min-height: 145px; }
+  .hall-cta-btn { padding: 10px 14px !important; }
 }
