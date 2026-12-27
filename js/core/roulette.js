@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.0';
-import { SFX } from './audio.js?v=13.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.0';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.1';
+import { SFX } from './audio.js?v=13.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -341,9 +341,17 @@ export function startRouletteRound() {
     : (isCh2
       ? ['live', 'live', 'blank', 'blank', 'blank', 'blank']
       : ['live', 'blank', 'blank', 'blank', 'blank', 'blank']);
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+  state.roundSelfLiveTriggered = false;
+  if (state.chapter === 1 && state.stage === 1 && state.roundNum === 1) {
+    // 第一關首回合前兩發保底空彈，確保新手先完整體驗「空彈召喚」，實彈隨機落在第 3～6 發
+    const livePos = 2 + Math.floor(Math.random() * 4);
+    arr.fill('blank');
+    arr[livePos] = 'live';
+  } else {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
   }
   state.chambers = arr;
   state.chamberIdx = 0;
@@ -445,6 +453,10 @@ export function triggerHeartbeatQte() {
 function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
   const { W, H } = viewport;
   const { isCounter = false, isBurstFail = false } = opts;
+  if (!isCounter) {
+    if (state.roundSelfLiveTriggered) return;
+    state.roundSelfLiveTriggered = true;
+  }
   const affix = state.altarAffix ? state.altarAffix.id : null;
   const bloodMult = affix === 'blood_moon' ? 1.8 : 1.0;
   const bloodTalentMult = 1 + (state.meta.talents.blood_lord || 0) * 0.25;
@@ -762,26 +774,7 @@ export function stepShotSequence(dt) {
     const { remTotal, remLive } = getRemainingAmmo();
 
     if (bullet === 'live') {
-      // 第二章〈真・雙彈清算〉：先手方中第 1 顆實彈時強制交槍給對手，直到第 2 顆引爆、雙方結束或剩餘全實彈才開打
-      if (state.chapter === 2) {
-        if (shooter === 'mine') state.myPassed = true;
-        else state.enemyPassed = true;
-
-        const bothDone = state.myPassed && state.enemyPassed;
-        const onlyLiveLeft = remTotal === 0 || remTotal === remLive;
-        if (!bothDone && remLive > 0 && !onlyLiveLeft) {
-          if (shooter === 'mine') {
-            state.turn = 'enemy';
-            state.aiTimer = 1.05;
-            setLog(`💥 第 1 顆實彈引爆！雙彈清算未結束——強制交槍給對手（剩餘 ${remTotal} 膛含 ${remLive} 實彈）！`);
-          } else {
-            state.turn = 'mine';
-            setLog(`💥 對手踩中第 1 顆實彈！槍交到你手上（剩餘 ${remTotal} 膛還藏著第 2 顆實彈，敢開幾槍？）`);
-          }
-          updateUI();
-          return;
-        }
-      }
+      // 單回合任一方對自己開出實彈即刻結束輪盤階段進入戰鬥，絕不出現同回合雙方各結算一次中彈
       if (onBeginBattleCb) onBeginBattleCb();
       return;
     }

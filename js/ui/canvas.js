@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.0';
-import { starStr } from '../data/monsters.js?v=13.0';
-import { MUTATIONS } from '../data/evolution.js?v=13.0';
-import { SFX } from '../core/audio.js?v=13.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.1';
+import { starStr } from '../data/monsters.js?v=13.1';
+import { MUTATIONS } from '../data/evolution.js?v=13.1';
+import { SFX } from '../core/audio.js?v=13.1';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.1';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.1';
 }
 
 let canvasEl = null;
@@ -112,8 +112,8 @@ export function handleCanvasTap(clientX, clientY) {
       const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
       const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
       const hitBlock = a.isAoe
-        ? (y >= H * 0.45)
-        : (Math.hypot(x - bx, y - by) <= 84 || (!a.targetUnit && y >= H * 0.58));
+        ? (y >= H * 0.40)
+        : (Math.hypot(x - bx, y - by) <= 112 || y >= H * 0.48);
       if (hitBlock && qteHandlers.onBattleBlock) {
         qteHandlers.onBattleBlock();
         return null;
@@ -1304,28 +1304,66 @@ function drawBattleActiveQte(W, H, now) {
     ctx.restore();
   }
 
-  // 2. 🛡️ 瞬間格擋（敵方出招前，我方受擊點亮起藍金盾環）
+  // 2. 🛡️ 瞬間格擋（敵方出招前，我方受擊點亮起高顯眼雙層收縮發光格擋環＋周圍邊緣光暈）
   const a = state.activeAnim;
   if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
     const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
     const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
-    const pulse = 1 + Math.sin(now * 18) * 0.09;
-    const r = (a.isAoe ? 52 : 42) * pulse;
+    const stageProg = Math.max(0, Math.min(1, 1 - (a.timer || 0) / Math.max(0.01, a.dur || 0.4)));
+    const totalProg = a.stage === 'windup' ? stageProg * 0.55 : (0.55 + stageProg * 0.45);
+    const pulse = 1 + Math.sin(now * 20) * 0.08;
+    const r = (a.isAoe ? 58 : 48) * pulse;
+    const shrinkR = r + (1 - totalProg) * 58;
+
+    // 柔和青藍邊緣警示光暈（讓餘光立刻察覺可格擋）
+    ctx.save();
+    const edgeA = 0.16 + Math.abs(Math.sin(now * 10)) * 0.14;
+    const edgeGrad = ctx.createRadialGradient(W / 2, H * 0.65, Math.min(W, H) * 0.25, W / 2, H * 0.65, Math.max(W, H) * 0.72);
+    edgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    edgeGrad.addColorStop(1, `rgba(56, 189, 248, ${edgeA})`);
+    ctx.fillStyle = edgeGrad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
     ctx.save();
     ctx.translate(bx, by);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4.5;
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 16;
+
+    // 內圈發光護盾氣場填充
+    const fillGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, r * 1.15);
+    fillGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
+    fillGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
+    fillGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = fillGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 外圈收縮倒數光環（逼近核心時轉為亮金色！）
+    const nearHit = totalProg >= 0.55;
+    ctx.strokeStyle = nearHit ? 'rgba(253, 224, 71, 0.96)' : 'rgba(186, 230, 253, 0.85)';
+    ctx.lineWidth = nearHit ? 4.5 : 3;
+    ctx.shadowColor = nearHit ? '#fbbf24' : '#38bdf8';
+    ctx.shadowBlur = nearHit ? 22 : 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 核心主發光格擋環（高對比青白亮環）
+    ctx.strokeStyle = nearHit ? '#fef08a' : '#38bdf8';
+    ctx.lineWidth = 5.5;
+    ctx.shadowColor = nearHit ? '#f59e0b' : '#38bdf8';
+    ctx.shadowBlur = 22;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 5]);
+    // 旋轉虛線符文環
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.9)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([8, 5]);
     ctx.beginPath();
-    ctx.arc(0, 0, r + 7, now * 3, now * 3 + Math.PI * 2);
+    ctx.arc(0, 0, r + 9, now * 3.8, now * 3.8 + Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
