@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.2';
-import { MONSTERS, starMult } from '../data/monsters.js?v=14.2';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.2';
-import { SFX } from './audio.js?v=14.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.2';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.2';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.3';
+import { MONSTERS, starMult } from '../data/monsters.js?v=14.3';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.3';
+import { SFX } from './audio.js?v=14.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.3';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.3';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -410,7 +410,7 @@ export function startRouletteRound() {
   const ammoLbl = isCh3 ? '3 空 3 實 · 三彈終審' : (isCh2 ? '4 空 2 實 · 雙彈清算' : '5 空 1 實');
   const shortAmmo = isCh3 ? '3 空 3 實' : (isCh2 ? '4 空 2 實' : '5 空 1 實');
   const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
-  setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】對自己開槍！`);
+  setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】先手試膛！`);
   spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstLbl}`, isCh3 ? '#fda4af' : (isCh2 ? '#7dd3fc' : '#fde047'), 16);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
@@ -539,7 +539,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
 
     const extraInjured = injuredName ? `、【${injuredName}】重傷停動一回合` : '';
     showStatusBanner(
-      isCounter ? '🔫 遭對手反殺中彈！' : '🩸 本輪賭輸！你自轟中實彈',
+      isCounter ? '🔫 遭對手反殺中彈！' : '🩸 魂膛反噬！你觸發了實彈',
       `自己 -${dmg} HP · 敵方獲得【${res.unit.name}】${injuredName ? ` · 【${injuredName}】重傷停動` : ''}`,
       'crimson',
       2100
@@ -575,7 +575,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
 
     const extraInjured = injuredName ? `、敵軍【${injuredName}】重傷停動一回合` : '';
     showStatusBanner(
-      isCounter ? '🔫 命運反殺大成功！' : '💥 本輪大賺！對手自轟中彈',
+      isCounter ? '🔫 命運反殺大成功！' : '💥 本輪大賺！對手觸發實彈反噬',
       `頭目 -${dmg} HP · 你獲得【${res.unit.name}】${injuredName ? ` · 敵【${injuredName}】重傷停動` : ''}`,
       'gold',
       2100

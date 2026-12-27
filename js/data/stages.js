@@ -11,7 +11,7 @@ export const STAGES = [
     quotes: {
       intro: '「只敢開一槍的膽小鬼，連門票都贏不回去！」',
       onPlayerTier3: '「喂喂！你居然真的敢開第三槍叫古龍？！」',
-      onPlayerBang: '「哈哈！噬魂彈吻上你的額頭了吧！」',
+      onPlayerBang: '「哈哈！噬魂彈的反噬滋味不好受吧！」',
       onSelfBang: '「可惡…手氣真背，血靈給我衝！」'
     }
   },

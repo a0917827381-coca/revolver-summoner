@@ -1,11 +1,11 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.2';
-import { renderTutorialHint } from '../core/tutorial.js?v=14.2';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.2';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.2';
-import { SFX } from '../core/audio.js?v=14.2';
-import { ICONS } from './icons.js?v=14.2';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.3';
+import { renderTutorialHint } from '../core/tutorial.js?v=14.3';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.3';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.3';
+import { SFX } from '../core/audio.js?v=14.3';
+import { ICONS } from './icons.js?v=14.3';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -671,9 +671,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=14.2" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}?v=14.3" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=14.2" alt="${def.name}" />
+          <img class="tc-mon-badge" src="${def.parts.head}?v=14.3" alt="${def.name}" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -958,8 +958,8 @@ export function updateUI() {
     el.playerSub.textContent = state.embers >= 3 ? '👁️ 開戰前可施放古神禁術！' : '⚔️ 調整站位或點擊確認開戰';
     el.enemySub.textContent = '敵方陣容已定案，準備交鋒！';
   } else {
-    el.playerSub.textContent = myTurn ? '🟢 輪到你對自己開槍！' : '等待對手開槍…';
-    el.enemySub.textContent = state.turn === 'enemy' ? '😈 正在對自己扣板機…' : '盯著你手上的左輪…';
+    el.playerSub.textContent = myTurn ? '🟢 輪到你試膛召喚！' : '等待對手行動…';
+    el.enemySub.textContent = state.turn === 'enemy' ? '😈 正在轉膛試運…' : '盯著你手上的左輪…';
   }
 
   const remTotal = Math.max(0, 6 - state.chamberIdx);
@@ -1199,7 +1199,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=14.2',
+      bg: 'assets/ui/clear_ch1.jpg?v=14.3',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1208,7 +1208,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=14.2',
+      bg: 'assets/ui/clear_ch2.jpg?v=14.3',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1217,7 +1217,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=14.2',
+      bg: 'assets/ui/clear_ch3.jpg?v=14.3',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'

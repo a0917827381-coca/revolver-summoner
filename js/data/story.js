@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=14.2';
+import { state, saveMeta } from '../core/state.js?v=14.3';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -47,7 +47,7 @@ export const STORY_SCENES = {
     beats: [
       {
         side: 'narrator',
-        text: '自然魔力乾涸已久，唯有對自己扣下板機時迸發的「瀕死餘燼」，才能撕開古神裂縫。'
+        text: '自然魔力乾涸已久，唯有轉動魂膛、直面實彈風險時迸發的「瀕死餘燼」，才能撕開古神裂縫。'
       },
       {
         side: 'left',
@@ -102,7 +102,7 @@ export const STORY_SCENES = {
         side: 'left',
         speaker: '鐵膽牛仔・阿傑',
         portrait: P.e1,
-        text: '「咳……左輪摔在桌上的聲音真難聽。你居然真敢對自己連扣板機，連眉頭都不皺一下。」'
+        text: '「咳……左輪摔在桌上的聲音真難聽。你居然真敢連轉魂膛試運，連眉頭都不皺一下。」'
       },
       {
         side: 'left',
@@ -188,7 +188,7 @@ export const STORY_SCENES = {
       },
       {
         side: 'narrator',
-        text: '帳本夾層畫著主桌底下的古老法陣——每發對準自己的板機，散逸的餘燼都在餵養沉睡的舊神。'
+        text: '帳本夾層畫著主桌底下的古老法陣——每次扣響魂膛，散逸的餘燼都在餵養沉睡的舊神。'
       },
       {
         side: 'left',

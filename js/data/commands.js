@@ -1,9 +1,9 @@
 // 6 招「瀕死餘燼」古神禁術池（集滿 3 格餘燼時隨機抽 3 招供玩家 3 選 1，完全不碰子彈、純戰術翻盤！）
 
-import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=14.2';
-import { MONSTERS } from './monsters.js?v=14.2';
-import { SFX } from '../core/audio.js?v=14.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.2';
+import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=14.3';
+import { MONSTERS } from './monsters.js?v=14.3';
+import { SFX } from '../core/audio.js?v=14.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.3';
 
 export const ELDRITCH_COMMANDS = [
   {
@@ -123,7 +123,7 @@ export const ELDRITCH_COMMANDS = [
     id: 'abyss_mirror',
     icon: '🪞',
     name: '深淵鏡像',
-    tag: '自殘 12 HP・複製全場王牌',
+    tag: '獻祭 12 HP・複製全場王牌',
     desc: '獻祭自身 12 HP，立刻複製全場目前最強的怪獸（連敵方王牌也能複製！）搶佔先手，回合結束消散。',
     canUse: () => (state.myUnits.length > 0 || state.enemyUnits.length > 0) && state.playerHp > 12,
     execute: () => {
