@@ -1,11 +1,11 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.9';
-import { renderTutorialHint } from '../core/tutorial.js?v=13.9';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.9';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.9';
-import { SFX } from '../core/audio.js?v=13.9';
-import { ICONS } from './icons.js?v=13.9';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.0';
+import { renderTutorialHint } from '../core/tutorial.js?v=14.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.0';
+import { SFX } from '../core/audio.js?v=14.0';
+import { ICONS } from './icons.js?v=14.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -108,6 +108,7 @@ function clearStoryBg() {
 /** 觸發式極簡狀態橫幅（不常駐介面，觸發連開獎勵／三連生還／50% 命運反殺時才跳出） */
 export function showStatusBanner(title, desc = '', tone = 'gold', duration = 2900) {
   if (!el.statusBanner || !title) return;
+  hideEnemyBubble();
   el.statusBanner.className = `status-banner show tone-${tone}`;
   el.statusBanner.innerHTML = `
     <div class="sb-title">${title}</div>
@@ -870,31 +871,50 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
       ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
       : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」');
 
-  const soulLine = payout
-    ? `止步 第 ${state.stage} 戰　·　🕯️ +${payout.total}（持有 ${state.meta.souls}）`
-    : `止步 第 ${state.stage} 戰`;
+  const earnedSouls = payout ? payout.total : 0;
+  const totalSouls = state.meta.souls || 0;
+  const payoutCardHtml = payout
+    ? `<div class="go-payout-card">
+        <div class="go-payout-row">
+          <span class="go-payout-lbl">本場戰利品</span>
+          <span class="go-payout-val">🕯️ +${earnedSouls} 鎮魂幣</span>
+        </div>
+        <div class="go-payout-sub">止步 第 ${state.stage} 戰 · 目前持有 ${totalSouls} 枚</div>
+        <div class="go-payout-tip">💡 可回大廳「血脈」或「召喚獸」殿堂永久強化後再戰</div>
+      </div>`
+    : `<div class="go-meta-line">止步 第 ${state.stage} 戰</div>`;
 
   el.ovSub.innerHTML = `
     <div class="go-epitaph">${epitaph}</div>
-    <div class="go-meta-line">${soulLine}</div>
+    ${payoutCardHtml}
   `;
   el.rewardList.classList.add('hidden');
 
   const retryLabel = `🔄 重試第 ${state.stage} 戰`;
+  el.ovBtn.textContent = retryLabel;
+  el.ovBtn.classList.remove('hidden');
+  el.ovBtn.disabled = true;
+  el.ovBtn.classList.add('go-btn-locked');
+  el.ovBtn.onclick = onRestart;
+
   if (onOpenSanctum) {
-    el.ovBtn.textContent = retryLabel;
-    el.ovBtn.classList.remove('hidden');
-    el.ovBtn.onclick = onRestart;
-    el.ovBtn2.textContent = '🏠 返回大廳整備';
+    el.ovBtn2.textContent = '🏠 回大廳強化再戰';
     el.ovBtn2.classList.remove('hidden');
+    el.ovBtn2.disabled = true;
+    el.ovBtn2.classList.add('go-btn-locked');
     el.ovBtn2.onclick = onOpenSanctum;
   } else {
-    el.ovBtn.textContent = retryLabel;
-    el.ovBtn.classList.remove('hidden');
-    el.ovBtn.onclick = onRestart;
     el.ovBtn2.classList.add('hidden');
   }
   el.overlay.classList.add('show');
+  setTimeout(() => {
+    el.ovBtn.disabled = false;
+    el.ovBtn.classList.remove('go-btn-locked');
+    if (onOpenSanctum) {
+      el.ovBtn2.disabled = false;
+      el.ovBtn2.classList.remove('go-btn-locked');
+    }
+  }, 600);
 }
 
 export function updateUI() {
@@ -1174,7 +1194,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=13.9',
+      bg: 'assets/ui/clear_ch1.jpg?v=14.0',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1183,7 +1203,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=13.9',
+      bg: 'assets/ui/clear_ch2.jpg?v=14.0',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1192,7 +1212,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=13.9',
+      bg: 'assets/ui/clear_ch3.jpg?v=14.0',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'

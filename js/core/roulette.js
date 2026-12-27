@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=13.9';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.9';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.9';
-import { SFX } from './audio.js?v=13.9';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.9';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.9';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.9';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=14.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.0';
+import { SFX } from './audio.js?v=14.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -96,6 +96,7 @@ export function canShootEnemy() {
 
 export function shootEnemyTrigger() {
   if (!canShootEnemy()) return;
+  if (performance.now() < (state.triggerGuardUntil || 0)) return;
   hideEnemyBubble();
   state.selectedUnitUid = null;
   state.busy = true;
@@ -195,8 +196,9 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const { W, H } = viewport;
   const def = MONSTERS[monId];
   const metaLvMult = side === 'mine' ? getMonsterLevelMult(state.meta.monLevels[monId] || 1) : 1;
+  const bloodContractMult = side === 'mine' ? (1 + (state.meta.talents.blood_lord || 0) * 0.08) : 1;
   const gamblerBonus = (side === 'mine' && mutations.includes('gambler_pact') && state.usedAllInThisRound) ? 1.35 : 1;
-  const m = starMult(star) * extraScale * metaLvMult * gamblerBonus;
+  const m = starMult(star) * extraScale * metaLvMult * bloodContractMult * gamblerBonus;
   const list = side === 'mine' ? state.myUnits : state.enemyUnits;
   const hp = Math.round(def.hp * m);
   const atk = Math.round(def.atk * m);
@@ -206,9 +208,11 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const existing = list.find(u => u.monId === monId && !u.phantom);
   if (existing) {
     const prevStar = existing.star || 1;
-    const addHp = Math.round(hp * 0.48);
-    const addAtk = Math.round(atk * 0.48);
-    existing.star = prevStar + 1;
+    const isCh1Stage1Enemy = side === 'enemy' && state.chapter === 1 && state.stage === 1;
+    const cappedAtTwo = isCh1Stage1Enemy && prevStar >= 2;
+    const addHp = Math.round(hp * (cappedAtTwo ? 0.22 : 0.48));
+    const addAtk = Math.round(atk * (cappedAtTwo ? 0.22 : 0.48));
+    existing.star = cappedAtTwo ? 2 : prevStar + 1;
     existing.name = getUnitDisplayName(monId, existing.star);
     existing.maxHp += addHp;
     existing.hp += addHp;
@@ -250,9 +254,11 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
       const sc = list[i].hp + list[i].atk * 2;
       if (sc < minScore) { minScore = sc; weakest = list[i]; }
     }
-    const addHp = Math.round(hp * 0.6);
-    const addAtk = Math.round(atk * 0.6);
-    weakest.star = (weakest.star || 1) + 1;
+    const isCh1Stage1Enemy = side === 'enemy' && state.chapter === 1 && state.stage === 1;
+    const cappedAtTwo = isCh1Stage1Enemy && (weakest.star || 1) >= 2;
+    const addHp = Math.round(hp * (cappedAtTwo ? 0.25 : 0.6));
+    const addAtk = Math.round(atk * (cappedAtTwo ? 0.25 : 0.6));
+    weakest.star = cappedAtTwo ? 2 : (weakest.star || 1) + 1;
     weakest.name = getUnitDisplayName(weakest.monId, weakest.star);
     weakest.maxHp += addHp;
     weakest.hp += addHp;
@@ -334,7 +340,7 @@ export function startRouletteRound() {
   state.phase = 'ROULETTE';
   state.busy = false;
   state.shotSeq = null;
-  state.triggerGuardUntil = 0;
+  state.triggerGuardUntil = (state.roundNum > 1 && state.nextFirstTurn === 'mine') ? performance.now() + 450 : 0;
   state.allIn = false;
   state.tripleBurstLeft = 0;
   state.isTripleBurst = false;
@@ -494,7 +500,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
   }
   const affix = state.altarAffix ? state.altarAffix.id : null;
   const bloodMult = affix === 'blood_moon' ? 1.8 : 1.0;
-  const bloodTalentMult = 1 + (state.meta.talents.blood_lord || 0) * 0.25;
+  const bloodTalentMult = 1; // v14.0: 血靈契約已升級為全隊召喚獸攻血 +8%/級（於 spawnMonster 統一套用）
 
   SFX.bangLoud();
   state.flashColor = '#ef4444';
@@ -1055,9 +1061,11 @@ export function runAiRoulette() {
   const { remTotal, remLive } = getRemainingAmmo();
   const liveProb = remTotal > 0 ? remLive / remTotal : 1;
   const greed = state.stageSpec.aiGreed || 0.45;
-  // 剩 2 顆（1 空 1 實）時，貪心度高的頭目有一定機率敢賭 50% 命運反殺！
-  const gambleCounter = (remTotal === 2 && remLive === 1 && state.enemyHp > 45 && Math.random() < greed * 0.45);
-  const wantMore = gambleCounter || (state.enemyShotsThisTurn < 3 && (liveProb < 0.25 || (liveProb < 0.4 && Math.random() < greed)));
+  const isCh1Stage1Early = state.chapter === 1 && state.stage === 1 && (state.roundNum || 1) <= 2;
+  const maxAiShots = isCh1Stage1Early ? 2 : 3;
+  // 剩 2 顆（1 空 1 實）時，貪心度高的頭目有一定機率敢賭 50% 命運反殺（Ch1 第 1 戰前 2 回合不觸發）
+  const gambleCounter = !isCh1Stage1Early && (remTotal === 2 && remLive === 1 && state.enemyHp > 45 && Math.random() < greed * 0.45);
+  const wantMore = gambleCounter || (state.enemyShotsThisTurn < maxAiShots && (liveProb < 0.25 || (liveProb < 0.4 && Math.random() < greed)));
   if (wantMore) pullSelfTrigger('enemy');
   else passGun('enemy');
 }

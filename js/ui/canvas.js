@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.9';
-import { starStr } from '../data/monsters.js?v=13.9';
-import { MUTATIONS } from '../data/evolution.js?v=13.9';
-import { SFX } from '../core/audio.js?v=13.9';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.9';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.0';
+import { starStr } from '../data/monsters.js?v=14.0';
+import { MUTATIONS } from '../data/evolution.js?v=14.0';
+import { SFX } from '../core/audio.js?v=14.0';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.0';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.9';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.0';
 }
 
 let canvasEl = null;
@@ -323,8 +323,8 @@ function drawUnitHUD(u, idx) {
     const mIcons = u.mutations.map(id => MUTATIONS[id]?.icon || '').join('');
     if (mIcons) {
       ctx.font = '10px sans-serif';
-      ctx.fillText(mIcons, u.x, Math.max(10, topCursor));
-      topCursor -= 13;
+      ctx.fillText(mIcons, u.x, Math.max(12, topCursor));
+      topCursor -= 16;
     }
   }
 
@@ -371,7 +371,7 @@ function drawUnitHUD(u, idx) {
   }
 
   ctx.restore();
-  drawStatusBadges(u, topCursor - 2);
+  drawStatusBadges(u, topCursor - 6);
 }
 
 function drawArenaSlots(W, H) {
@@ -1196,7 +1196,7 @@ export function drawCanvas() {
         const txt = `⚡ ${anim.skillName}`;
         const tw = ctx.measureText(txt).width + 18;
         const bx = Math.max(tw / 2 + 8, Math.min(W - tw / 2 - 8, anim.unit.x));
-        const by = anim.unit.side === 'mine' ? anim.unit.y - 78 : anim.unit.y + 68;
+        const by = anim.unit.side === 'mine' ? Math.max(24, anim.unit.y - 78) : Math.max(24, anim.unit.y - 74);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 1.5;
@@ -1305,11 +1305,12 @@ export function drawCanvas() {
       tw = ctx.measureText(ft.text).width;
     }
     const drawX = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, ft.x));
+    const drawY = Math.max(44, Math.min(H - 56, ft.y));
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
-    ctx.fillText(ft.text, drawX + 2, ft.y + 2);
+    ctx.fillText(ft.text, drawX + 2, drawY + 2);
     ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, drawX, ft.y);
+    ctx.fillText(ft.text, drawX, drawY);
   });
   ctx.globalAlpha = 1;
 
@@ -1445,7 +1446,8 @@ function drawBattleActiveQte(W, H, now) {
     ctx.fillStyle = '#bae6fd';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 6;
-    ctx.fillText('🛡️ 點擊格擋', 0, -r - 12);
+    const blockLabelY = (by + r + 24 <= H - 16) ? (r + 18) : (-r - 12);
+    ctx.fillText('🛡️ 點擊格擋', 0, blockLabelY);
     ctx.restore();
   }
 }

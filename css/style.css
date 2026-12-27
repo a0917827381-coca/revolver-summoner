@@ -4731,3 +4731,48 @@ body {
   0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(239, 68, 68, 0.82), 0 0 0 2px rgba(253, 224, 71, 0.55); }
   50% { transform: scale(1.1); box-shadow: 0 0 30px rgba(239, 68, 68, 1), 0 0 0 5px rgba(253, 224, 71, 0.9); }
 }
+
+/* ===== v14.0 戰敗結算收益卡與防誤觸鎖定 ===== */
+.go-payout-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(22, 16, 30, 0.92), rgba(10, 12, 22, 0.96));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.go-payout-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.go-payout-lbl {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.go-payout-val {
+  font-size: 17px;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+}
+.go-payout-sub {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.go-payout-tip {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(251, 191, 36, 0.24);
+  font-size: 11.5px;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+.overlay.gameover-mode .go-btn-locked {
+  opacity: 0.55;
+  pointer-events: none;
+}

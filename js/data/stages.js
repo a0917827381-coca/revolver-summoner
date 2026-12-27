@@ -5,8 +5,8 @@ export const STAGES = [
     name: '鐵膽牛仔・阿傑',
     icon: '🤠',
     avatarImg: 'assets/avatars/enemy_1.jpg',
-    hp: 140,
-    aiGreed: 0.35,
+    hp: 115,
+    aiGreed: 0.26,
     roster: ['wolf', 'archer', 'dragon'],
     quotes: {
       intro: '「只敢開一槍的膽小鬼，連門票都贏不回去！」',
