@@ -1,15 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.7';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.7';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.7';
-import { SFX } from './audio.js?v=13.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.7';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=13.7';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.7';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.7';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.7';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.8';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.8';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.8';
+import { SFX } from './audio.js?v=13.8';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.8';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=13.8';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.8';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.8';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.8';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.8';
+import { markTutStepDone } from './tutorial.js?v=13.8';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -108,6 +109,7 @@ export function triggerBattleBlock() {
   spawnShieldBurst(bx, by, true);
   spawnShock(bx, by, '#38bdf8', 124);
   spawnBurst(bx, by, '#bae6fd', 28);
+  markTutStepDone('ch1_battle_qte');
   spawnFloat(bx, by - 58, `🛡️ 完美彈反！減傷75% · +15盾 · 餘燼+1`, '#7dd3fc', 17);
   cleanupDead();
   updateUI();
@@ -122,6 +124,7 @@ export function triggerWeakpointShot() {
   const target = wp.unit;
   state.battleWeakpoint = null;
   state.weakpointCooldown = 1.55;
+  markTutStepDone('ch1_battle_qte');
 
   // 逆轉級破綻處決：擊碎全盾＋高額真傷（殘血 ≤30% 直接斬殺）＋貫穿 Boss -14 ＋ 餘燼 +1 ＋ 打斷蓄力
   const brokeShield = target.shield > 0;
@@ -281,6 +284,7 @@ export function executeSnipeShot(snipe) {
     spawnShock(W / 2, 28, '#c084fc', 112);
     spawnBurst(W / 2, 28, '#fde047', 28);
     spawnGroundCrack(W / 2, 34, '#c084fc', 56);
+    markTutStepDone('ch2_snipe');
     spawnFloat(W / 2, 46, `💀 鎮魂狙殺 -${dmg}！`, '#e9d5ff', 21);
   }
 

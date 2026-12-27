@@ -1,15 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.7';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.7';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.7';
-import { drawRandomCommands } from './data/commands.js?v=13.7';
-import { getBossBanter } from './data/bossDialogue.js?v=13.7';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.7';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.7';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.7';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.7';
-import { ICONS } from './ui/icons.js?v=13.7';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.8';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.8';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.8';
+import { drawRandomCommands } from './data/commands.js?v=13.8';
+import { getBossBanter } from './data/bossDialogue.js?v=13.8';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.8';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.8';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.8';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.8';
+import { ICONS } from './ui/icons.js?v=13.8';
 import {
   el,
   setLog,
@@ -20,7 +20,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=13.7';
+} from './ui/hud.js?v=13.8';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -33,8 +33,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=13.7';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.7';
+} from './core/roulette.js?v=13.8';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.8';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=13.8';
 
 let animId = null;
 let lastTs = 0;
@@ -392,6 +393,7 @@ el.btnCenterTrigger.addEventListener('click', () => {
   }
   if (state.phase === 'PRE_BATTLE') {
     if (state.embers >= 3) {
+      markTutStepDone('ch1_embers');
       openEldritchCommandPicker();
     } else {
       SFX.click();
@@ -581,17 +583,36 @@ if (fsButtons.length) {
   }
 }
 
-if (el.btnSound) {
-  el.btnSound.innerHTML = ICONS.soundOn;
-  el.btnSound.addEventListener('click', () => {
+const soundBtns = [el.btnSound, el.btnHomeSound].filter(Boolean);
+soundBtns.forEach(b => {
+  b.innerHTML = ICONS.soundOn;
+  b.addEventListener('click', () => {
     const on = toggleSound();
-    el.btnSound.innerHTML = on ? ICONS.soundOn : ICONS.soundOff;
+    soundBtns.forEach(btn => { btn.innerHTML = on ? ICONS.soundOn : ICONS.soundOff; });
+  });
+});
+const helpBtns = [el.btnHelp, el.btnHomeHelp].filter(Boolean);
+helpBtns.forEach(b => {
+  b.innerHTML = ICONS.help;
+  b.addEventListener('click', () => {
+    SFX.click();
+    el.helpModal.classList.add('open');
+  });
+});
+if (el.btnTutSkip) {
+  el.btnTutSkip.addEventListener('click', () => {
+    SFX.click();
+    skipChapterTutorial(state.chapter);
   });
 }
-if (el.btnHelp) {
-  el.btnHelp.innerHTML = ICONS.help;
+if (el.btnResetTutorial) {
+  el.btnResetTutorial.addEventListener('click', () => {
+    SFX.click();
+    resetAllTutorials();
+    setLog('✨ 已重置各章第 1 關新手引導！', 2200);
+    el.helpModal.classList.remove('open');
+  });
 }
-el.btnHelp.addEventListener('click', () => el.helpModal.classList.add('open'));
 el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.remove('open'));
 el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) el.helpModal.classList.remove('open'); });
 

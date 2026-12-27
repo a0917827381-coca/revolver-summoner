@@ -11,8 +11,8 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=13.7';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=13.7';
+} from '../core/state.js?v=13.8';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=13.8';
 import {
   STORY_SCENES,
   STORY_ORDER,
@@ -20,7 +20,7 @@ import {
   STORY_ORDER_CH2,
   STORY_SCENES_CH3,
   STORY_ORDER_CH3
-} from '../data/story.js?v=13.7';
+} from '../data/story.js?v=13.8';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=13.7';
-import { SFX } from '../core/audio.js?v=13.7';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=13.7';
-import { ICONS } from './icons.js?v=13.7';
+} from '../data/evolution.js?v=13.8';
+import { SFX } from '../core/audio.js?v=13.8';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=13.8';
+import { ICONS } from './icons.js?v=13.8';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -632,6 +632,7 @@ function renderTalentsTab(container) {
       <div class="tc-info">
         <div class="tc-name">${t.name} <span class="tc-lv">Lv.${lv}/${t.maxLv}</span></div>
         <div class="tc-desc">${t.desc(lv)}</div>
+        <div class="tc-pips">${Array.from({ length: t.maxLv }, (_, idx) => `<span class="tc-pip${idx < lv ? ' lit' : ''}"></span>`).join('')}</div>
       </div>
       <div class="tc-act"></div>
     `;

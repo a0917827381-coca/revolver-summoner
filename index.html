@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=13.7" />
+  <link rel="manifest" href="manifest.json?v=13.8" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=13.7" />
+  <link rel="stylesheet" href="css/style.css?v=13.8" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -149,6 +149,11 @@
       <canvas id="gameCanvas"></canvas>
       <!-- Ephemeral Floating Toast (Replaces Ugly Truncated Black Log Box) -->
       <div class="status-banner hidden" id="statusBanner"></div>
+      <div class="tut-banner hidden" id="tutBanner">
+        <span class="tut-badge">新手引導</span>
+        <span class="tut-text"></span>
+        <button class="tut-skip-btn" id="btnTutSkip" type="button" title="略過本章引導">略過</button>
+      </div>
       <div class="arena-toast hidden" id="logBar"></div>
     </section>
 
@@ -228,6 +233,8 @@
           </div>
           <div class="home-head-right">
             <div class="sanctum-souls" id="sanctumSouls"></div>
+            <button class="icon-btn sm" id="btnHomeSound" title="音效／靜音"></button>
+            <button class="icon-btn sm" id="btnHomeHelp" title="規則速查"></button>
             <button class="icon-btn sm home-fs-btn" id="btnHomeFullscreen" title="全螢幕"></button>
           </div>
         </header>
@@ -294,21 +301,30 @@
 
   <!-- Rules Modal -->
   <div class="modal-bg" id="helpModal">
-    <div class="modal">
-      <h2>🔫 六膛鎮魂場 · 正面對決規則</h2>
-      <ul>
-        <li><strong>真隨機魔導左輪（零作弊）：</strong>你與對手共用一把 6 膛左輪（首章 5 空 1 實、二章 4 空 2 實、三章 3 空 3 實），可選擇<strong>對自己開槍</strong>或調轉槍口<strong>射敵</strong>！</li>
-        <li><strong>實彈率勇氣直召：</strong>對自己開出空彈可召喚怪獸——實彈率 <strong>≥ 50% 直接召喚王牌</strong>、<strong>≥ 35% 直召菁英</strong>，連開亦會依序推進至王牌；重複即<strong>共鳴升星</strong>，升至 <strong>3★ 觸發👑古神化覺醒</strong>！</li>
-        <li><strong>🧬 深淵培育祭壇（局內養成）：</strong>每戰獲勝可幫梯隊裝配<strong>古神異變器官</strong>（荊棘反傷、全隊護盾、雙重殘影、斬殺狂潮、怨魂自爆、賭徒血契）或進化升星！</li>
-        <li><strong>🕯️ 鎮魂培育室（局外永久養成）：</strong>每局依勝場、勇氣空槍與射敵決鬥結算<strong>鎮魂幣</strong>，可永久解鎖全部 9 隻怪獸、自由搭配出戰梯隊、永久升等與覺醒 4 條召喚師血脈！</li>
-        <li><strong>瀕死餘燼 &amp; 古神禁術：</strong>一般空彈 +1、<strong>實彈率 ≥ 50% 硬開空彈 +2</strong>，中實彈反而<strong>震散 -1</strong>！滿 3 格於開戰前跳出 6 招抽 3 選 1 逆轉戰局！</li>
-        <li><strong>射敵（指槍決鬥）＆ 血契降神：</strong>按下左側<strong>「射敵」</strong>調轉槍口轟向 Boss——命中實彈 <strong>-32 HP、全敵破盾、餘燼 +1 並保留回合</strong>；若打到空彈則失手強制交槍且敵方免費召怪！第三章解鎖<strong>雙魔合擊</strong>後，畫線連擊更會觸發<strong>血契降神（直召王牌轟全場奧義）</strong>或<strong>王牌共鳴升星</strong>！</li>
-        <li><strong>50% 命運反殺 ＆ 實彈致命重罰：</strong>剩最後 2 膛（1 空 1 實）撐過空彈，直接調轉槍口把最後 1 顆實彈射向對手！中實彈重傷 <strong>-35 HP</strong>（可致命）、全隊破盾失魂 <strong>-40% 攻</strong>、震散 -2 餘燼、剛召出的怪重傷（保留在場、本回合無法行動）並反噬幫對手招出血靈！</li>
-      </ul>
-      <button class="primary-btn" id="btnCloseHelp">懂了，正面硬剛！</button>
+    <div class="modal rules-modal">
+      <h2>🔫 30 秒秒懂六膛鎮魂場</h2>
+      <div class="rules-quickstart">
+        <div class="rq-step"><span class="rq-num">1</span><div><strong>對自己開槍（空彈召怪）：</strong>按中央鈕扣板機，空彈免費招怪（實彈率越高召越強）；覺得危險就按右鈕<strong>交槍</strong>給對手賭。</div></div>
+        <div class="rq-step"><span class="rq-num">2</span><div><strong>對敵開槍（射敵）：</strong>覺得這發是實彈就按左鈕<strong>射敵</strong>（-32 HP 破盾並保留回合）；打到空彈會強制交槍且敵方免費召怪。</div></div>
+        <div class="rq-step"><span class="rq-num">3</span><div><strong>開戰互動（左補槍／右格擋）：</strong>紅圈亮按<strong>左鈕或敵怪</strong>處決破盾；藍圈亮按<strong>右鈕或我方</strong>彈反減傷 75%。餘燼滿 3 格可放<strong>古神禁術</strong>。</div></div>
+      </div>
+      <details class="rules-details">
+        <summary>展開完整進階機制（實彈懲罰、章節機制、養成）</summary>
+        <ul>
+          <li><strong>三章彈倉：</strong>首章 5 空 1 實、二章 4 空 2 實（連開 2 槍觸發過載＋解鎖子彈時間狙擊）、三章 3 空 3 實（解鎖畫線雙魔合擊・血契降神）。</li>
+          <li><strong>實彈率直召＆升星：</strong>實彈率 <strong>≥ 50% 直召王牌</strong>、<strong>≥ 35% 直召菁英</strong>；重複召喚自動升星，<strong>3★ 觸發👑古神化覺醒</strong>。</li>
+          <li><strong>實彈重罰：</strong>自轟中彈 -35 HP（可致命）、全隊失魂 -40% 攻、餘燼 -2、末位怪重傷停動一回合（不會爆掉）並幫對手招出血靈。</li>
+          <li><strong>50% 命運反殺：</strong>剩 2 膛（1 空 1 實）撐過空彈，自動將最後 1 發實彈轟向對手！</li>
+          <li><strong>局內祭壇＆局外血脈：</strong>每勝一場回復 +25 HP 並挑選異變器官；結算獲得<strong>鎮魂幣</strong>可於大廳永久強化怪獸與召喚師血脈。</li>
+        </ul>
+      </details>
+      <div class="rules-actions">
+        <button class="secondary-btn sm" id="btnResetTutorial" type="button">重播各章新手引導</button>
+        <button class="primary-btn" id="btnCloseHelp">懂了，開始對決！</button>
+      </div>
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=13.7"></script>
+  <script type="module" src="js/main.js?v=13.8"></script>
 </body>
 </html>
