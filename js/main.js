@@ -1,15 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=12.0';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=12.0';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=12.0';
-import { drawRandomCommands } from './data/commands.js?v=12.0';
-import { getBossBanter } from './data/bossDialogue.js?v=12.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=12.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=12.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=12.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=12.0';
-import { ICONS } from './ui/icons.js?v=12.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.0';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.0';
+import { drawRandomCommands } from './data/commands.js?v=13.0';
+import { getBossBanter } from './data/bossDialogue.js?v=13.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.0';
+import { ICONS } from './ui/icons.js?v=13.0';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=12.0';
+} from './ui/hud.js?v=13.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -31,8 +31,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=12.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=12.0';
+} from './core/roulette.js?v=13.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.0';
 
 let animId = null;
 let lastTs = 0;
@@ -81,6 +81,8 @@ function startStage() {
   state.debris = [];
   state.groundCracks = [];
   state.ultimateFx = [];
+  state.summonRituals = [];
+  state.aceCutIn = null;
   state.allIn = false;
   state.selectedUnitUid = null;
   state.focusEnemyUid = null;
@@ -226,6 +228,13 @@ function loop(ts) {
   state.shockwaves = state.shockwaves.filter(s => { s.life -= dt; return s.life > 0; });
   state.groundCracks = (state.groundCracks || []).filter(c => { c.life -= dt; return c.life > 0; });
   state.ultimateFx = (state.ultimateFx || []).filter(fx => { fx.t += dt; return fx.t < fx.dur; });
+  state.summonRituals = (state.summonRituals || []).filter(r => { r.t += dt; return r.t < r.dur; });
+  if (state.aceCutIn) {
+    state.aceCutIn.t += dt;
+    if (state.aceCutIn.t >= state.aceCutIn.dur) state.aceCutIn = null;
+  }
+  state.myUnits.forEach(u => { if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8); });
+  state.enemyUnits.forEach(u => { if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8); });
   state.slashes = state.slashes.filter(s => { s.life -= dt; return s.life > 0; });
   state.beams = state.beams.filter(b => { b.life -= dt; return b.life > 0; });
   state.afterimages = state.afterimages.filter(g => { g.life -= dt; return g.life > 0; });
@@ -412,6 +421,10 @@ function findAllyAtClient(clientX, clientY, excludeUid = null) {
 }
 
 el.canvas.addEventListener('pointerdown', e => {
+  if (state.aceCutIn) {
+    state.aceCutIn = null;
+    return;
+  }
   if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return;
   if (!isSoulLinkUnlocked() || state.myUnits.length < 2) return;
   const { unit, cx, cy } = findAllyAtClient(e.clientX, e.clientY);

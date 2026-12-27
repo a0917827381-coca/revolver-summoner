@@ -127,6 +127,31 @@ export const SFX = {
     tone(140, 'sawtooth', 0.55, 0.28, 26, 0);
     tone(86, 'sine', 0.65, 0.26, 22, 0.04);
   },
+  summonRitual: (tier = 0) => {
+    if (tier >= 2) {
+      // 王牌降臨：重低音震撼＋哥德管風琴和弦
+      noiseBurst(0.28, 0.26, 520, 0);
+      tone(98, 'sawtooth', 0.55, 0.24, 42, 0);
+      [220, 330, 440, 659].forEach((f, i) => tone(f, 'triangle', 0.45, 0.12, f * 1.03, 0.04 + i * 0.045));
+    } else if (tier === 1) {
+      // 菁英降臨：低沉鐘鳴＋紫金升調
+      tone(146, 'triangle', 0.36, 0.18, 92, 0);
+      [330, 494, 659].forEach((f, i) => tone(f, 'triangle', 0.24, 0.11, null, 0.03 + i * 0.04));
+    } else {
+      // 先鋒降臨：俐落魂火共鳴
+      tone(294, 'triangle', 0.18, 0.12, 440, 0);
+      tone(587, 'sine', 0.16, 0.09, 740, 0.04);
+    }
+  },
+  chapterVictory: () => {
+    // 莊嚴暗黑管風琴凱旋和弦＋低音聖鐘
+    tone(130.8, 'triangle', 1.35, 0.22, 130.8, 0);
+    tone(261.6, 'sine', 1.2, 0.14, 261.6, 0.05);
+    [261.6, 329.6, 392.0, 523.25, 659.25].forEach((f, i) => {
+      tone(f, 'triangle', 0.85, 0.13, null, 0.12 + i * 0.11);
+    });
+    tone(1046.5, 'sine', 0.9, 0.1, 1046.5, 0.68);
+  },
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 'triangle', 0.22, 0.13, null, i * 0.08)),
   lose: () => [280, 210, 140].forEach((f, i) => tone(f, 'sawtooth', 0.24, 0.13, null, i * 0.11))
 };

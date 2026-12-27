@@ -1,10 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=12.0';
-import { starStr } from '../data/monsters.js?v=12.0';
-import { MUTATIONS } from '../data/evolution.js?v=12.0';
-import { SFX } from '../core/audio.js?v=12.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=12.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.0';
+import { starStr } from '../data/monsters.js?v=13.0';
+import { MUTATIONS } from '../data/evolution.js?v=13.0';
+import { SFX } from '../core/audio.js?v=13.0';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.0';
+
+let summonCircleImg = null;
+if (typeof Image !== 'undefined') {
+  summonCircleImg = new Image();
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.0';
+}
 
 let canvasEl = null;
 let ctx = null;
@@ -1072,6 +1078,7 @@ export function drawCanvas() {
   // 召喚石台底座
   drawArenaSlots(W, H);
   drawGroundCracks();
+  drawSummonRitualsGround(W, H);
 
   // 高實彈率（>= 50%）壓迫紅光脈動
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
@@ -1164,8 +1171,16 @@ export function drawCanvas() {
       }
     }
   } else {
-    state.enemyUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); });
-    state.myUnits.forEach((u, i) => { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); });
+    const drawWithDrop = (u, i, total) => {
+      const sa = u.spawnAnim || 0;
+      const savedY = u.y;
+      if (sa > 0) u.y = savedY - Math.pow(sa, 2) * 76;
+      drawSkeletalMonster(ctx, u, 'idle', H, null, total);
+      u.y = savedY;
+      drawUnitHUD(u, i);
+    };
+    state.enemyUnits.forEach((u, i) => drawWithDrop(u, i, state.enemyUnits.length));
+    state.myUnits.forEach((u, i) => drawWithDrop(u, i, state.myUnits.length));
   }
 
   drawDebris();
@@ -1188,8 +1203,14 @@ export function drawCanvas() {
     drawFinishingOverlay(W, H);
   }
 
+  drawSummonRitualsFront(W, H);
+
   if (state.shotSeq) {
     drawShotCinematic();
+  }
+
+  if (state.aceCutIn) {
+    drawAceCutIn(W, H);
   }
 
   state.shockwaves.forEach(sw => {
@@ -2351,4 +2372,195 @@ function drawSoulLinkOverlay(W, H, now) {
     }
     ctx.restore();
   }
+}
+
+/** 召喚儀式底層：中央彈巢魂流連線 ＋ 哥德旋轉六膛法陣 */
+function drawSummonRitualsGround(W, H) {
+  const list = state.summonRituals || [];
+  if (!list.length) return;
+  const cx = W / 2;
+  const cy = H * 0.50;
+
+  for (const r of list) {
+    const p = Math.max(0, Math.min(1, r.t / r.dur));
+    const fadeIn = Math.min(1, p / 0.16);
+    const fadeOut = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
+    const alpha = fadeIn * fadeOut;
+
+    if (p < 0.38 && !r.isUpgrade) {
+      const bp = 1 - p / 0.38;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = bp * 0.85;
+      ctx.lineWidth = r.tier >= 2 ? 7 : (r.tier === 1 ? 4.5 : 3);
+      ctx.shadowColor = r.color;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo((cx + r.x) / 2, (cy + r.y) / 2 - 28, r.x, r.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const baseR = r.isCrown ? 92 : (r.tier >= 2 ? 84 : (r.tier === 1 ? 66 : 50));
+    const scalePop = p < 0.2 ? (0.4 + (p / 0.2) * 0.68) : (1.08 - (p - 0.2) * 0.08);
+    ctx.save();
+    ctx.translate(r.x, r.y + 24);
+    ctx.scale(1, 0.44);
+    ctx.globalAlpha = alpha * 0.92;
+    ctx.globalCompositeOperation = 'lighter';
+
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, baseR * scalePop * 1.15);
+    glow.addColorStop(0, r.color);
+    glow.addColorStop(0.55, 'rgba(251, 191, 36, 0.25)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * scalePop * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (summonCircleImg && summonCircleImg.complete && summonCircleImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.rotate(r.t * (r.tier >= 2 ? 2.6 : 1.8));
+      const sz = baseR * 2 * scalePop;
+      ctx.drawImage(summonCircleImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+
+      if (r.tier >= 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.rotate(-r.t * 1.4);
+        const sz2 = baseR * 2.32 * scalePop;
+        ctx.drawImage(summonCircleImg, -sz2 / 2, -sz2 / 2, sz2, sz2);
+        ctx.restore();
+      }
+    } else {
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * scalePop, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/** 召喚儀式前景：垂直降臨光柱 ＋ 古神日蝕光環 */
+function drawSummonRitualsFront(W, H) {
+  const list = state.summonRituals || [];
+  if (!list.length) return;
+
+  for (const r of list) {
+    const p = Math.max(0, Math.min(1, r.t / r.dur));
+    if (r.tier < 1 && !r.isCrown) continue;
+    const beamA = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.65);
+    if (beamA <= 0.01) continue;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const colW = (r.isCrown ? 74 : (r.tier >= 2 ? 64 : 42)) * (0.65 + 0.55 * beamA);
+    const grad = ctx.createLinearGradient(r.x - colW / 2, 0, r.x + colW / 2, 0);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.28, r.color);
+    grad.addColorStop(0.5, '#fef9c3');
+    grad.addColorStop(0.72, r.color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = beamA * (r.tier >= 2 ? 0.62 : 0.42);
+    ctx.fillStyle = grad;
+    ctx.fillRect(r.x - colW / 2, 0, colW, r.y + 30);
+
+    if (r.isCrown) {
+      ctx.globalAlpha = beamA * 0.9;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y - 12, 34 + p * 78, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/** 0.88 秒全螢幕「王牌降臨 Cut-In」：電影黑邊＋斜切猩紅金斬帶＋王牌特寫與稱號 */
+function drawAceCutIn(W, H) {
+  const c = state.aceCutIn;
+  if (!c) return;
+  const p = Math.max(0, Math.min(1, c.t / c.dur));
+  const enter = Math.min(1, p / 0.16);
+  const exit = p > 0.74 ? Math.max(0, 1 - (p - 0.74) / 0.26) : 1;
+  const alpha = enter * exit;
+  if (alpha <= 0.01) return;
+
+  ctx.save();
+  ctx.fillStyle = `rgba(4, 6, 14, ${alpha * 0.58})`;
+  ctx.fillRect(0, 0, W, H);
+  const barH = 38 * enter * exit;
+  ctx.fillStyle = '#03050b';
+  ctx.fillRect(0, 0, W, barH);
+  ctx.fillRect(0, H - barH, W, barH);
+
+  const cy = H * 0.47;
+  const bandH = 112 * (0.45 + 0.55 * enter);
+  ctx.save();
+  ctx.translate(W / 2, cy);
+  ctx.rotate(-0.085);
+
+  const bgGrad = ctx.createLinearGradient(-W * 0.6, 0, W * 0.6, 0);
+  bgGrad.addColorStop(0, 'rgba(10, 12, 22, 0.92)');
+  bgGrad.addColorStop(0.5, c.color === '#fbbf24' ? 'rgba(120, 53, 15, 0.94)' : 'rgba(136, 19, 55, 0.94)');
+  bgGrad.addColorStop(1, 'rgba(10, 12, 22, 0.92)');
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(-W * 0.75, -bandH / 2, W * 1.5, bandH);
+
+  ctx.strokeStyle = c.accent;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-W * 0.75, -bandH / 2); ctx.lineTo(W * 0.75, -bandH / 2);
+  ctx.moveTo(-W * 0.75, bandH / 2); ctx.lineTo(W * 0.75, bandH / 2);
+  ctx.stroke();
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(254, 240, 138, 0.22)';
+  ctx.lineWidth = 2;
+  for (let i = -3; i <= 3; i++) {
+    const sx = ((c.t * 520 + i * 90) % (W * 1.2)) - W * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(sx, -bandH / 2 + 8);
+    ctx.lineTo(sx + 68, -bandH / 2 + 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const slideX = (1 - enter) * -90;
+  const parts = getMonsterPartImages(c.monId);
+  const spriteImg = parts && (parts.chibi || parts.head);
+  if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const drawS = 136;
+    ctx.shadowColor = c.color;
+    ctx.shadowBlur = 24;
+    ctx.drawImage(spriteImg, W * 0.22 - drawS / 2 + slideX, cy - drawS / 2 - 4, drawS, drawS);
+    ctx.restore();
+  }
+
+  const textSlide = (1 - enter) * 75;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'left';
+  const tx = W * 0.42 + textSlide;
+  ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = c.accent;
+  ctx.fillText(c.tag, tx, cy - 12);
+
+  ctx.font = '900 26px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#fffbeb';
+  ctx.fillText(c.name, tx, cy + 22);
+  ctx.restore();
+
+  ctx.restore();
 }

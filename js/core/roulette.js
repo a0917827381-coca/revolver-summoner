@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, isSoulLinkUnlocked } from './state.js?v=12.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=12.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=12.0';
-import { SFX } from './audio.js?v=12.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=12.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=12.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=12.0';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.0';
+import { SFX } from './audio.js?v=13.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -44,7 +44,11 @@ export function upgradeUnitStar(u, addStars = 1) {
   spawnShock(u.homeX, u.homeY, u.star >= 3 ? '#f59e0b' : '#6ee7b7', 74);
   if (prevStar < 3 && u.star >= 3) {
     spawnFloat(u.homeX, u.homeY - 48, `👑 古神覺醒【${u.name}】`, '#fde047', 15);
+    spawnSummonRitual(u, { tier: 2, isUpgrade: true, isCrown: true, tag: '👑 古神化覺醒' });
+    SFX.summonRitual(2);
+    state.shake = Math.max(state.shake, 0.72);
   } else {
+    spawnSummonRitual(u, { tier: Math.max(0, (MONSTERS[u.monId]?.tier || 1) - 1), isUpgrade: true });
     spawnFloat(u.homeX, u.homeY - 46, `★${u.star} +${addAtk}攻`, '#fde047', 14);
   }
 }
@@ -175,7 +179,7 @@ function resolveShootEnemy(bullet) {
   updateUI();
 }
 
-export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = []) {
+export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = [], opts = {}) {
   const { W, H } = viewport;
   const def = MONSTERS[monId];
   const metaLvMult = side === 'mine' ? getMonsterLevelMult(state.meta.monLevels[monId] || 1) : 1;
@@ -209,6 +213,19 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
       ? `👑 古神化覺醒！【${existing.name}】`
       : `★${existing.star} 共鳴升階！+${addAtk}攻`;
     spawnFloat(existing.homeX, existing.homeY - 48, crownMsg, '#fde047', 16);
+    const crownedNow = prevStar < 3 && existing.star >= 3;
+    const uTier = Math.max(0, (def.tier || 1) - 1);
+    spawnSummonRitual(existing, {
+      tier: crownedNow ? 2 : uTier,
+      isUpgrade: true,
+      isCrown: crownedNow,
+      forceCutIn: crownedNow || Boolean(opts.forceCutIn),
+      tag: crownedNow ? '👑 古神化覺醒' : opts.ritualTag
+    });
+    if (crownedNow || uTier >= 2) {
+      SFX.summonRitual(2);
+      state.shake = Math.max(state.shake, crownedNow ? 0.8 : 0.55);
+    }
     return { action: 'upgrade', unit: existing };
   }
 
@@ -250,6 +267,7 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
     mutations: [...mutations],
     hitFlash: 0,
     powerFlash: star >= 3 ? 1.0 : 0.8,
+    spawnAnim: 1.0,
     recoilY: 0,
     wobble: Math.random() * 6,
     homeX: W / 2, homeY: side === 'mine' ? H * 0.77 : H * 0.25,
@@ -257,8 +275,22 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   };
   list.push(u);
   layoutUnits();
-  spawnBurst(u.homeX, u.homeY, star >= 3 ? '#fbbf24' : def.color, 26);
-  spawnShock(u.homeX, u.homeY, star >= 3 ? '#f59e0b' : def.color, star >= 3 ? 84 : 64);
+  const sTier = Math.max(0, (def.tier || 1) - 1);
+  spawnBurst(u.homeX, u.homeY, star >= 3 ? '#fbbf24' : def.color, sTier >= 2 ? 42 : (sTier === 1 ? 30 : 22));
+  spawnShock(u.homeX, u.homeY, star >= 3 ? '#f59e0b' : def.color, sTier >= 2 ? 128 : (sTier === 1 ? 92 : 68));
+  if (sTier >= 1) {
+    spawnGroundCrack(u.homeX, u.homeY + 18, sTier >= 2 ? '#f43f5e' : '#c084fc', sTier >= 2 ? 78 : 52);
+  }
+  if (side === 'mine') {
+    SFX.summonRitual(star >= 3 ? 2 : sTier);
+    state.shake = Math.max(state.shake, sTier >= 2 ? 0.78 : (sTier === 1 ? 0.36 : 0.16));
+  }
+  spawnSummonRitual(u, {
+    tier: star >= 3 ? 2 : sTier,
+    isCrown: star >= 3,
+    forceCutIn: Boolean(opts.forceCutIn),
+    tag: opts.ritualTag || (sTier >= 2 ? '🔥 賭命直召・王牌降臨' : '')
+  });
   if (gamblerBonus > 1) {
     spawnFloat(u.homeX, u.homeY - 52, '🔥 賭徒血契 +35%!', '#fb923c', 15);
   }
@@ -825,7 +857,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       if (state.chapter >= 2 && tierIdx >= 1) bonusShield += 15;
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
-      const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
+      const ritualTag = boostedByProb
+        ? (tierIdx === 2 ? '🔥 高危賭命・直召王牌' : '⚡ 險境勇氣・直召菁英')
+        : (tierIdx === 2 ? '🔥 連開試煉・王牌降臨' : '');
+      const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || [], { ritualTag });
       if (boostedByProb && res.unit) {
         const boostLabel = tierIdx === 2 ? '🔥 高危直召王牌！' : '⚡ 險境直召菁英！';
         spawnFloat(res.unit.homeX, res.unit.homeY - 82, boostLabel, tierIdx === 2 ? '#fde047' : '#7dd3fc', 16);

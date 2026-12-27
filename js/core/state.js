@@ -81,6 +81,8 @@ export const state = {
   debris: [],
   groundCracks: [],
   ultimateFx: [],
+  summonRituals: [],
+  aceCutIn: null,
   particles: [],
   floats: [],
   // Run stats & Meta Progression
@@ -420,4 +422,38 @@ export function spawnUltimateFx(type, targetY, opts = {}) {
     dur,
     seed: Math.random() * 100
   });
+}
+
+export function spawnSummonRitual(unit, opts = {}) {
+  if (!unit) return;
+  const tier = opts.tier ?? 0; // 0=先鋒, 1=菁英, 2=王牌
+  const isCrown = !!opts.isCrown;
+  const isUpgrade = !!opts.isUpgrade;
+  const dur = isCrown ? 1.15 : (tier >= 2 ? 0.95 : (tier === 1 ? 0.65 : 0.45));
+  const color = isCrown
+    ? '#fbbf24'
+    : (tier >= 2 ? '#f43f5e' : (tier === 1 ? '#c084fc' : '#34d399'));
+  state.summonRituals = state.summonRituals || [];
+  state.summonRituals.push({
+    x: unit.homeX,
+    y: unit.homeY,
+    side: unit.side,
+    tier,
+    isCrown,
+    isUpgrade,
+    color,
+    t: 0,
+    dur
+  });
+  if (unit.side === 'mine' && (tier >= 2 || isCrown || opts.forceCutIn)) {
+    state.aceCutIn = {
+      monId: unit.monId,
+      name: unit.name,
+      tag: opts.tag || (isCrown ? '👑 古神化覺醒' : '🔥 賭命直召・王牌降臨'),
+      color: isCrown ? '#fbbf24' : '#f43f5e',
+      accent: isCrown ? '#fef08a' : '#fda4af',
+      t: 0,
+      dur: 0.88
+    };
+  }
 }

@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=12.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=12.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=12.0';
-import { SFX } from '../core/audio.js?v=12.0';
-import { ICONS } from './icons.js?v=12.0';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.0';
+import { SFX } from '../core/audio.js?v=13.0';
+import { ICONS } from './icons.js?v=13.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -86,6 +86,9 @@ function clearStoryBg() {
   el.overlay.classList.remove('altar-mode');
   el.overlay.classList.remove('gameover-mode');
   el.overlay.classList.remove('event-mode');
+  el.overlay.classList.remove('chapter-clear-mode');
+  const ccRoot = el.overlay.querySelector('.cc-root');
+  if (ccRoot) ccRoot.remove();
   el.overlay.style.removeProperty('--story-bg');
   el.ovTitle.style.color = '';
   el.ovSub.innerHTML = '';
@@ -1075,5 +1078,146 @@ export function updateUI() {
       dot.classList.toggle('live-hot', !fired && pct >= 50 && state.phase === 'ROULETTE');
       dot.classList.toggle('hidden-dot', state.phase === 'PRE_BATTLE');
     });
+  }
+}
+
+/** 專屬單屏「章節凱旋典禮」畫面（打通 Ch1 / Ch2 / Ch3 第 6 戰後盛大結算） */
+export function showChapterClearScreen({
+  chapter = 1,
+  payout = { total: 0 },
+  primaryBtn = '進軍下一章',
+  primaryAction = null,
+  secondaryBtn = '返回鎮魂殿堂',
+  secondaryAction = null
+}) {
+  stopTypewriter();
+  clearStoryBg();
+  el.overlay.classList.add('chapter-clear-mode');
+  el.ovTag.classList.add('hidden');
+  el.ovTitle.textContent = '';
+  el.ovSub.innerHTML = '';
+  el.rewardList.classList.add('hidden');
+  el.ovBtn.classList.add('hidden');
+  el.ovBtn2.classList.add('hidden');
+
+  const metaByCh = {
+    1: {
+      eyebrow: 'CHAPTER I CLEARED',
+      title: '六膛鎮魂場・制霸',
+      epithet: '鎮魂場征服者',
+      bg: 'assets/ui/clear_ch1.jpg?v=13.0',
+      theme: 'ch1',
+      unlockTitle: '新章節與系統永久解鎖',
+      unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
+    },
+    2: {
+      eyebrow: 'CHAPTER II CLEARED',
+      title: '極寒列車・終點破冰',
+      epithet: '極寒終點破冰者',
+      bg: 'assets/ui/clear_ch2.jpg?v=13.0',
+      theme: 'ch2',
+      unlockTitle: '最終章與合擊奧義解鎖',
+      unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
+    },
+    3: {
+      eyebrow: 'GRAND FINALE CLEARED',
+      title: '猩紅鐘樓・終審破滅',
+      epithet: '六膛真神',
+      bg: 'assets/ui/clear_ch3.jpg?v=13.0',
+      theme: 'ch3',
+      unlockTitle: '全章制霸榮譽印記',
+      unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'
+    }
+  };
+  const cfg = metaByCh[chapter] || metaByCh[1];
+
+  const rosterThumbs = (state.roster || []).map(r => {
+    const def = MONSTERS[r.id];
+    const imgSrc = def?.parts?.head || '';
+    return `
+      <div class="cc-mon-chip">
+        ${imgSrc ? `<img src="${imgSrc}" alt="${def?.name || ''}" />` : `<span>${def?.icon || ''}</span>`}
+        <span class="cc-mon-star">★${r.star || 1}</span>
+      </div>
+    `;
+  }).join('');
+
+  const root = document.createElement('div');
+  root.className = `cc-root cc-theme-${cfg.theme}`;
+  root.innerHTML = `
+    <div class="cc-hero">
+      <img class="cc-hero-img" src="${cfg.bg}" alt="" />
+      <div class="cc-hero-fade"></div>
+      <div class="cc-sparkles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="cc-hero-head">
+        <div class="cc-eyebrow">${cfg.eyebrow}</div>
+        <h2 class="cc-title">${cfg.title}</h2>
+        <div class="cc-epithet-pill">${ICONS.star}<span>稱號：${cfg.epithet}</span></div>
+      </div>
+    </div>
+
+    <div class="cc-body">
+      <div class="cc-stats-grid">
+        <div class="cc-stat-card cc-stat-roster">
+          <div class="cc-stat-lbl">凱旋王牌梯隊</div>
+          <div class="cc-roster-row">${rosterThumbs}</div>
+        </div>
+        <div class="cc-stat-card">
+          <div class="cc-stat-lbl">鎮魂幣結算</div>
+          <div class="cc-stat-val gold">+${payout?.total || 0}</div>
+          <div class="cc-stat-sub">持有 ${state.meta?.souls || 0} 枚</div>
+        </div>
+        <div class="cc-stat-card">
+          <div class="cc-stat-lbl">空彈存活</div>
+          <div class="cc-stat-val emerald">${state.stats?.blanks || 0} 槍</div>
+          <div class="cc-stat-sub">正統左輪試煉</div>
+        </div>
+        <div class="cc-stat-card">
+          <div class="cc-stat-lbl">指槍決鬥</div>
+          <div class="cc-stat-val crimson">${state.stats?.allIns || 0} 次</div>
+          <div class="cc-stat-sub">勝場 ${state.stats?.wins || 6}/6</div>
+        </div>
+      </div>
+
+      <div class="cc-unlock-card">
+        <div class="cc-unlock-ico">${ICONS.upgrade}</div>
+        <div class="cc-unlock-copy">
+          <div class="cc-unlock-title">${cfg.unlockTitle}</div>
+          <div class="cc-unlock-desc">${cfg.unlockDesc}</div>
+        </div>
+      </div>
+
+      <div class="cc-actions">
+        <button class="primary-btn cc-btn-main" id="ccPrimaryBtn">${primaryBtn}</button>
+        <button class="secondary-btn cc-btn-sub" id="ccSecondaryBtn">${secondaryBtn}</button>
+      </div>
+    </div>
+  `;
+
+  el.overlay.appendChild(root);
+  el.overlay.classList.add('show');
+  SFX.chapterVictory();
+
+  const btn1 = root.querySelector('#ccPrimaryBtn');
+  const btn2 = root.querySelector('#ccSecondaryBtn');
+  if (btn1) {
+    btn1.onclick = () => {
+      SFX.click();
+      el.overlay.classList.remove('show');
+      clearStoryBg();
+      el.ovBtn.classList.remove('hidden');
+      if (primaryAction) primaryAction();
+    };
+  }
+  if (btn2) {
+    btn2.onclick = () => {
+      SFX.click();
+      el.overlay.classList.remove('show');
+      clearStoryBg();
+      el.ovBtn.classList.remove('hidden');
+      if (secondaryAction) secondaryAction();
+    };
   }
 }

@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=12.0';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=12.0';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=12.0';
-import { SFX } from './audio.js?v=12.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=12.0';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=12.0';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=12.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=12.0';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=12.0';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=12.0';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.0';
+import { SFX } from './audio.js?v=13.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=13.0';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.0';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -764,7 +764,7 @@ function resolveMonsterStrike(u, anim) {
     } else if (state.roster && state.roster[2]) {
       // 雙魔皆非王牌 → 血契降神：裂隙直召我方第 3 槽王牌並轟出全場奧義！
       const aceEntry = state.roster[2];
-      const aceRes = spawnMonster('mine', aceEntry.id, aceEntry.star || 1, 1, 18, aceEntry.mutations || []);
+      const aceRes = spawnMonster('mine', aceEntry.id, aceEntry.star || 1, 1, 18, aceEntry.mutations || [], { forceCutIn: true, ritualTag: '⚡ 血契降神・王牌降臨' });
       resonanceAce = aceRes.unit;
       if (resonanceAce) {
         showStatusBanner(
@@ -1369,51 +1369,37 @@ export function finalizeStageEnd(outcome) {
       const settlement = `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`;
 
       const primaryBtn = isCh3
-        ? '🕯️ 返回鎮魂培育室'
-        : (isCh2 ? '🔔 踏入猩紅鐘樓（進入第三章）' : '🚂 躍上極寒列車（進入第二章）');
+        ? '返回鎮魂殿堂'
+        : (isCh2 ? '踏入第三章：猩紅鐘樓' : '進軍第二章：極寒列車');
       const primaryAction = isCh3
         ? (onOpenSanctumCb || onRestartCb)
         : (isCh2 ? (onEnterCh3Cb || onRestartCb) : (onEnterCh2Cb || onRestartCb));
       const secondaryBtn = isCh3
-        ? '🔔 重新挑戰猩紅鐘樓'
-        : '🕯️ 先回鎮魂培育室整裝';
+        ? '再戰猩紅鐘樓'
+        : '返回鎮魂殿堂強化';
       const secondaryAction = isCh3
         ? onRestartCb
         : (onOpenSanctumCb || onRestartCb);
 
+      const openCelebration = () => {
+        showChapterClearScreen({
+          chapter: state.chapter,
+          payout,
+          primaryBtn,
+          primaryAction,
+          secondaryBtn,
+          secondaryAction
+        });
+      };
+
       if (!hasSeenStory(endKey)) {
         markStorySeen(endKey);
         showStoryCard(
-          { ...endScene, settlementNote: settlement, btn: primaryBtn },
-          primaryAction,
-          secondaryBtn,
-          secondaryAction
+          { ...endScene, settlementNote: settlement, btn: '查看章節凱旋結算' },
+          openCelebration
         );
       } else {
-        showStoryCard(
-          {
-            tag: isCh3 ? '再度征服猩紅鐘樓' : (isCh2 ? '再度征服極寒列車' : '再度稱霸六膛鎮魂場'),
-            title: isCh3 ? '擊敗鐘樓大主教・索倫' : (isCh2 ? '擊敗冰棺列車長' : '擊敗黃金大莊家'),
-            bg: endScene.bg,
-            beats: [
-              {
-                side: 'right',
-                speaker: '你',
-                portrait: 'assets/portraits/player.png',
-                text: isCh3
-                  ? '（血月再次在你槍口下崩碎，猩紅鐘樓的巨型齒輪徹底歸於寂靜。）'
-                  : (isCh2
-                    ? '（冰棺列車長再次在你槍口下崩解，遠方猩紅鐘樓的喪鐘正為你敲響。）'
-                    : '（黃金大莊家再次倒下——北方冰原的汽笛聲正從門外傳來，下一站是極寒列車。）')
-              }
-            ],
-            settlementNote: settlement,
-            btn: primaryBtn
-          },
-          primaryAction,
-          secondaryBtn,
-          secondaryAction
-        );
+        openCelebration();
       }
       return true;
     }
