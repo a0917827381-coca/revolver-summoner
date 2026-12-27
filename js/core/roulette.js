@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.3';
-import { MONSTERS, starMult } from '../data/monsters.js?v=14.3';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.3';
-import { SFX } from './audio.js?v=14.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.3';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.3';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.3';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.4';
+import { MONSTERS, starMult } from '../data/monsters.js?v=14.4';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.4';
+import { SFX } from './audio.js?v=14.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.4';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.4';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.4';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -339,7 +339,8 @@ export function startRouletteRound() {
   state.phase = 'ROULETTE';
   state.busy = false;
   state.shotSeq = null;
-  state.triggerGuardUntil = state.roundNum > 1 ? Math.max(state.triggerGuardUntil || 0, performance.now() + 450) : 0;
+  state.triggerGuardUntil = state.roundNum > 1 ? Math.max(state.triggerGuardUntil || 0, performance.now() + 600) : 0;
+  if (state.triggerGuardUntil > 0) setTimeout(() => updateUI(), 620);
   state.allIn = false;
   state.tripleBurstLeft = 0;
   state.isTripleBurst = false;
@@ -475,7 +476,8 @@ export function triggerHeartbeatQte() {
   const qte = seq.qte;
   qte.active = false;
   qte.resolvedT = seq.t;
-  state.triggerGuardUntil = performance.now() + 450;
+  state.triggerGuardUntil = performance.now() + 600;
+  setTimeout(() => updateUI(), 620);
   if (seq.t >= qte.sweetMin && seq.t <= qte.sweetMax) {
     qte.hit = true;
     SFX.upgrade();
@@ -765,7 +767,8 @@ export function stepShotSequence(dt) {
     state.busy = false;
     if (shooter === 'mine') {
       state.allIn = false;
-      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 450);
+      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
+      setTimeout(() => updateUI(), 620);
     }
 
     if (wasAimEnemy) {
@@ -1027,7 +1030,9 @@ export function passGun(who = 'mine') {
     }
     state.turn = 'enemy';
     state.aiTimer = 0.48;
-    setLog(`✋ 你把左輪遞給了【${state.stageSpec.name}】，看對手敢不敢繼續賭！`);
+    const foeName = state.stageSpec.name || '對手';
+    const foeDisp = foeName.startsWith('【') ? foeName : `【${foeName}】`;
+    setLog(`✋ 你把左輪遞給了${foeDisp}，看對手敢不敢繼續賭！`);
   } else {
     if (state.chapter === 2 && state.enemyShotsThisTurn === 1 && state.enemyThermalState === 'normal') {
       state.enemyThermalState = 'frostbite';
@@ -1045,7 +1050,8 @@ export function passGun(who = 'mine') {
       return;
     }
     state.turn = 'mine';
-    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 450);
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
+    setTimeout(() => updateUI(), 620);
     setLog(`✋ ${state.stageSpec.name} 見好就收把槍遞給你！輪到你決定開幾槍！`);
     const passLine = getBossBanter(state.chapter, state.stage, 'enemyPass');
     if (passLine) showEnemyBubble(passLine, 2600);

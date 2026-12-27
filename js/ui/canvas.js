@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.3';
-import { starStr } from '../data/monsters.js?v=14.3';
-import { MUTATIONS } from '../data/evolution.js?v=14.3';
-import { SFX } from '../core/audio.js?v=14.3';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.3';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.4';
+import { starStr } from '../data/monsters.js?v=14.4';
+import { MUTATIONS } from '../data/evolution.js?v=14.4';
+import { SFX } from '../core/audio.js?v=14.4';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.4';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.3';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.4';
 }
 
 let canvasEl = null;
@@ -725,10 +725,10 @@ function drawShotCinematic() {
     ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
     if (isAimEnemy) {
       ctx.fillStyle = seq.bullet === 'live' ? '#f87171' : '#94a3b8';
-      ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 74);
+      ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 86);
     } else {
       ctx.fillStyle = seq.bullet === 'blank' ? '#6ee7b7' : '#f87171';
-      ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 74);
+      ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 86);
     }
   }
   ctx.shadowBlur = 0;
@@ -1305,7 +1305,7 @@ export function drawCanvas() {
       tw = ctx.measureText(ft.text).width;
     }
     const drawX = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, ft.x));
-    const drawY = Math.max(44, Math.min(H - 56, ft.y));
+    const drawY = Math.max(54, Math.min(H - 86, ft.y));
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
     ctx.fillText(ft.text, drawX + 2, drawY + 2);
@@ -2309,7 +2309,7 @@ function drawBulletTimeSnipe(W, H, now) {
   }
 
   // 7. 旋轉六膛十字準星 + 3.5 秒倒數光環
-  const ratio = Math.max(0, Math.min(1, sn.timer / Math.max(0.1, sn.maxTimer || 3.5)));
+  const ratio = Math.max(0, Math.min(1, sn.timer / Math.max(0.1, sn.maxTimer || 5.5)));
   const r = sn.targetType && sn.targetType !== 'none' ? 28 : 32;
   ctx.save();
   ctx.translate(sn.x, sn.y);

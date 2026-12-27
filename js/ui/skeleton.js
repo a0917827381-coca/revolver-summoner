@@ -1,7 +1,7 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=14.3';
+import { MONSTERS } from '../data/monsters.js?v=14.4';
 
 const imageCache = new Map();
 
@@ -60,6 +60,12 @@ export function preloadAllMonsterAssets(onProgress) {
     'assets/mutations/frenzy.jpg',
     'assets/mutations/soul_bomb.jpg',
     'assets/mutations/gambler_pact.jpg',
+    'assets/mutations/frost_vein.jpg',
+    'assets/mutations/boiler_core.jpg',
+    'assets/mutations/ice_shatter.jpg',
+    'assets/ui/clear_ch1.jpg',
+    'assets/ui/clear_ch2.jpg',
+    'assets/ui/clear_ch3.jpg',
     'assets/talents/vitality.jpg',
     'assets/talents/ember_soul.jpg',
     'assets/talents/blood_lord.jpg',
@@ -68,6 +74,7 @@ export function preloadAllMonsterAssets(onProgress) {
 
   Object.values(MONSTERS).forEach(def => {
     if (def.sprite && !urls.includes(def.sprite)) urls.push(def.sprite);
+    if (def.parts?.head && !urls.includes(def.parts.head)) urls.push(def.parts.head);
   });
 
   const total = urls.length;

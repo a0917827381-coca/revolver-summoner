@@ -1,11 +1,11 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.3';
-import { renderTutorialHint } from '../core/tutorial.js?v=14.3';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.3';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.3';
-import { SFX } from '../core/audio.js?v=14.3';
-import { ICONS } from './icons.js?v=14.3';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.4';
+import { renderTutorialHint } from '../core/tutorial.js?v=14.4';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.4';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.4';
+import { SFX } from '../core/audio.js?v=14.4';
+import { ICONS } from './icons.js?v=14.4';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -385,7 +385,10 @@ function renderDialogueScene(config) {
         choiceList.classList.add('hidden');
 
         if (isEvent) {
+          const hpBeforeEv = state.playerHp;
           const outcome = ch.execute ? ch.execute() : '';
+          const evHealed = Math.max(0, state.playerHp - hpBeforeEv);
+          if (evHealed > 0) state.lastEventHeal = (state.lastEventHeal || 0) + evHealed;
           updateUI();
           speakerRow.classList.add('hidden');
           textBox.className = 'dlg-text is-outcome';
@@ -612,9 +615,11 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
   el.ovTitle.textContent = '祭 壇 恩 賜';
   el.ovTitle.style.color = '#fde68a';
   const wh = state.lastWinHeal;
+  const evH = state.lastEventHeal || 0;
+  const evSuffix = evH > 0 ? ` · 事件 +${evH} HP` : '';
   const healTag = wh && wh.healed > 0
-    ? `<span class="altar-heal-badge">💚 勝利回復 +${wh.healed} HP（${wh.prevHp} → ${wh.newHp}）</span>`
-    : `<span class="altar-heal-badge">💚 勝利回復 · 滿血（${state.playerHp}/${state.playerMaxHp}）</span>`;
+    ? `<span class="altar-heal-badge">💚 勝利 +${wh.healed}${evSuffix}（現 ${state.playerHp}/${state.playerMaxHp}）</span>`
+    : `<span class="altar-heal-badge">💚 ${evH > 0 ? `事件 +${evH} HP · ` : ''}勝利回復（現 ${state.playerHp}/${state.playerMaxHp}）</span>`;
   el.ovSub.innerHTML = `<div class="altar-sub-line">擊敗 ${state.stageSpec.name}${healTag}</div>`;
   el.ovBtn.classList.add('hidden');
   el.ovBtn2.classList.add('hidden');
@@ -671,9 +676,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=14.3" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-          <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=14.3" alt="${def.name}" />
+          <img class="tc-img" src="${mut.img}?v=14.4" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
+          <img class="tc-mon-badge" src="${def.parts.head}?v=14.4" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -697,7 +702,8 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}" alt="${def.name}" />
+          <img class="tc-img star" src="${def.parts.head}?v=14.4" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
         <div class="tc-title">${isCrown ? '古神覺醒' : `升至 ${nextStar}★`}</div>
@@ -1039,7 +1045,8 @@ export function updateUI() {
   });
 
   const inBurst = Boolean(state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot);
-  const canAct = myTurn && !state.busy && !state.shotSeq && !inBurst;
+  const guardLocked = performance.now() < (state.triggerGuardUntil || 0);
+  const canAct = myTurn && !state.busy && !state.shotSeq && !inBurst && !guardLocked;
   const remTotalNow = Math.max(0, 6 - state.chamberIdx);
   const remLiveNow = state.chambers ? state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length : 0;
   const remBlanksNow = Math.max(0, remTotalNow - remLiveNow);
@@ -1199,7 +1206,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=14.3',
+      bg: 'assets/ui/clear_ch1.jpg?v=14.4',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1208,7 +1215,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=14.3',
+      bg: 'assets/ui/clear_ch2.jpg?v=14.4',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1217,7 +1224,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=14.3',
+      bg: 'assets/ui/clear_ch3.jpg?v=14.4',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'
@@ -1227,11 +1234,12 @@ export function showChapterClearScreen({
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head || '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=14.4` : '';
+    const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">
-        ${imgSrc ? `<img src="${imgSrc}" alt="${def?.name || ''}" />` : `<span>${def?.icon || ''}</span>`}
-        <span class="cc-mon-star">★${r.star || 1}</span>
+        ${imgSrc ? `<img src="${imgSrc}" alt="${def?.name || ''}" onerror="this.style.display='none';" />` : `<span>${def?.icon || ''}</span>`}
+        <span class="cc-mon-star">★${bestStar}</span>
       </div>
     `;
   }).join('');
@@ -1246,6 +1254,7 @@ export function showChapterClearScreen({
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
       <div class="cc-hero-head">
+        <div class="cc-crest" aria-hidden="true">${ICONS.star}</div>
         <div class="cc-eyebrow">${cfg.eyebrow}</div>
         <h2 class="cc-title">${cfg.title}</h2>
         <div class="cc-epithet-pill">${ICONS.star}<span>稱號：${cfg.epithet}</span></div>

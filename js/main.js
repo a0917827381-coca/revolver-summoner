@@ -1,15 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=14.3';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=14.3';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=14.3';
-import { drawRandomCommands } from './data/commands.js?v=14.3';
-import { getBossBanter } from './data/bossDialogue.js?v=14.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=14.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=14.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=14.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=14.3';
-import { ICONS } from './ui/icons.js?v=14.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=14.4';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=14.4';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=14.4';
+import { drawRandomCommands } from './data/commands.js?v=14.4';
+import { getBossBanter } from './data/bossDialogue.js?v=14.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=14.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=14.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=14.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=14.4';
+import { ICONS } from './ui/icons.js?v=14.4';
 import {
   el,
   setLog,
@@ -20,7 +20,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=14.3';
+} from './ui/hud.js?v=14.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -33,9 +33,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=14.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=14.3';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=14.3';
+} from './core/roulette.js?v=14.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=14.4';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=14.4';
 
 let animId = null;
 let lastTs = 0;
@@ -150,9 +150,13 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   state.snipe = null;
   state.stageEndPending = null;
   const bonusHp = (state.meta.talents.vitality || 0) * 15;
+  const savedProEmber = (() => {
+    try { return Number(localStorage.getItem(`rs_pro_ember_ch${state.chapter}`) || 0) || 0; } catch { return 0; }
+  })();
+  state.prologueEmberBonus = savedProEmber;
   state.playerMaxHp = 120 + bonusHp;
   state.playerHp = state.playerMaxHp;
-  state.embers = Math.min(3, state.meta.talents.ember_soul || 0);
+  state.embers = Math.min(3, (state.meta.talents.ember_soul || 0) + (hasSeenStory(state.chapter === 3 ? 'ch3_prologue' : (state.chapter === 2 ? 'ch2_prologue' : 'prologue')) ? savedProEmber : 0));
   state.allIn = false;
   state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
   state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
@@ -161,15 +165,40 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   state.nextStagePenalty = null;
   state.nextStageBuff = null;
 
+  // 跳關起點保底補給：避免從中後段直接開打缺少祭壇血量與異變器官
+  if (clampedStage > 1) {
+    const jumpHp = clampedStage >= 4 ? 30 : 15;
+    state.playerMaxHp += jumpHp;
+    state.playerHp = state.playerMaxHp;
+    const supplyMuts = state.chapter === 2 ? ['boiler_core', 'frost_vein'] : ['aegis', 'thorns'];
+    if (state.roster[0] && !state.roster[0].mutations.includes(supplyMuts[0])) {
+      state.roster[0].mutations.push(supplyMuts[0]);
+    }
+    if (clampedStage >= 4) {
+      if (state.roster[0]) state.roster[0].star = Math.max(state.roster[0].star || 1, 2);
+      if (state.roster[1] && !state.roster[1].mutations.includes(supplyMuts[1])) {
+        state.roster[1].mutations.push(supplyMuts[1]);
+      }
+    }
+  }
+
   const proKey = state.chapter === 3 ? 'ch3_prologue' : (state.chapter === 2 ? 'ch2_prologue' : 'prologue');
   const proScene = state.chapter === 3 ? STORY_SCENES_CH3.ch3_prologue : (state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue);
   if (skipPrologue || clampedStage > 1 || hasSeenStory(proKey)) {
     startStage();
+    if (clampedStage > 1) {
+      setLog(`⚡ 跳關補給生效：最大血量 +${clampedStage >= 4 ? 30 : 15}，已自動配發異變器官${clampedStage >= 4 ? '與 2★ 先鋒' : ''}！`, 3400);
+    }
   } else {
     markStorySeen(proKey);
     state.phase = 'PROLOGUE';
     updateUI();
-    showStoryCard(proScene, () => startStage());
+    showStoryCard(proScene, () => {
+      const gained = Math.max(0, state.embers - (state.meta.talents.ember_soul || 0));
+      state.prologueEmberBonus = gained;
+      try { localStorage.setItem(`rs_pro_ember_ch${state.chapter}`, String(gained)); } catch {}
+      startStage();
+    });
   }
 }
 
@@ -185,7 +214,10 @@ function retryCurrentStage() {
     state.stageEndPending = null;
     state.playerMaxHp = Math.max(snap.playerMaxHp, 120 + (state.meta.talents.vitality || 0) * 15);
     state.playerHp = state.playerMaxHp;
-    state.embers = Math.min(3, Math.max(snap.embers || 0, state.meta.talents.ember_soul || 0));
+    const proBonus = state.prologueEmberBonus || (() => {
+      try { return Number(localStorage.getItem(`rs_pro_ember_ch${state.chapter}`) || 0) || 0; } catch { return 0; }
+    })();
+    state.embers = Math.min(3, Math.max(snap.embers || 0, (state.meta.talents.ember_soul || 0) + proBonus));
     state.roster = snap.roster.map(r => ({ id: r.id, star: r.star, mutations: [...(r.mutations || [])] }));
     state.allIn = false;
     state.bossPanicTriggered = false;
@@ -383,8 +415,8 @@ el.btnCenterTrigger.addEventListener('pointerdown', e => {
     targetType: null,
     targetUnit: null,
     lastLockKey: null,
-    timer: 4.0,
-    maxTimer: 3.5
+    timer: 5.5,
+    maxTimer: 5.5
   };
   SFX.snipeEnter();
   updateSnipePointer(e.clientX, e.clientY);

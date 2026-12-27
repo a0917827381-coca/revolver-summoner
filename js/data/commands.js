@@ -1,9 +1,9 @@
 // 6 招「瀕死餘燼」古神禁術池（集滿 3 格餘燼時隨機抽 3 招供玩家 3 選 1，完全不碰子彈、純戰術翻盤！）
 
-import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=14.3';
-import { MONSTERS } from './monsters.js?v=14.3';
-import { SFX } from '../core/audio.js?v=14.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.3';
+import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=14.4';
+import { MONSTERS } from './monsters.js?v=14.4';
+import { SFX } from '../core/audio.js?v=14.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.4';
 
 export const ELDRITCH_COMMANDS = [
   {
@@ -221,7 +221,7 @@ export const ELDRITCH_COMMANDS = [
     icon: '🔥',
     name: '鍋爐引爆',
     tag: '護盾轉真傷・直轟本體',
-    desc: '引爆我方場上全體怪獸護盾（至少 15 點），將總護盾值轉成等量真實傷害直接轟擊敵方召喚師！',
+    desc: '引爆我方場上全體怪獸護盾（至少 15 點），將總護盾值轉成真實傷害轟擊敵方召喚師（單次上限 95 傷）！',
     canUse: () => state.myUnits.reduce((s, u) => s + (u.shield || 0), 0) >= 15,
     execute: () => {
       let totalShield = 0;
@@ -232,14 +232,18 @@ export const ELDRITCH_COMMANDS = [
           u.shield = 0;
         }
       });
-      const dmg = Math.max(15, Math.round(totalShield));
-      state.enemyHp = Math.max(1, state.enemyHp - dmg);
+      const rawDmg = Math.max(15, Math.round(totalShield));
+      const dmg = Math.min(95, rawDmg);
+      const halfHp = Math.ceil((state.enemyMaxHp || 100) * 0.5);
+      const minFloor = (state.stage === 6 && !state.bossPhase2Triggered && state.enemyHp > halfHp) ? halfHp : 1;
+      state.enemyHp = Math.max(minFloor, state.enemyHp - dmg);
       SFX.bangLoud();
       const { W } = viewport;
       spawnShock(W / 2, 28, '#f97316', 115);
       spawnBurst(W / 2, 28, '#fde047', 34);
-      spawnFloat(W / 2, 42, `🔥 鍋爐引爆 -${dmg} 真傷!`, '#fdba74', 21);
-      return `🔥 鍋爐引爆！獻祭全體 ${totalShield} 點護盾，直接對敵方召喚師轟出 ${dmg} 點真實傷害！`;
+      spawnFloat(W / 2, 54, `🔥 鍋爐引爆 -${dmg} 真傷!`, '#fdba74', 21);
+      const capNote = rawDmg > 95 ? '（觸及單次上限 95）' : '';
+      return `🔥 鍋爐引爆！獻祭全體 ${totalShield} 點護盾，對敵方召喚師轟出 ${dmg} 點真傷${capNote}！`;
     }
   }
 ];
