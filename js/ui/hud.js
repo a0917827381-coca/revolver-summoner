@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.3';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.3';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.3';
-import { SFX } from '../core/audio.js?v=13.3';
-import { ICONS } from './icons.js?v=13.3';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=13.4';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=13.4';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=13.4';
+import { SFX } from '../core/audio.js?v=13.4';
+import { ICONS } from './icons.js?v=13.4';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -604,7 +604,11 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
   el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '祭 壇 恩 賜';
   el.ovTitle.style.color = '#fde68a';
-  el.ovSub.innerHTML = `<div class="altar-sub-line">擊敗 ${state.stageSpec.name}　·　戰後 +25 HP</div>`;
+  const wh = state.lastWinHeal;
+  const healTag = wh && wh.healed > 0
+    ? `<span class="altar-heal-badge">💚 勝利回復 +${wh.healed} HP（${wh.prevHp} → ${wh.newHp}）</span>`
+    : `<span class="altar-heal-badge">💚 勝利回復 · 滿血（${state.playerHp}/${state.playerMaxHp}）</span>`;
+  el.ovSub.innerHTML = `<div class="altar-sub-line">擊敗 ${state.stageSpec.name}${healTag}</div>`;
   el.ovBtn.classList.add('hidden');
   el.ovBtn2.classList.add('hidden');
   el.rewardList.classList.remove('hidden');
@@ -941,8 +945,8 @@ export function updateUI() {
 
   if (state.altarAffix && state.phase !== 'BATTLE') {
     el.affixBar.classList.remove('hidden');
-    el.affixBar.textContent = `${state.altarAffix.icon} ${state.altarAffix.name}`;
-    el.affixBar.onclick = () => setLog(`${state.altarAffix.icon} ${state.altarAffix.name}：${state.altarAffix.desc}`, 3400);
+    el.affixBar.innerHTML = `${state.altarAffix.icon} ${state.altarAffix.name} <span class="affix-info-i">ⓘ</span>`;
+    el.affixBar.onclick = () => setLog(`【環境規則】${state.altarAffix.icon} ${state.altarAffix.name}：${state.altarAffix.desc}`, 3400);
   } else {
     el.affixBar.classList.add('hidden');
   }
@@ -1031,17 +1035,19 @@ export function updateUI() {
 
   const cBtn = el.btnCenterTrigger;
   const rBtn = el.btnRightAction;
-  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe');
+  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe', 'mode-passive', 'mode-enemy-fast');
   rBtn.classList.remove('mode-keep', 'mode-block-ready');
 
   if (state.phase === 'FINISHING') {
     cBtn.disabled = true;
     rBtn.disabled = true;
+    cBtn.classList.add('mode-passive');
     el.centerMain.textContent = state.stageEndPending?.outcome === 'win' ? '💀 終結' : '🩸 殞落';
     el.centerSub.textContent = '結算中…';
   } else if (state.phase === 'BATTLE') {
     const snipeReady = isSnipeUnlocked() && state.embers >= 1;
     const blockReady = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
+    const weakReady = !!(state.activeAnim && state.activeAnim.weakpoint && state.activeAnim.weakpoint.active);
     cBtn.disabled = !snipeReady;
     rBtn.disabled = !blockReady;
     if (snipeReady) {
@@ -1049,9 +1055,17 @@ export function updateUI() {
       el.centerMain.textContent = '🎯 狙擊';
       el.centerSub.textContent = `往上拖 · 餘燼×${state.embers}`;
     } else {
-      cBtn.classList.add('mode-pull');
-      el.centerMain.textContent = '激戰中';
-      el.centerSub.textContent = isSnipeUnlocked() ? '餘燼 0/3' : '點破綻／格擋';
+      cBtn.classList.add('mode-passive');
+      if (weakReady) {
+        el.centerMain.textContent = '點發光怪';
+        el.centerSub.textContent = '直接點破綻';
+      } else if (blockReady) {
+        el.centerMain.textContent = '按右鈕';
+        el.centerSub.textContent = '🛡️ 格擋彈反';
+      } else {
+        el.centerMain.textContent = '交鋒中';
+        el.centerSub.textContent = isSnipeUnlocked() ? '集滿餘燼可狙擊' : '留意破綻與格擋';
+      }
     }
     if (blockReady) {
       rBtn.classList.add('mode-block-ready');
@@ -1082,11 +1096,21 @@ export function updateUI() {
     }
   } else {
     const qteReady = !!(state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved && state.shotSeq.qte?.active);
-    cBtn.disabled = !canAct && !qteReady;
+    const enemyShooting = !!(state.shotSeq && state.shotSeq.shooter === 'enemy' && (!state.shotSeq.resolved || state.shotSeq.bullet === 'blank'));
+    const enemyTurn = state.turn === 'enemy';
+    cBtn.disabled = !canAct && !qteReady && !enemyShooting;
     if (qteReady) {
       cBtn.classList.add('mode-command');
       el.centerMain.textContent = '⚡ 壓槍';
       el.centerSub.textContent = '抓金環 +30%';
+    } else if (enemyShooting) {
+      cBtn.classList.add('mode-enemy-fast');
+      el.centerMain.textContent = '對手開槍';
+      el.centerSub.textContent = '點此加速 ⏩';
+    } else if (enemyTurn) {
+      cBtn.classList.add('mode-passive');
+      el.centerMain.textContent = '對手回合';
+      el.centerSub.textContent = '等待出槍…';
     } else {
       if (state.isTripleBurst) cBtn.classList.add('mode-allin');
       else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
@@ -1101,14 +1125,15 @@ export function updateUI() {
     if (el.rightTxt) el.rightTxt.textContent = state.enemyPassed ? '開打' : '交槍';
   }
 
-  // 更新中央大圓鈕外圈的 6 顆左輪彈孔狀態（已開暗灰、未開亮金／高危轉紅）
+  // 更新中央大圓鈕外圈的 6 顆左輪彈孔狀態（僅在輪盤階段顯示，避免戰鬥中看起來像開槍按鈕）
   if (el.dockChambers) {
     const chDots = el.dockChambers.querySelectorAll('.ch-dot');
+    const hideDots = state.phase !== 'ROULETTE';
     chDots.forEach((dot, idx) => {
       const fired = idx < state.chamberIdx;
       dot.classList.toggle('fired', fired);
       dot.classList.toggle('live-hot', !fired && pct >= 50 && state.phase === 'ROULETTE');
-      dot.classList.toggle('hidden-dot', state.phase === 'PRE_BATTLE');
+      dot.classList.toggle('hidden-dot', hideDots);
     });
   }
 }
@@ -1137,7 +1162,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=13.3',
+      bg: 'assets/ui/clear_ch1.jpg?v=13.4',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1146,7 +1171,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=13.3',
+      bg: 'assets/ui/clear_ch2.jpg?v=13.4',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1155,7 +1180,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=13.3',
+      bg: 'assets/ui/clear_ch3.jpg?v=13.4',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'

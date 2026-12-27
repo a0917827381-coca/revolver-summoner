@@ -1,9 +1,9 @@
 // 戰間「選單對話式・2 選 1 詭異賭局事件」（v8.4）
 // 與主線共用同一套 AVG 半身立繪對話舞台，讓 NPC 對戲與風險抉擇無縫融合
 
-import { state, saveMeta } from '../core/state.js?v=13.3';
-import { MONSTERS } from './monsters.js?v=13.3';
-import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=13.3';
+import { state, saveMeta } from '../core/state.js?v=13.4';
+import { MONSTERS } from './monsters.js?v=13.4';
+import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=13.4';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -85,19 +85,19 @@ export const CH1_EVENTS = [
         side: 'left',
         speaker: '無臉荷官',
         portrait: P.dealer,
-        text: '「這顆剛摘下來的古神器官還在跳呢。割一點血，我就幫你縫進先鋒體內。」'
+        text: '「這顆剛摘下來的古神器官還在跳呢。簽個血契、劃掌滴點血，我就幫你縫進先鋒體內。」'
       }
     ],
     choices: [
       {
-        label: '割腕換取器官',
+        label: '劃掌簽契換器官',
         gain: '第 1 槍獲 1 異變',
         cost: '-18 HP',
         canPick: () => state.playerHp > 18,
         execute: () => {
           state.playerHp = Math.max(1, state.playerHp - 18);
           const msg = grantRandomMutationOrStar(0, false);
-          return `你忍痛割開掌心（-18 HP），黑霧瞬間包覆先鋒——${msg}`;
+          return `你忍痛劃開掌心簽下血契（-18 HP），黑霧瞬間包覆先鋒——${msg}`;
         }
       },
       {

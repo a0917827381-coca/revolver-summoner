@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.3';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.3';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.3';
-import { SFX } from './audio.js?v=13.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.3';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.3';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.3';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.4';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.4';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.4';
+import { SFX } from './audio.js?v=13.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.4';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.4';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.4';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -398,7 +398,10 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
   const { remTotal: remBefore, remLive: remLiveBefore } = getRemainingAmmo();
   const isBurstShot = shooter === 'mine' && (fromBurst || state.isTripleBurst);
 
-  const resolveT = isBurstShot ? 0.82 : 1.30;
+  const isEnemyShot = shooter === 'enemy';
+  const resolveT = isEnemyShot
+    ? (state.enemyShotsThisTurn === 0 ? 0.68 : 0.52)
+    : (isBurstShot ? 0.82 : 1.30);
   state.shotSeq = {
     shooter,
     bullet,
@@ -503,6 +506,12 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
 
     const extraInjured = injuredName ? `、【${injuredName}】重傷停動一回合` : '';
+    showStatusBanner(
+      isCounter ? '🔫 遭對手反殺中彈！' : '🩸 本輪賭輸！你自轟中實彈',
+      `自己 -${dmg} HP · 敵方獲得【${res.unit.name}】${injuredName ? ` · 【${injuredName}】重傷停動` : ''}`,
+      'crimson',
+      2100
+    );
     setLog(`💥 砰！！你重創 -${dmg} HP、我軍失魂 -40% 攻${extraInjured}，鮮血反噬幫對手招出【${res.unit.name}】！`);
     if (!isCounter) {
       const pBangLine = getBossBanter(state.chapter, state.stage, 'playerBang') || state.stageSpec.quotes?.onPlayerBang;
@@ -533,6 +542,12 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
 
     const extraInjured = injuredName ? `、敵軍【${injuredName}】重傷停動一回合` : '';
+    showStatusBanner(
+      isCounter ? '🔫 命運反殺大成功！' : '💥 本輪大賺！對手自轟中彈',
+      `頭目 -${dmg} HP · 你獲得【${res.unit.name}】${injuredName ? ` · 敵【${injuredName}】重傷停動` : ''}`,
+      'gold',
+      2100
+    );
     setLog(`💥 砰！！對手中彈重創 -${dmg} HP、敵軍失魂 -40% 攻${extraInjured}，鮮血反噬為你凝出【${res.unit.name}】！`);
     if (!isCounter) {
       const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
@@ -665,6 +680,22 @@ export function stepCounterShot(dt) {
   }
 }
 
+/** 玩家在對手開槍演出時點擊畫面／按鈕可立即加速，減少罰站等待 */
+export function fastForwardEnemyShot() {
+  const seq = state.shotSeq;
+  if (!seq || seq.shooter !== 'enemy') return false;
+  const resolveT = seq.resolveT || 0.68;
+  if (!seq.resolved) {
+    seq.t = Math.max(seq.t, resolveT);
+    return true;
+  }
+  if (seq.bullet === 'blank') {
+    seq.t = Math.max(seq.t, resolveT + 0.38);
+    return true;
+  }
+  return false;
+}
+
 export function stepShotSequence(dt) {
   if (!state.shotSeq && state.pendingCounterShot) {
     stepCounterShot(dt);
@@ -675,14 +706,17 @@ export function stepShotSequence(dt) {
   seq.t += dt;
 
   const fast = seq.isBurstShot;
+  const isEnemyShot = seq.shooter === 'enemy';
   const isAimEnemy = seq.target === 'enemy';
-  const resolveT = seq.resolveT || (fast ? 0.82 : 1.30);
+  const resolveT = seq.resolveT || (isEnemyShot ? 0.68 : (fast ? 0.82 : 1.30));
   const endT = isAimEnemy
     ? (seq.bullet === 'live' ? 1.85 : 1.55)
-    : (seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (resolveT + 0.65));
+    : (seq.bullet === 'live'
+      ? (resolveT + 1.35)
+      : (resolveT + (isEnemyShot ? 0.38 : 0.65)));
 
-  if (seq.t >= 0.25 && seq.t < resolveT - 0.35) {
-    const targetTicks = Math.floor((seq.t - 0.25) / 0.08) + 1;
+  if (seq.t >= (isEnemyShot ? 0.12 : 0.25) && seq.t < resolveT - (isEnemyShot ? 0.16 : 0.35)) {
+    const targetTicks = Math.floor((seq.t - (isEnemyShot ? 0.12 : 0.25)) / 0.07) + 1;
     if (targetTicks > seq.ticksDone && seq.ticksDone < 5) {
       seq.ticksDone += 1;
       SFX.spinTick();
@@ -690,12 +724,12 @@ export function stepShotSequence(dt) {
     }
   }
 
-  if (!seq.hb2Played && seq.t >= (fast ? 0.42 : 0.62)) {
+  if (!seq.hb2Played && seq.t >= (isEnemyShot ? 0.24 : (fast ? 0.42 : 0.62))) {
     seq.hb2Played = true;
     SFX.heartbeat();
   }
 
-  if (!seq.cockPlayed && seq.t >= (fast ? 0.58 : 0.85)) {
+  if (!seq.cockPlayed && seq.t >= (isEnemyShot ? 0.38 : (fast ? 0.58 : 0.85))) {
     seq.cockPlayed = true;
     SFX.hammerCock();
   }
@@ -743,7 +777,7 @@ export function stepShotSequence(dt) {
         if (onBeginBattleCb) onBeginBattleCb();
       } else {
         state.turn = 'enemy';
-        state.aiTimer = 1.05;
+        state.aiTimer = 0.50;
         updateUI();
       }
       return;
@@ -798,7 +832,7 @@ export function stepShotSequence(dt) {
       if (onBeginBattleCb) onBeginBattleCb();
       return;
     }
-    if (shooter === 'enemy') state.aiTimer = 0.9;
+    if (shooter === 'enemy') state.aiTimer = 0.42;
     updateUI();
   }
 }
@@ -989,7 +1023,7 @@ export function passGun(who = 'mine') {
       return;
     }
     state.turn = 'enemy';
-    state.aiTimer = 0.85;
+    state.aiTimer = 0.48;
     setLog(`✋ 你把左輪遞給了【${state.stageSpec.name}】，看對手敢不敢繼續賭！`);
   } else {
     if (state.chapter === 2 && state.enemyShotsThisTurn === 1 && state.enemyThermalState === 'normal') {

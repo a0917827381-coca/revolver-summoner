@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.3';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.3';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.3';
-import { SFX } from './audio.js?v=13.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.3';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=13.3';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.3';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.3';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.3';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.3';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=13.4';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=13.4';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=13.4';
+import { SFX } from './audio.js?v=13.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.4';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=13.4';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=13.4';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.4';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=13.4';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=13.4';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -1409,7 +1409,23 @@ export function finalizeStageEnd(outcome) {
     state.phase = 'REWARD';
     state.stats.wins += 1;
     SFX.win();
+    const prevWinHp = state.playerHp;
     state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 25);
+    const healedWinHp = state.playerHp - prevWinHp;
+    state.lastWinHeal = { prevHp: prevWinHp, newHp: state.playerHp, healed: healedWinHp };
+    spawnFloat(
+      viewport.W / 2,
+      viewport.H * 0.68,
+      healedWinHp > 0 ? `💚 勝利回復 +${healedWinHp} HP` : '💚 勝利結算 · 血量已滿',
+      '#6ee7b7',
+      17
+    );
+    const pBar = document.getElementById('playerHpBar');
+    if (pBar) {
+      pBar.classList.remove('hp-healed-pulse');
+      void pBar.offsetWidth;
+      pBar.classList.add('hp-healed-pulse');
+    }
     unlockNextStage(state.chapter, state.stage);
     state.selectedStartStage = getMaxUnlockedStage(state.chapter);
     saveBestStage();

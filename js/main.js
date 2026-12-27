@@ -1,25 +1,26 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.3';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.3';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.3';
-import { drawRandomCommands } from './data/commands.js?v=13.3';
-import { getBossBanter } from './data/bossDialogue.js?v=13.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.3';
-import { ICONS } from './ui/icons.js?v=13.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=13.4';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=13.4';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=13.4';
+import { drawRandomCommands } from './data/commands.js?v=13.4';
+import { getBossBanter } from './data/bossDialogue.js?v=13.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=13.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=13.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=13.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=13.4';
+import { ICONS } from './ui/icons.js?v=13.4';
 import {
   el,
   setLog,
+  showStatusBanner,
   hideOverlay,
   showStoryCard,
   showEnemyBubble,
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=13.3';
+} from './ui/hud.js?v=13.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -28,11 +29,12 @@ import {
   pullSelfTrigger,
   shootEnemyTrigger,
   triggerHeartbeatQte,
+  fastForwardEnemyShot,
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=13.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.3';
+} from './core/roulette.js?v=13.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=13.4';
 
 let animId = null;
 let lastTs = 0;
@@ -44,7 +46,8 @@ function enterPreBattleOrFight() {
     state.allIn = false;
     state.selectedUnitUid = null;
     SFX.cast();
-    setLog('👁️ 雙方陣容已定案！瀕死餘燼已滿，可發動「古神禁術（3 選 1）」或點怪調整站位／集火！');
+    showStatusBanner('👁️ 瀕死餘燼已滿！', '可先選 1 項古神禁術，或按右鈕直接開戰', 'gold', 2400);
+    setLog('👁️ 雙方陣容已定案！瀕死餘燼已滿，可發動「古神禁術（3 選 1）」或按右鈕直接開戰！');
     updateUI();
     return;
   }
@@ -376,6 +379,13 @@ window.addEventListener('pointercancel', e => finishSnipePointer(e, true));
 
 el.btnCenterTrigger.addEventListener('click', () => {
   if (state.phase === 'BATTLE' || state.phase === 'FINISHING') return;
+  if (state.shotSeq && state.shotSeq.shooter === 'enemy') {
+    if (fastForwardEnemyShot()) {
+      SFX.click();
+      updateUI();
+    }
+    return;
+  }
   if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
     triggerHeartbeatQte();
     return;
@@ -510,6 +520,13 @@ window.addEventListener('pointercancel', () => {
 
 el.canvas.addEventListener('click', e => {
   if (suppressNextCanvasClick) { suppressNextCanvasClick = false; return; }
+  if (state.phase === 'ROULETTE' && state.shotSeq && state.shotSeq.shooter === 'enemy') {
+    if (fastForwardEnemyShot()) {
+      SFX.click();
+      updateUI();
+    }
+    return;
+  }
   const msg = handleCanvasTap(e.clientX, e.clientY);
   if (msg) setLog(msg);
   updateUI();
