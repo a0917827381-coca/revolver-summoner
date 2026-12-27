@@ -6,21 +6,21 @@ import {
   getMaxUnlockedStage,
   loadRunProgress,
   clearRunProgress,
+  isChapterUnlocked,
+  getHighestUnlockedChapter,
   exportSaveCode,
   importSaveCode,
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=14.4';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=14.4';
+} from '../core/state.js?v=15.0';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=15.0';
 import {
-  STORY_SCENES,
-  STORY_ORDER,
-  STORY_SCENES_CH2,
-  STORY_ORDER_CH2,
-  STORY_SCENES_CH3,
-  STORY_ORDER_CH3
-} from '../data/story.js?v=14.4';
+  getChapter,
+  listChapters,
+  getAllStoryOrder,
+  getAllStoryScenes
+} from '../data/chapters/index.js?v=15.0';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=14.4';
-import { SFX } from '../core/audio.js?v=14.4';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=14.4';
-import { ICONS } from './icons.js?v=14.4';
+} from '../data/evolution.js?v=15.0';
+import { SFX } from '../core/audio.js?v=15.0';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=15.0';
+import { ICONS } from './icons.js?v=15.0';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -151,8 +151,7 @@ export function renderSanctum() {
 }
 
 function getEffectiveChapter() {
-  if (state.chapter === 3 && !state.meta.unlockedCh3) state.chapter = state.meta.unlockedCh2 ? 2 : 1;
-  if (state.chapter === 2 && !state.meta.unlockedCh2) state.chapter = 1;
+  if (!isChapterUnlocked(state.chapter)) state.chapter = getHighestUnlockedChapter();
   return state.chapter;
 }
 
@@ -185,7 +184,7 @@ function renderCampaignTab(container) {
     const savedRun = loadRunProgress();
     let resumeText = '返回目前對局';
     if (!isResumeLiveBattle && savedRun) {
-      const chTag = savedRun.chapter === 3 ? '第三章' : (savedRun.chapter === 2 ? '第二章' : '第一章');
+      const chTag = getChapter(savedRun.chapter).label;
       const stTag = savedRun.stage <= 6 ? `第 ${savedRun.stage}/6 戰` : `無盡第 ${savedRun.stage} 戰`;
       resumeText = `繼續對局 · ${chTag} ${stTag}（HP ${savedRun.playerHp}/${savedRun.playerMaxHp}）`;
     }
@@ -203,14 +202,18 @@ function renderCampaignTab(container) {
     wrap.appendChild(resumeBtn);
   }
 
-  // 2. 三章選擇卡片（緊湊單屏）
+  // 2. 動態章節選擇卡片（由章節註冊表自動生成）
   const chList = document.createElement('div');
-  chList.className = 'home-chapter-list compact';
-  const chapters = [
-    { num: 1, title: '第一章 · 六膛鎮魂場', ammo: '5空1實', perk: '心跳 QTE・精準格擋', icon: ICONS.ch1, unlocked: true, lockHint: '解鎖中' },
-    { num: 2, title: '第二章 · 極寒列車', ammo: '4空2實', perk: '子彈時間・拖曳狙擊', icon: ICONS.ch2, unlocked: !!state.meta.unlockedCh2, lockHint: '通關第一章第 6 戰開啟' },
-    { num: 3, title: '第三章 · 猩紅鐘樓', ammo: '3空3實', perk: '空槍充能・雙魔合擊', icon: ICONS.ch3, unlocked: !!state.meta.unlockedCh3, lockHint: '通關第二章第 6 戰開啟' }
-  ];
+  chList.className = `home-chapter-list compact${listChapters().length > 3 ? ' has-many' : ''}`;
+  const chapters = listChapters().map(c => ({
+    num: c.id,
+    title: c.title,
+    ammo: c.chambers.compactLabel,
+    perk: c.perk,
+    icon: ICONS[c.iconKey] || ICONS.star,
+    unlocked: isChapterUnlocked(c.id),
+    lockHint: c.lockHint
+  }));
 
   chapters.forEach(item => {
     const card = document.createElement('button');
@@ -683,8 +686,8 @@ function renderTalentsTab(container) {
 }
 
 function renderStoryTab(container) {
-  const allOrder = [...STORY_ORDER, ...STORY_ORDER_CH2, ...STORY_ORDER_CH3];
-  const allScenes = { ...STORY_SCENES, ...STORY_SCENES_CH2, ...STORY_SCENES_CH3 };
+  const allOrder = getAllStoryOrder();
+  const allScenes = getAllStoryScenes();
   const unlockedIds = allOrder.filter(id => hasSeenStory(id));
   const seenCount = unlockedIds.length;
 
@@ -757,14 +760,18 @@ function renderSaveTab(container) {
   statusCard.className = 'save-panel-card';
 
   const runLine = savedRun
-    ? `${savedRun.chapter === 3 ? '第三章' : (savedRun.chapter === 2 ? '第二章' : '第一章')} 第 ${savedRun.stage} 戰`
+    ? `${getChapter(savedRun.chapter).label} 第 ${savedRun.stage} 戰`
     : '無進行中對局';
+  const unlockedList = Array.isArray(state.meta.unlockedChapters) && state.meta.unlockedChapters.length > 0
+    ? state.meta.unlockedChapters
+    : [1];
+  const chSummary = unlockedList.length === 1 ? '第 1 章' : `${unlockedList.join(' / ')} 章`;
 
   statusCard.innerHTML = `
     <div class="save-card-title">${ICONS.save}<span>本機自動存檔</span></div>
     <div class="save-stat-row"><span>鎮魂幣</span><strong>${state.meta.souls}</strong></div>
     <div class="save-stat-row"><span>已解鎖召喚獸</span><strong>${state.meta.unlocked.length} 隻</strong></div>
-    <div class="save-stat-row"><span>章節</span><strong>${state.meta.unlockedCh3 ? '1 / 2 / 3 章' : (state.meta.unlockedCh2 ? '1 / 2 章' : '第 1 章')}</strong></div>
+    <div class="save-stat-row"><span>章節</span><strong>${chSummary}</strong></div>
     <div class="save-stat-row"><span>續關檔</span><strong>${runLine}</strong></div>
   `;
   container.appendChild(statusCard);

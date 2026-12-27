@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=14.4';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=14.4';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=14.4';
-import { SFX } from './audio.js?v=14.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.4';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=14.4';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=14.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.4';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=14.4';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=14.4';
-import { markTutStepDone } from './tutorial.js?v=14.4';
+import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=15.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=15.0';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=15.0';
+import { SFX } from './audio.js?v=15.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=15.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=15.0';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=15.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=15.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=15.0';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=15.0';
+import { markTutStepDone } from './tutorial.js?v=15.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -61,15 +61,13 @@ const SKILL_LABELS = {
 let onNextStageCb = null;
 let onRestartCb = null;
 let onOpenSanctumCb = null;
-let onEnterCh2Cb = null;
-let onEnterCh3Cb = null;
+let onEnterChapterCb = null;
 
-export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null, onEnterCh2 = null, onEnterCh3 = null) {
+export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null, onEnterChapter = null) {
   onNextStageCb = onNextStage;
   onRestartCb = onRestart;
   onOpenSanctumCb = onOpenSanctum;
-  onEnterCh2Cb = onEnterCh2;
-  onEnterCh3Cb = onEnterCh3;
+  onEnterChapterCb = onEnterChapter;
 }
 
 /** 統一敵方召喚師扣血（第 6 戰最終頭目於 50% 半血時強制鎖血並觸發二階段覺醒反制） */
@@ -1489,37 +1487,33 @@ export function finalizeStageEnd(outcome) {
     saveBestStage();
     updateUI();
 
-    const isCh3 = state.chapter === 3;
-    const isCh2 = state.chapter === 2;
-    const pool = isCh3 ? STORY_SCENES_CH3 : (isCh2 ? STORY_SCENES_CH2 : STORY_SCENES);
-    const endKey = isCh3 ? 'ch3_ending' : (isCh2 ? 'ch2_ending' : 'ending');
+    const chCfg = getChapter(state.chapter);
+    const nextCh = getNextChapter(state.chapter);
+    const pool = chCfg.story.scenes || {};
+    const endKey = chCfg.story.endingKey;
 
     if (state.stage === 6 && !state.clearedMain) {
       state.clearedMain = true;
       clearRunProgress();
-      if (!isCh2 && !isCh3) {
-        state.meta.unlockedCh2 = true;
-        saveMeta();
-      } else if (isCh2) {
-        state.meta.unlockedCh3 = true;
-        saveMeta();
+      if (nextCh) {
+        unlockChapter(nextCh.id);
       }
       const payout = grantRunSouls(true);
       const endScene = pool[endKey];
       const settlement = `🕯️ 通關結算 +${payout.total} 鎮魂幣（持有 ${state.meta.souls} 枚）`;
 
-      const primaryBtn = isCh3
-        ? '返回鎮魂殿堂'
-        : (isCh2 ? '踏入第三章：猩紅鐘樓' : '進軍第二章：極寒列車');
-      const primaryAction = isCh3
-        ? (onOpenSanctumCb || onRestartCb)
-        : (isCh2 ? (onEnterCh3Cb || onRestartCb) : (onEnterCh2Cb || onRestartCb));
-      const secondaryBtn = isCh3
-        ? '再戰猩紅鐘樓'
-        : '返回鎮魂殿堂強化';
-      const secondaryAction = isCh3
-        ? onRestartCb
+      const primaryBtn = nextCh
+        ? `踏入${nextCh.label}：${nextCh.shortName}`
+        : '返回鎮魂殿堂';
+      const primaryAction = nextCh
+        ? (onEnterChapterCb ? () => onEnterChapterCb(nextCh.id) : onRestartCb)
         : (onOpenSanctumCb || onRestartCb);
+      const secondaryBtn = nextCh
+        ? '返回鎮魂殿堂強化'
+        : (chCfg.clearScreen?.replayLabel || `再戰${chCfg.shortName}`);
+      const secondaryAction = nextCh
+        ? (onOpenSanctumCb || onRestartCb)
+        : onRestartCb;
 
       const openCelebration = () => {
         showChapterClearScreen({
@@ -1532,7 +1526,7 @@ export function finalizeStageEnd(outcome) {
         });
       };
 
-      if (!hasSeenStory(endKey)) {
+      if (endScene && !hasSeenStory(endKey)) {
         markStorySeen(endKey);
         showStoryCard(
           { ...endScene, settlementNote: settlement, btn: '查看章節凱旋結算' },
@@ -1555,11 +1549,7 @@ export function finalizeStageEnd(outcome) {
       showRosterUpgrade(onNextStageCb);
     };
 
-    const stageStoryMap = isCh3
-      ? { 1: 'ch3_stage1_clear', 2: 'ch3_stage2_clear', 3: 'ch3_midAct', 4: 'ch3_stage4_clear', 5: 'ch3_stage5_clear' }
-      : (isCh2
-        ? { 1: 'ch2_stage1_clear', 2: 'ch2_stage2_clear', 3: 'ch2_midAct', 4: 'ch2_stage4_clear', 5: 'ch2_stage5_clear' }
-        : { 1: 'stage1_clear', 2: 'stage2_clear', 3: 'midAct', 4: 'stage4_clear', 5: 'stage5_clear' });
+    const stageStoryMap = chCfg.story.stageClearMap || {};
     const sceneId = stageStoryMap[state.stage];
     if (sceneId && pool[sceneId] && !hasSeenStory(sceneId)) {
       markStorySeen(sceneId);

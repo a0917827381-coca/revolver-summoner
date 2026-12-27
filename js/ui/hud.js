@@ -1,11 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.4';
-import { renderTutorialHint } from '../core/tutorial.js?v=14.4';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.4';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.4';
-import { SFX } from '../core/audio.js?v=14.4';
-import { ICONS } from './icons.js?v=14.4';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=15.0';
+import { renderTutorialHint } from '../core/tutorial.js?v=15.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=15.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=15.0';
+import { SFX } from '../core/audio.js?v=15.0';
+import { ICONS } from './icons.js?v=15.0';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=15.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -571,7 +572,7 @@ export function showNarrativeEvent(ev, onContinue) {
   renderDialogueScene({
     tag: ev.tag || '',
     title: ev.title || '',
-    bg: ev.bg || (state.chapter === 3 ? 'assets/bg/story_ch3_belfry.jpg' : (state.chapter === 2 ? 'assets/bg/story_ch2_mid.jpg' : 'assets/bg/altar_evolve_bg.jpg')),
+    bg: ev.bg || getChapter(state.chapter).eventBg,
     beats,
     choices: Array.isArray(ev.choices) ? ev.choices : [],
     isEvent: true,
@@ -676,9 +677,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=14.4" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}?v=15.0" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=14.4" alt="${def.name}" onerror="this.style.display='none';" />
+          <img class="tc-mon-badge" src="${def.parts.head}?v=15.0" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -702,7 +703,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}?v=14.4" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img star" src="${def.parts.head}?v=15.0" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
@@ -873,11 +874,7 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
   el.ovTag.classList.add('hidden');
   el.ovTitle.textContent = '召 喚 師 殞 落';
 
-  const epitaph = state.chapter === 3
-    ? '「猩紅鐘樓的喪鐘敲響，你的名字成為齒輪上的最後一道刻痕…」'
-    : (state.chapter === 2
-      ? '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」'
-      : '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」');
+  const epitaph = getChapter(state.chapter).epitaph;
 
   const earnedSouls = payout ? payout.total : 0;
   const totalSouls = state.meta.souls || 0;
@@ -926,11 +923,15 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
 }
 
 export function updateUI() {
-  if (el.hudBrand) el.hudBrand.innerHTML = state.chapter === 3 ? `${ICONS.ch3}<span>猩紅鐘樓</span>` : (state.chapter === 2 ? `${ICONS.ch2}<span>極寒列車</span>` : `${ICONS.ch1}<span>六膛鎮魂場</span>`);
+  const curChCfg = getChapter(state.chapter);
+  if (el.hudBrand) {
+    el.hudBrand.innerHTML = `${ICONS[curChCfg.iconKey] || ICONS.star}<span>${curChCfg.shortName}</span>`;
+  }
   const phoneEl = document.querySelector('.phone');
   if (phoneEl) {
-    phoneEl.classList.toggle('chapter-2', state.chapter === 2);
-    phoneEl.classList.toggle('chapter-3', state.chapter === 3);
+    listChapters().forEach(c => {
+      if (c.themeClass) phoneEl.classList.toggle(c.themeClass, state.chapter === c.id);
+    });
   }
   el.hudStage.textContent = state.stage <= 6 ? `${state.stage}/6` : `無盡${state.stage}`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
@@ -1201,40 +1202,19 @@ export function showChapterClearScreen({
   el.ovBtn.classList.add('hidden');
   el.ovBtn2.classList.add('hidden');
 
-  const metaByCh = {
-    1: {
-      eyebrow: 'CHAPTER I CLEARED',
-      title: '六膛鎮魂場・制霸',
-      epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=14.4',
-      theme: 'ch1',
-      unlockTitle: '新章節與系統永久解鎖',
-      unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
-    },
-    2: {
-      eyebrow: 'CHAPTER II CLEARED',
-      title: '極寒列車・終點破冰',
-      epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=14.4',
-      theme: 'ch2',
-      unlockTitle: '最終章與合擊奧義解鎖',
-      unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
-    },
-    3: {
-      eyebrow: 'GRAND FINALE CLEARED',
-      title: '猩紅鐘樓・終審破滅',
-      epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=14.4',
-      theme: 'ch3',
-      unlockTitle: '全章制霸榮譽印記',
-      unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'
-    }
+  const chCfg = getChapter(chapter);
+  const nextCh = getNextChapter(chapter);
+  const baseClear = chCfg.clearScreen;
+  const cfg = {
+    ...baseClear,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=15.0`,
+    unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
+    unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
-  const cfg = metaByCh[chapter] || metaByCh[1];
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=14.4` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=15.0` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

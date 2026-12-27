@@ -4,13 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.4';
-import { MONSTERS, starMult } from '../data/monsters.js?v=14.4';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.4';
-import { SFX } from './audio.js?v=14.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.4';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.4';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=15.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=15.0';
+import { getChapter } from '../data/chapters/index.js?v=15.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=15.0';
+import { SFX } from './audio.js?v=15.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=15.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=15.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=15.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -358,15 +359,15 @@ export function startRouletteRound() {
   state.soulLink = null;
   state.soulLinkDrag = null;
   state.myRoundBlanks = 0;
-  const isCh3 = state.chapter === 3;
-  const isCh2 = state.chapter === 2;
-  const arr = isCh3
-    ? ['live', 'live', 'live', 'blank', 'blank', 'blank']
-    : (isCh2
-      ? ['live', 'live', 'blank', 'blank', 'blank', 'blank']
-      : ['live', 'blank', 'blank', 'blank', 'blank', 'blank']);
+  const chCfg = getChapter(state.chapter);
+  const totalSlots = chCfg.chambers.total || 6;
+  const liveCount = Math.max(1, Math.min(totalSlots - 1, chCfg.chambers.live || 1));
+  const arr = [
+    ...Array(liveCount).fill('live'),
+    ...Array(totalSlots - liveCount).fill('blank')
+  ];
   state.roundSelfLiveTriggered = false;
-  if (state.chapter === 1 && state.stage === 1 && state.roundNum === 1) {
+  if (chCfg.mechanics.newbieFirstRoundGuard && state.stage === 1 && state.roundNum === 1) {
     // 第一關首回合前兩發保底空彈，確保新手先完整體驗「空彈召喚」，實彈隨機落在第 3～6 發
     const livePos = 2 + Math.floor(Math.random() * 4);
     arr.fill('blank');
@@ -408,11 +409,11 @@ export function startRouletteRound() {
     });
   }
 
-  const ammoLbl = isCh3 ? '3 空 3 實 · 三彈終審' : (isCh2 ? '4 空 2 實 · 雙彈清算' : '5 空 1 實');
-  const shortAmmo = isCh3 ? '3 空 3 實' : (isCh2 ? '4 空 2 實' : '5 空 1 實');
+  const ammoLbl = chCfg.chambers.label;
+  const shortAmmo = chCfg.chambers.shortLabel;
   const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
   setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】先手試膛！`);
-  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstLbl}`, isCh3 ? '#fda4af' : (isCh2 ? '#7dd3fc' : '#fde047'), 16);
+  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstLbl}`, chCfg.chambers.floatColor || '#fde047', 16);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }
@@ -871,7 +872,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         spawnFloat(viewport.W / 2, viewport.H * 0.72, '⚡ 雙魔合擊充能完成！', '#fde047', 16);
       }
       const isBrink = liveProbBefore >= 0.5;
-      const ch3Bonus = state.chapter === 3 ? 1 : 0;
+      const ch3Bonus = getChapter(state.chapter).mechanics.extraBlankEmber || 0;
       const eclipseBonus = (affix === 'blood_eclipse' && isBrink) ? 1 : 0;
       const emberGain = (isBrink ? 2 : 1) + ch3Bonus + eclipseBonus;
       state.embers = Math.min(3, state.embers + emberGain);
@@ -897,7 +898,8 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
       if (affix === 'belfry_toll' && isFirstBlank) bonusShield += 12;
-      if (state.chapter >= 2 && tierIdx >= 1) bonusShield += 15;
+      const chShieldBonus = getChapter(state.chapter).mechanics.shieldTierBonus || 0;
+      if (chShieldBonus > 0 && tierIdx >= 1) bonusShield += chShieldBonus;
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const ritualTag = boostedByProb
@@ -924,7 +926,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       }
 
       // 🔥 第二章極寒列車：連開 2 槍以上空彈觸發「灼熱過載 +25% 攻」
-      if (state.chapter === 2 && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {
+      if (getChapter(state.chapter).mechanics.thermalSystem && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {
         state.thermalState = 'overheat';
         state.myUnits.forEach(u => {
           u.frostbite = false;
@@ -971,11 +973,12 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
 
       let bonusShield = (affix === 'iron_oath' && tierIdx === 1) ? 14 : 0;
       if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
-      if (state.chapter === 2 && tierIdx >= 1) bonusShield += 15;
+      const chMech = getChapter(state.chapter).mechanics;
+      if (chMech.thermalSystem && chMech.shieldTierBonus > 0 && tierIdx >= 1) bonusShield += chMech.shieldTierBonus;
       const monId = state.stageSpec.roster[tierIdx];
       const def = MONSTERS[monId];
       const res = spawnMonster('enemy', monId, 1 + bonusStar, state.stageSpec.scale || 1, bonusShield);
-      if (state.chapter === 2 && state.enemyShotsThisTurn >= 2 && state.enemyThermalState !== 'overheat') {
+      if (chMech.thermalSystem && state.enemyShotsThisTurn >= 2 && state.enemyThermalState !== 'overheat') {
         state.enemyThermalState = 'overheat';
         state.enemyUnits.forEach(u => {
           u.frostbite = false;
@@ -1011,7 +1014,7 @@ export function passGun(who = 'mine') {
   const { W, H } = viewport;
   if (who === 'mine') {
     if (state.turn !== 'mine' || state.myShotsThisTurn === 0) return;
-    if (state.chapter === 2 && state.myShotsThisTurn === 1 && state.thermalState === 'normal') {
+    if (getChapter(state.chapter).mechanics.thermalSystem && state.myShotsThisTurn === 1 && state.thermalState === 'normal') {
       state.thermalState = 'frostbite';
       const front = state.myUnits[0];
       if (front && !front.frostbite) {
@@ -1034,7 +1037,7 @@ export function passGun(who = 'mine') {
     const foeDisp = foeName.startsWith('【') ? foeName : `【${foeName}】`;
     setLog(`✋ 你把左輪遞給了${foeDisp}，看對手敢不敢繼續賭！`);
   } else {
-    if (state.chapter === 2 && state.enemyShotsThisTurn === 1 && state.enemyThermalState === 'normal') {
+    if (getChapter(state.chapter).mechanics.thermalSystem && state.enemyShotsThisTurn === 1 && state.enemyThermalState === 'normal') {
       state.enemyThermalState = 'frostbite';
       const front = state.enemyUnits[0];
       if (front && !front.frostbite) {

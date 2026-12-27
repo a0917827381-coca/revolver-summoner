@@ -1,9 +1,10 @@
 // 戰間「選單對話式・2 選 1 詭異賭局事件」（v8.4）
 // 與主線共用同一套 AVG 半身立繪對話舞台，讓 NPC 對戲與風險抉擇無縫融合
 
-import { state, saveMeta } from '../core/state.js?v=14.4';
-import { MONSTERS } from './monsters.js?v=14.4';
-import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=14.4';
+import { state, saveMeta } from '../core/state.js?v=15.0';
+import { MONSTERS } from './monsters.js?v=15.0';
+import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=15.0';
+import { getChapter } from './chapters/index.js?v=15.0';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -378,7 +379,8 @@ export function shouldTriggerEvent(stageNum) {
 
 /** 抽取本局尚未遇過的章節專屬事件 */
 export function drawNarrativeEvent(chapter = 1, seenIds = []) {
-  const pool = chapter === 2 ? CH2_EVENTS : CH1_EVENTS;
+  const chEvents = getChapter(chapter)?.events;
+  const pool = (Array.isArray(chEvents) && chEvents.length > 0) ? chEvents : (chapter === 2 ? CH2_EVENTS : CH1_EVENTS);
   const fresh = pool.filter(e => !seenIds.includes(e.id));
   const src = fresh.length > 0 ? fresh : pool;
   return src[Math.floor(Math.random() * src.length)];

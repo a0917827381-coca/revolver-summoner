@@ -1,22 +1,32 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.4';
-import { starStr } from '../data/monsters.js?v=14.4';
-import { MUTATIONS } from '../data/evolution.js?v=14.4';
-import { SFX } from '../core/audio.js?v=14.4';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=15.0';
+import { starStr } from '../data/monsters.js?v=15.0';
+import { MUTATIONS } from '../data/evolution.js?v=15.0';
+import { SFX } from '../core/audio.js?v=15.0';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=15.0';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=15.0';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=15.0';
 }
 
 let canvasEl = null;
 let ctx = null;
-let bgImg = null;
-let bgImgCh2 = null;
-let bgImgCh3 = null;
+const bgImgCache = new Map();
+
+function getChapterBgImage(url) {
+  if (!url || typeof Image === 'undefined') return null;
+  if (!bgImgCache.has(url)) {
+    const img = new Image();
+    img.src = url;
+    bgImgCache.set(url, img);
+  }
+  const img = bgImgCache.get(url);
+  return img && img.complete && img.naturalWidth > 0 ? img : null;
+}
 
 // 飄浮餘燼火星（增加祭壇氛圍）
 const ambientEmbers = Array.from({ length: 18 }, () => ({
@@ -34,15 +44,9 @@ export function initCanvas(canvas, stageWrap) {
   canvasEl = canvas;
   ctx = canvas.getContext('2d');
 
-  const img = new Image();
-  img.src = 'assets/bg/arena_bg.jpg';
-  img.onload = () => { bgImg = img; };
-  const img2 = new Image();
-  img2.src = 'assets/bg/arena_ch2_bg.jpg';
-  img2.onload = () => { bgImgCh2 = img2; };
-  const img3 = new Image();
-  img3.src = 'assets/bg/arena_ch3_bg.jpg';
-  img3.onload = () => { bgImgCh3 = img3; };
+  listChapters().forEach(ch => {
+    if (ch.arenaBg) getChapterBgImage(ch.arenaBg);
+  });
 
   const resize = () => {
     const r = stageWrap.getBoundingClientRect();
@@ -1066,8 +1070,9 @@ export function drawCanvas() {
     ctx.translate((Math.random() - 0.5) * state.shake * 18, (Math.random() - 0.5) * state.shake * 18);
   }
 
-  // 黑曜石古神祭壇背景（等比例裁切不變形＋暗角壓深）
-  const curBg = state.chapter === 3 && bgImgCh3 ? bgImgCh3 : (state.chapter === 2 && bgImgCh2 ? bgImgCh2 : bgImg);
+  // 依章節註冊表動態載入戰場背景（等比例裁切不變形＋暗角壓深）
+  const chCfg = getChapter(state.chapter);
+  const curBg = getChapterBgImage(chCfg.arenaBg) || getChapterBgImage(getChapter(1).arenaBg);
   if (curBg) {
     drawCoverImage(curBg, W, H);
     const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
@@ -1083,9 +1088,9 @@ export function drawCanvas() {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // 飄浮餘燼火星（第一章）或斜向暴風雪粒子（第二章）
+  // 依章節氛圍主題繪製飄浮餘燼火星或斜向暴風雪粒子
   ambientEmbers.forEach(e => {
-    if (state.chapter === 2) {
+    if (chCfg.ambientTheme === 'snow') {
       const y = ((e.ry + now * (e.vy * 2.2)) % 1 + 1) % 1;
       const x = ((e.rx - now * 0.14 + Math.sin(now * 1.4 + e.phase) * 0.02) % 1 + 1) % 1;
       const a = 0.28 + Math.sin(now * 2.5 + e.phase) * 0.18;
@@ -1104,8 +1109,8 @@ export function drawCanvas() {
     }
   });
 
-  // 第二章極寒失溫／鍋爐灼熱過載邊框光暈
-  if (state.chapter === 2 && state.thermalState !== 'normal') {
+  // 極寒失溫／鍋爐灼熱過載邊框光暈（啟用熱能機制之章節）
+  if (chCfg.mechanics.thermalSystem && state.thermalState !== 'normal') {
     const isHot = state.thermalState === 'overheat';
     const tg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
     tg.addColorStop(0, 'rgba(0,0,0,0)');

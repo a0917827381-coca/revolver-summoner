@@ -1,5 +1,7 @@
 // Boss 戰中動態嗆聲系統：12 位頭目（第一章 6 位＋第二章 6 位）依即時戰況說出專屬短台詞
 
+import { getChapter } from './chapters/index.js?v=15.0';
+
 const CH1_BANTER = [
   // 0: 鐵膽牛仔・阿傑
   {
@@ -133,7 +135,8 @@ function pick(arr) {
 
 /** 取得目前關卡 Boss 對應情境的動態短台詞 */
 export function getBossBanter(chapter, stageNum, eventKey) {
-  const bank = chapter === 2 ? CH2_BANTER : CH1_BANTER;
+  const chBanter = getChapter(chapter)?.banter;
+  const bank = chBanter || (chapter === 2 ? CH2_BANTER : CH1_BANTER);
   const idx = ((Math.max(1, stageNum) - 1) % bank.length);
   const entry = bank[idx];
   if (!entry || !entry[eventKey]) return null;

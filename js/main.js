@@ -1,15 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=14.4';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=14.4';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=14.4';
-import { drawRandomCommands } from './data/commands.js?v=14.4';
-import { getBossBanter } from './data/bossDialogue.js?v=14.4';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=14.4';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=14.4';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=14.4';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=14.4';
-import { ICONS } from './ui/icons.js?v=14.4';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=15.0';
+import { getChapter } from './data/chapters/index.js?v=15.0';
+import { drawRandomCommands } from './data/commands.js?v=15.0';
+import { getBossBanter } from './data/bossDialogue.js?v=15.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=15.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=15.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=15.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=15.0';
+import { ICONS } from './ui/icons.js?v=15.0';
 import {
   el,
   setLog,
@@ -20,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=14.4';
+} from './ui/hud.js?v=15.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -33,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=14.4';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=14.4';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=14.4';
+} from './core/roulette.js?v=15.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=15.0';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=15.0';
 
 let animId = null;
 let lastTs = 0;
@@ -59,8 +58,9 @@ function startStage() {
   hideOverlay();
   closeCommandPicker();
   closeSanctum();
-  const stageList = getStagesForChapter(state.chapter);
-  const affixList = getAffixesForChapter(state.chapter);
+  const chCfg = getChapter(state.chapter);
+  const stageList = chCfg.stages;
+  const affixList = chCfg.affixes;
   const isEndless = state.stage > stageList.length;
   const idx = isEndless ? ((state.stage - 1) % stageList.length) : (state.stage - 1);
   const scale = isEndless ? Math.pow(1.25, state.stage - stageList.length) : 1;
@@ -134,7 +134,7 @@ function resumeSavedRun() {
   state.allIn = false;
   state.bossPanicTriggered = false;
   startStage();
-  setLog(`▶ 已接續存檔：第 ${state.chapter === 3 ? '三' : (state.chapter === 2 ? '二' : '一')} 章 · 第 ${state.stage} 戰！`);
+  setLog(`▶ 已接續存檔：${getChapter(state.chapter).label} · 第 ${state.stage} 戰！`);
 }
 
 function initGame(skipPrologue = false, startStageNum = 1) {
@@ -156,7 +156,9 @@ function initGame(skipPrologue = false, startStageNum = 1) {
   state.prologueEmberBonus = savedProEmber;
   state.playerMaxHp = 120 + bonusHp;
   state.playerHp = state.playerMaxHp;
-  state.embers = Math.min(3, (state.meta.talents.ember_soul || 0) + (hasSeenStory(state.chapter === 3 ? 'ch3_prologue' : (state.chapter === 2 ? 'ch2_prologue' : 'prologue')) ? savedProEmber : 0));
+  const chCfg = getChapter(state.chapter);
+  const proKey = chCfg.story.prologueKey;
+  state.embers = Math.min(3, (state.meta.talents.ember_soul || 0) + (hasSeenStory(proKey) ? savedProEmber : 0));
   state.allIn = false;
   state.roster = state.meta.loadout.map(id => ({ id, star: 1, mutations: [] }));
   state.stats = { wins: 0, blanks: 0, bangs: 0, allIns: 0 };
@@ -170,7 +172,7 @@ function initGame(skipPrologue = false, startStageNum = 1) {
     const jumpHp = clampedStage >= 4 ? 30 : 15;
     state.playerMaxHp += jumpHp;
     state.playerHp = state.playerMaxHp;
-    const supplyMuts = state.chapter === 2 ? ['boiler_core', 'frost_vein'] : ['aegis', 'thorns'];
+    const supplyMuts = chCfg.jumpStartSupplyMuts;
     if (state.roster[0] && !state.roster[0].mutations.includes(supplyMuts[0])) {
       state.roster[0].mutations.push(supplyMuts[0]);
     }
@@ -182,9 +184,8 @@ function initGame(skipPrologue = false, startStageNum = 1) {
     }
   }
 
-  const proKey = state.chapter === 3 ? 'ch3_prologue' : (state.chapter === 2 ? 'ch2_prologue' : 'prologue');
-  const proScene = state.chapter === 3 ? STORY_SCENES_CH3.ch3_prologue : (state.chapter === 2 ? STORY_SCENES_CH2.ch2_prologue : STORY_SCENES.prologue);
-  if (skipPrologue || clampedStage > 1 || hasSeenStory(proKey)) {
+  const proScene = chCfg.story.scenes[proKey];
+  if (skipPrologue || clampedStage > 1 || !proScene || hasSeenStory(proKey)) {
     startStage();
     if (clampedStage > 1) {
       setLog(`⚡ 跳關補給生效：最大血量 +${clampedStage >= 4 ? 30 : 15}，已自動配發異變器官${clampedStage >= 4 ? '與 2★ 先鋒' : ''}！`, 3400);
@@ -712,7 +713,7 @@ window.addEventListener('keydown', e => {
 window.onload = function () {
   if (window.__BLOCKED_LINE_BROWSER__) return;
   loadBestStage();
-  if (!state.meta.unlockedCh2) state.chapter = 1;
+  if (!isChapterUnlocked(state.chapter)) state.chapter = getHighestUnlockedChapter();
   initCanvas(el.canvas, el.stageWrap);
   setCanvasQteHandlers({
     onHeartbeatQte: triggerHeartbeatQte,
@@ -721,7 +722,7 @@ window.onload = function () {
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);
-  setBattleCallbacks(() => { state.stage += 1; startStage(); }, retryCurrentStage, openSanctumScreen, () => { state.chapter = 2; initGame(false); }, () => { state.chapter = 3; initGame(false); });
+  setBattleCallbacks(() => { state.stage += 1; startStage(); }, retryCurrentStage, openSanctumScreen, (nextChId) => { state.chapter = nextChId; initGame(false); });
 
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');

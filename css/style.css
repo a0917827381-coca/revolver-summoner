@@ -3960,6 +3960,11 @@ body {
   gap: 6px;
   margin-bottom: 0;
 }
+.home-chapter-list.compact.has-many {
+  max-height: 184px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
 .home-chapter-list.compact .home-ch-card {
   padding: 8px 10px;
   border-radius: 11px;
