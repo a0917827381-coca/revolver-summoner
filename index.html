@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=10.1" />
+  <link rel="manifest" href="manifest.json?v=11.0" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=10.1" />
+  <link rel="stylesheet" href="css/style.css?v=11.0" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -98,28 +98,16 @@
     })();
   </script>
   <div class="phone">
-    <!-- Ritual Asset Preloader -->
+    <!-- Ritual Asset Preloader (Custom Dark Gothic Revolver Emblem -> Auto-enters Unified Home Hub) -->
     <div class="preloader" id="preloader">
-      <div class="loader-ring" id="loaderRing">
-        <div class="loader-dot" data-i="0"></div>
-        <div class="loader-dot" data-i="1"></div>
-        <div class="loader-dot" data-i="2"></div>
-        <div class="loader-dot" data-i="3"></div>
-        <div class="loader-dot" data-i="4"></div>
-        <div class="loader-dot" data-i="5"></div>
-        <div class="loader-core">🔫</div>
+      <div class="loader-emblem-stage">
+        <div class="loader-halo"></div>
+        <img src="assets/ui/home_emblem.png" class="loader-emblem-img" alt="六膛鎮魂場" />
       </div>
       <div class="loader-title">六膛鎮魂場</div>
-      <div class="loader-sub" id="loaderStatus">正在喚醒深淵古神… 0 / 73 (0%)</div>
+      <div class="loader-sub" id="loaderStatus">正在喚醒深淵古神… 0%</div>
       <div class="loader-bar-wrap">
         <div class="loader-bar-fill" id="loaderBarFill" style="width:0%;"></div>
-      </div>
-      <div class="loader-btns hidden" id="loaderBtns">
-        <button class="primary-btn loader-resume hidden" id="btnResumeRun">▶ 繼續對局</button>
-        <button class="primary-btn loader-enter" id="btnEnterGame">🩸 第一章：六膛鎮魂場（5空1實）</button>
-        <button class="primary-btn loader-ch2" id="btnEnterCh2" disabled>🔒 第二章：未解鎖（通關第一章第 6 戰開啟）</button>
-        <button class="primary-btn loader-ch3 hidden" id="btnEnterCh3" disabled>🔒 第三章：未解鎖（通關第二章第 6 戰開啟）</button>
-        <button class="secondary-btn loader-sanctum" id="btnOpenSanctum">🕯️ 鎮魂培育室（梯隊・血脈・存檔）</button>
       </div>
     </div>
 
@@ -137,11 +125,11 @@
           </div>
         </div>
         <div class="hud-right-v8">
-          <button class="pill soul-pill soul-btn" id="hudSouls" title="鎮魂培育室＆劇情回顧">🕯️ 45▾</button>
           <span class="pill stage-pill" id="hudStage">1/6</span>
-          <button class="icon-btn sm" id="btnFullscreen" title="全螢幕">⛶</button>
-          <button class="icon-btn sm" id="btnSound" title="音效">🔊</button>
-          <button class="icon-btn sm" id="btnHelp" title="規則">？</button>
+          <button class="icon-btn sm home-icon-btn" id="btnHome" title="返回主大廳 Home"></button>
+          <button class="icon-btn sm" id="btnFullscreen" title="全螢幕"></button>
+          <button class="icon-btn sm" id="btnSound" title="音效"></button>
+          <button class="icon-btn sm" id="btnHelp" title="規則"></button>
         </div>
       </div>
       <div class="hud-v8-sub">
@@ -229,25 +217,52 @@
       <button class="secondary-btn hidden" id="ovBtn2">重新開局</button>
     </div>
 
-    <!-- Sanctum of Soul Raising (Meta-Progression Overlay) -->
-    <div class="sanctum-overlay" id="sanctumOverlay">
+    <!-- Unified Dark-Gothic Home Hub (Replaces Separate Boot Menu & Sanctum) -->
+    <div class="sanctum-overlay home-hub" id="sanctumOverlay">
       <div class="sanctum-bg"></div>
       <div class="sanctum-inner">
-        <header class="sanctum-head">
-          <div class="sanctum-title">🕯️ 鎮魂培育室</div>
-          <div class="sanctum-souls" id="sanctumSouls">🕯️ 45</div>
+        <header class="sanctum-head home-head">
+          <div class="home-brand-group">
+            <img src="assets/ui/home_emblem.png" class="home-mini-emblem" alt="" />
+            <div class="sanctum-title" id="homeHeaderTitle">六膛鎮魂場</div>
+          </div>
+          <div class="home-head-right">
+            <div class="sanctum-souls" id="sanctumSouls"></div>
+            <button class="icon-btn sm home-fs-btn" id="btnHomeFullscreen" title="全螢幕"></button>
+          </div>
         </header>
-        <div class="sanctum-tabs">
-          <button class="stab active" id="tabMonsters">🧬 梯隊</button>
-          <button class="stab" id="tabTalents">🩸 血脈</button>
-          <button class="stab" id="tabStory">📖 劇情</button>
-          <button class="stab" id="tabSave">💾 存檔</button>
+        <div class="sanctum-body home-body" id="sanctumBody"></div>
+        <nav class="home-bottom-nav" id="homeNavBar" aria-label="主選單導覽">
+          <button class="hnav-btn active" id="tabCampaign" data-tab="campaign"></button>
+          <button class="hnav-btn" id="tabMonsters" data-tab="monsters"></button>
+          <button class="hnav-btn" id="tabTalents" data-tab="talents"></button>
+          <button class="hnav-btn" id="tabStory" data-tab="story"></button>
+          <button class="hnav-btn" id="tabSave" data-tab="save"></button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Gorgeous Monster Detail & Upgrade Showcase Modal -->
+    <div class="modal-bg md-modal-bg" id="monsterDetailModal">
+      <div class="modal md-card" id="mdCard">
+        <button class="md-close-btn" id="btnCloseMonsterDetail" aria-label="關閉"></button>
+        <div class="md-hero" id="mdHero">
+          <div class="md-aura" id="mdAura"></div>
+          <div class="md-burst-layer" id="mdBurstLayer"></div>
+          <div class="md-tier-badge" id="mdTierBadge"></div>
+          <div class="md-sprite-wrap" id="mdSpriteWrap">
+            <img id="mdSprite" class="md-sprite" src="" alt="" />
+          </div>
+          <div class="md-lv-float" id="mdLvFloat"></div>
+          <div class="md-name-row">
+            <h3 class="md-name" id="mdName"></h3>
+            <span class="md-lv-pill" id="mdLvPill"></span>
+          </div>
+          <p class="md-lore" id="mdLore"></p>
         </div>
-        <div class="sanctum-body" id="sanctumBody"></div>
-        <div class="sanctum-foot">
-          <button class="primary-btn hidden" id="btnSanctumResume">↩️ 返回目前對局</button>
-          <button class="primary-btn" id="btnSanctumStart">🩸 帶著目前梯隊踏入鎮魂場！</button>
-        </div>
+        <div class="md-stats-grid" id="mdStatsGrid"></div>
+        <div class="md-skills-box" id="mdSkillsBox"></div>
+        <div class="md-actions" id="mdActions"></div>
       </div>
     </div>
   </div>
@@ -294,6 +309,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=10.1"></script>
+  <script type="module" src="js/main.js?v=11.0"></script>
 </body>
 </html>

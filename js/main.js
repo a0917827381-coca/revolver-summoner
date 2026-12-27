@@ -1,14 +1,15 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=10.1';
-import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=10.1';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=10.1';
-import { drawRandomCommands } from './data/commands.js?v=10.1';
-import { getBossBanter } from './data/bossDialogue.js?v=10.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=10.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=10.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=10.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=10.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=11.0';
+import { getStagesForChapter, getAffixesForChapter } from './data/stages.js?v=11.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from './data/story.js?v=11.0';
+import { drawRandomCommands } from './data/commands.js?v=11.0';
+import { getBossBanter } from './data/bossDialogue.js?v=11.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=11.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=11.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=11.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=11.0';
+import { ICONS } from './ui/icons.js?v=11.0';
 import {
   el,
   setLog,
@@ -18,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=10.1';
+} from './ui/hud.js?v=11.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -30,8 +31,8 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=10.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=10.1';
+} from './core/roulette.js?v=11.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=11.0';
 
 let animId = null;
 let lastTs = 0;
@@ -166,10 +167,15 @@ function openSanctumScreen(allowResume = false) {
       () => {
         state.phase = prevPhase;
         updateUI();
-      }
+      },
+      { tab: 'campaign', isLiveResume: true }
     );
   } else {
-    openSanctum((st = 1) => initGame(false, st), loadRunProgress() ? () => resumeSavedRun() : null);
+    openSanctum(
+      (st = 1) => initGame(false, st),
+      loadRunProgress() ? () => resumeSavedRun() : null,
+      { tab: 'campaign', isLiveResume: false }
+    );
   }
 }
 
@@ -472,26 +478,32 @@ el.canvas.addEventListener('click', e => {
   updateUI();
 });
 
-if (el.hudSouls) {
-  el.hudSouls.addEventListener('click', () => {
+// 全站首次觸控即解鎖音效
+window.addEventListener('pointerdown', () => unlockAudio(), { once: true });
+
+if (el.btnHome) {
+  el.btnHome.innerHTML = ICONS.home;
+  el.btnHome.addEventListener('click', () => {
     if (state.shotSeq || state.busy || state.phase === 'BATTLE' || state.phase === 'LOADING') return;
     SFX.click();
     openSanctumScreen(state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE');
   });
 }
 
-if (el.btnFullscreen) {
+const fsButtons = [el.btnFullscreen, el.btnHomeFullscreen].filter(Boolean);
+if (fsButtons.length) {
   const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true;
   if (isStandalone) {
-    el.btnFullscreen.classList.add('hidden');
+    fsButtons.forEach(b => b.classList.add('hidden'));
   } else {
     const syncFsIcon = () => {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      el.btnFullscreen.textContent = fsEl ? '⤢' : '⛶';
+      fsButtons.forEach(b => { b.innerHTML = fsEl ? ICONS.fullscreenExit : ICONS.fullscreen; });
     };
+    syncFsIcon();
     document.addEventListener('fullscreenchange', syncFsIcon);
     document.addEventListener('webkitfullscreenchange', syncFsIcon);
-    el.btnFullscreen.addEventListener('click', () => {
+    const onFsClick = () => {
       SFX.click();
       const docEl = document.documentElement;
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -501,19 +513,26 @@ if (el.btnFullscreen) {
         Promise.resolve(exit.call(document)).catch(() => {});
       } else if (req) {
         Promise.resolve(req.call(docEl)).catch(() => {
-          setLog('📱 此瀏覽器限制網頁全螢幕，請用「分享 → 加入主畫面」開啟真全螢幕！', 3400);
+          setLog('此瀏覽器限制網頁全螢幕，請用「分享 → 加入主畫面」開啟真全螢幕！', 3400);
         });
       } else {
-        setLog('📱 iPhone 請點 Safari「分享 → 加入主畫面」，從桌面開啟即為原生真全螢幕！', 3600);
+        setLog('iPhone 請點 Safari「分享 → 加入主畫面」，從桌面開啟即為原生真全螢幕！', 3600);
       }
-    });
+    };
+    fsButtons.forEach(b => b.addEventListener('click', onFsClick));
   }
 }
 
-el.btnSound.addEventListener('click', () => {
-  const on = toggleSound();
-  el.btnSound.textContent = on ? '🔊' : '🔇';
-});
+if (el.btnSound) {
+  el.btnSound.innerHTML = ICONS.soundOn;
+  el.btnSound.addEventListener('click', () => {
+    const on = toggleSound();
+    el.btnSound.innerHTML = on ? ICONS.soundOn : ICONS.soundOff;
+  });
+}
+if (el.btnHelp) {
+  el.btnHelp.innerHTML = ICONS.help;
+}
 el.btnHelp.addEventListener('click', () => el.helpModal.classList.add('open'));
 el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.remove('open'));
 el.helpModal.addEventListener('click', e => { if (e.target === el.helpModal) el.helpModal.classList.remove('open'); });
@@ -561,89 +580,23 @@ setStageEndChecker(checkStageEnd);
   const preloader = document.getElementById('preloader');
   const loaderStatus = document.getElementById('loaderStatus');
   const loaderBarFill = document.getElementById('loaderBarFill');
-  const loaderBtns = document.getElementById('loaderBtns');
-  const btnEnter = document.getElementById('btnEnterGame');
-  const btnSanctum = document.getElementById('btnOpenSanctum');
-  const dots = Array.from(document.querySelectorAll('.loader-dot'));
 
   preloadAllMonsterAssets((loaded, total) => {
     const pct = Math.round((loaded / Math.max(1, total)) * 100);
     if (loaderBarFill) loaderBarFill.style.width = `${pct}%`;
-    if (loaderStatus) loaderStatus.textContent = `正在喚醒深淵古神… ${loaded} / ${total} (${pct}%)`;
-    const litCount = Math.floor((loaded / Math.max(1, total)) * 6);
-    dots.forEach((d, idx) => d.classList.toggle('lit', idx < litCount));
+    if (loaderStatus) loaderStatus.textContent = `正在喚醒深淵古神… ${pct}%`;
   }).then(() => {
-    dots.forEach(d => d.classList.add('lit'));
-    if (loaderStatus) loaderStatus.textContent = `古神祭壇與骨骼已全數覺醒（持有 🕯️ ${state.meta.souls} 鎮魂幣）`;
-    if (loaderBtns) loaderBtns.classList.remove('hidden');
-    const btnResumeRun = document.getElementById('btnResumeRun');
-    const savedRun = loadRunProgress();
-    if (btnResumeRun) {
-      if (savedRun) {
-        const chTag = savedRun.chapter === 3 ? '第三章' : (savedRun.chapter === 2 ? '第二章' : '第一章');
-        const stTag = savedRun.stage <= 6 ? `第 ${savedRun.stage}/6 戰` : `無盡第 ${savedRun.stage} 戰`;
-        btnResumeRun.textContent = `▶ 繼續對局（${chTag} · ${stTag}）`;
-        btnResumeRun.classList.remove('hidden');
-        btnResumeRun.onclick = () => {
-          unlockAudio();
-          if (preloader) preloader.classList.add('done');
-          resumeSavedRun();
-        };
-      } else {
-        btnResumeRun.classList.add('hidden');
-      }
-    }
-    if (btnEnter) {
-      btnEnter.onclick = () => {
-        unlockAudio();
-        state.chapter = 1;
-        if (preloader) preloader.classList.add('done');
-        initGame(false);
-      };
-    }
-    const btnEnterCh2 = document.getElementById('btnEnterCh2');
-    if (btnEnterCh2) {
-      btnEnterCh2.classList.remove('hidden');
-      if (state.meta.unlockedCh2) {
-        btnEnterCh2.disabled = false;
-        btnEnterCh2.textContent = '🚂 第二章：極寒列車（4空2實・雙彈清算）';
-        btnEnterCh2.onclick = () => {
-          unlockAudio();
-          state.chapter = 2;
-          if (preloader) preloader.classList.add('done');
-          initGame(false);
-        };
-      } else {
-        btnEnterCh2.disabled = true;
-        btnEnterCh2.textContent = '🔒 第二章：未解鎖（通關第一章第 6 戰開啟）';
-        btnEnterCh2.onclick = null;
-      }
-    }
-    const btnEnterCh3 = document.getElementById('btnEnterCh3');
-    if (btnEnterCh3) {
-      btnEnterCh3.classList.remove('hidden');
-      if (state.meta.unlockedCh3) {
-        btnEnterCh3.disabled = false;
-        btnEnterCh3.textContent = '🔔 第三章：猩紅鐘樓（3空3實・三彈終審）';
-        btnEnterCh3.onclick = () => {
-          unlockAudio();
-          state.chapter = 3;
-          if (preloader) preloader.classList.add('done');
-          initGame(false);
-        };
-      } else {
-        btnEnterCh3.disabled = true;
-        btnEnterCh3.textContent = '🔒 第三章：未解鎖（通關第二章第 6 戰開啟）';
-        btnEnterCh3.onclick = null;
-      }
-    }
-    if (btnSanctum) {
-      btnSanctum.onclick = () => {
-        unlockAudio();
-        if (preloader) preloader.classList.add('done');
-        openSanctum((st = 1) => initGame(false, st), loadRunProgress() ? () => resumeSavedRun() : null);
-      };
-    }
+    if (loaderBarFill) loaderBarFill.style.width = '100%';
+    if (loaderStatus) loaderStatus.textContent = '古神祭壇已覺醒';
+    // 預載完成直接無縫進入一體化暗黑主大廳（Home）
+    openSanctum(
+      (st = 1) => { unlockAudio(); initGame(false, st); },
+      loadRunProgress() ? () => { unlockAudio(); resumeSavedRun(); } : null,
+      { tab: 'campaign', isLiveResume: false }
+    );
+    setTimeout(() => {
+      if (preloader) preloader.classList.add('done');
+    }, 180);
   });
 
   if (animId) cancelAnimationFrame(animId);

@@ -1,15 +1,17 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=10.1';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=10.1';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=10.1';
-import { SFX } from '../core/audio.js?v=10.1';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=11.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=11.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=11.0';
+import { SFX } from '../core/audio.js?v=11.0';
+import { ICONS } from './icons.js?v=11.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
   hudStage: document.getElementById('hudStage'),
   hudRound: document.getElementById('hudRound'),
-  hudSouls: document.getElementById('hudSouls'),
+  btnHome: document.getElementById('btnHome'),
+  btnHomeFullscreen: document.getElementById('btnHomeFullscreen'),
   btnFullscreen: document.getElementById('btnFullscreen'),
   btnSound: document.getElementById('btnSound'),
   btnHelp: document.getElementById('btnHelp'),
@@ -858,7 +860,7 @@ export function showGameOver(onRestart, onOpenSanctum = null, payout = null) {
 }
 
 export function updateUI() {
-  if (el.hudBrand) el.hudBrand.textContent = state.chapter === 3 ? '🔔 猩紅鐘樓' : (state.chapter === 2 ? '🚂 極寒列車' : '🔫 六膛鎮魂場');
+  if (el.hudBrand) el.hudBrand.innerHTML = state.chapter === 3 ? `${ICONS.ch3}<span>猩紅鐘樓</span>` : (state.chapter === 2 ? `${ICONS.ch2}<span>極寒列車</span>` : `${ICONS.ch1}<span>六膛鎮魂場</span>`);
   const phoneEl = document.querySelector('.phone');
   if (phoneEl) {
     phoneEl.classList.toggle('chapter-2', state.chapter === 2);
@@ -866,7 +868,7 @@ export function updateUI() {
   }
   el.hudStage.textContent = state.stage <= 6 ? `${state.stage}/6` : `無盡${state.stage}`;
   el.hudRound.textContent = `回合 ${state.roundNum}`;
-  if (el.hudSouls) el.hudSouls.textContent = `🕯️ ${state.meta.souls} ▾`;
+  // 鎮魂幣改於主大廳 Home 顯示，戰鬥 HUD 右上角保持乾淨 Home 圖示
 
   if (state.stageSpec) {
     if (state.stageSpec.avatarImg) {
