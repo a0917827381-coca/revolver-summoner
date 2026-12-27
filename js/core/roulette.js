@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=14.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.0';
-import { SFX } from './audio.js?v=14.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=14.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=14.0';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=14.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=14.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=14.1';
+import { SFX } from './audio.js?v=14.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=14.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=14.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=14.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -172,8 +172,6 @@ function resolveShootEnemy(bullet) {
       2400
     );
     setLog(`🎯 砰！！正中紅心！敵方本體 -${dmg} HP${brokenShield > 0 ? '、全敵破盾' : ''}，餘燼 +1，繼續由你行動！`);
-    const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
-    if (eBangLine) showEnemyBubble(eBangLine, 2800);
   } else {
     SFX.dryClick();
     spawnShock(W / 2, H * 0.34, '#94a3b8', 95);

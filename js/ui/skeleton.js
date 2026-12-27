@@ -1,7 +1,7 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=14.0';
+import { MONSTERS } from '../data/monsters.js?v=14.1';
 
 const imageCache = new Map();
 
@@ -324,36 +324,43 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
   let sx = 1;
   let sy = 1;
   let rot = 0;
+  let dx = 0;
   let dy = 0;
 
   if (!u.frozen) {
     if (animState === 'idle') {
       const breath = Math.sin(t * 2.4);
-      sy = 1 + breath * 0.032;
-      sx = 1 - breath * 0.022;
+      sy = 1 + breath * 0.035;
+      sx = 1 - breath * 0.024;
       rot = Math.sin(t * 1.2) * 0.025;
     } else if (animState === 'windup') {
       const crouch = Math.sin(p * Math.PI * 0.5);
-      sy = 1 - crouch * 0.14;
-      sx = 1 + crouch * 0.12;
-      rot = (u.side === 'mine' ? -0.10 : 0.10) * crouch;
+      sy = 1 - crouch * 0.20;
+      sx = 1 + crouch * 0.18;
+      dy = (u.side === 'mine' ? 1 : -1) * crouch * 6;
+      rot = (u.side === 'mine' ? -0.16 : 0.16) * crouch;
     } else if (animState === 'strike') {
       const pop = Math.sin(p * Math.PI);
-      sy = 1 + pop * 0.14;
-      sx = 1 - pop * 0.06;
-      dy = -pop * 16;
-      rot = (u.side === 'mine' ? 0.14 : -0.14) * pop;
+      const lungeDir = u.side === 'mine' ? -1 : 1;
+      sy = 1 + pop * 0.22;
+      sx = 1 - pop * 0.10;
+      dy = lungeDir * pop * 28;
+      rot = (u.side === 'mine' ? 0.20 : -0.20) * pop;
     }
   }
 
   if (u.hitFlash > 0) {
-    sx *= 1 + u.hitFlash * 0.12;
-    sy *= 1 - u.hitFlash * 0.10;
+    const recoilDir = u.side === 'mine' ? 1 : -1;
+    dx += Math.sin(u.hitFlash * 46) * u.hitFlash * 7;
+    dy += recoilDir * u.hitFlash * 13;
+    sx *= 1 + u.hitFlash * 0.20;
+    sy *= 1 - u.hitFlash * 0.16;
+    rot += (u.side === 'mine' ? -0.14 : 0.14) * u.hitFlash;
   }
 
   const faceDir = u.side === 'enemy' ? -1 : 1;
 
-  ctx.translate(u.x, footY + dy);
+  ctx.translate(u.x + dx, footY + dy);
   ctx.rotate(rot);
   ctx.scale(faceDir * sx, sy);
 
@@ -367,7 +374,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
     }
     // 使用 ctx.filter 直接作用於透明底立繪像素，邊緣完全貼合角色輪廓、絕不出現方塊
     if (u.hitFlash > 0.05) {
-      ctx.filter = `brightness(${(1 + u.hitFlash * 0.95).toFixed(2)})`;
+      ctx.filter = `brightness(${(1 + u.hitFlash * 1.45).toFixed(2)}) contrast(${(1 + u.hitFlash * 0.35).toFixed(2)})`;
     } else if (u.frozen) {
       ctx.filter = 'saturate(0.35) brightness(1.16) contrast(1.08)';
     }

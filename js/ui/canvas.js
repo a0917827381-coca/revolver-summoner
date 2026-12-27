@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.0';
-import { starStr } from '../data/monsters.js?v=14.0';
-import { MUTATIONS } from '../data/evolution.js?v=14.0';
-import { SFX } from '../core/audio.js?v=14.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=14.1';
+import { starStr } from '../data/monsters.js?v=14.1';
+import { MUTATIONS } from '../data/evolution.js?v=14.1';
+import { SFX } from '../core/audio.js?v=14.1';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=14.1';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=14.1';
 }
 
 let canvasEl = null;
@@ -725,10 +725,10 @@ function drawShotCinematic() {
     ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
     if (isAimEnemy) {
       ctx.fillStyle = seq.bullet === 'live' ? '#f87171' : '#94a3b8';
-      ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 28);
+      ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 74);
     } else {
       ctx.fillStyle = seq.bullet === 'blank' ? '#6ee7b7' : '#f87171';
-      ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 28);
+      ctx.fillText(seq.bullet === 'blank' ? '⚪ 咔噠！空彈存活！' : '💥 砰！！中彈了！', cx, H - 74);
     }
   }
   ctx.shadowBlur = 0;

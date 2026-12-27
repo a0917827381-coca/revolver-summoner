@@ -1,11 +1,11 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=14.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.0';
-import { SFX } from '../core/audio.js?v=14.0';
-import { ICONS } from './icons.js?v=14.0';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=14.1';
+import { renderTutorialHint } from '../core/tutorial.js?v=14.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=14.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=14.1';
+import { SFX } from '../core/audio.js?v=14.1';
+import { ICONS } from './icons.js?v=14.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -136,6 +136,7 @@ export function setLog(msg, duration = 2300) {
 
 export function showEnemyBubble(text, duration = 2600) {
   if (!text) return;
+  if (el.statusBanner && el.statusBanner.classList.contains('show')) return;
   el.enemyBubble.textContent = text;
   el.enemyBubble.classList.remove('hidden');
   clearTimeout(bubbleTimer);
@@ -1194,7 +1195,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER I CLEARED',
       title: '六膛鎮魂場・制霸',
       epithet: '鎮魂場征服者',
-      bg: 'assets/ui/clear_ch1.jpg?v=14.0',
+      bg: 'assets/ui/clear_ch1.jpg?v=14.1',
       theme: 'ch1',
       unlockTitle: '新章節與系統永久解鎖',
       unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」'
@@ -1203,7 +1204,7 @@ export function showChapterClearScreen({
       eyebrow: 'CHAPTER II CLEARED',
       title: '極寒列車・終點破冰',
       epithet: '極寒終點破冰者',
-      bg: 'assets/ui/clear_ch2.jpg?v=14.0',
+      bg: 'assets/ui/clear_ch2.jpg?v=14.1',
       theme: 'ch2',
       unlockTitle: '最終章與合擊奧義解鎖',
       unlockDesc: '解鎖第三章《猩紅鐘樓》 · 永久開放「一筆劃雙魔合擊」'
@@ -1212,7 +1213,7 @@ export function showChapterClearScreen({
       eyebrow: 'GRAND FINALE CLEARED',
       title: '猩紅鐘樓・終審破滅',
       epithet: '六膛真神',
-      bg: 'assets/ui/clear_ch3.jpg?v=14.0',
+      bg: 'assets/ui/clear_ch3.jpg?v=14.1',
       theme: 'ch3',
       unlockTitle: '全章制霸榮譽印記',
       unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！'

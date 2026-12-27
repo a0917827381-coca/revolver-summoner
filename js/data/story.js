@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=14.0';
+import { state, saveMeta } from '../core/state.js?v=14.1';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -93,7 +93,7 @@ export const STORY_SCENES = {
   stage1_clear: {
     id: 'stage1_clear',
     unlockHint: '擊敗第 1 戰【鐵膽牛仔・阿傑】解鎖',
-    tag: '第一章 · 門檻之外',
+    tag: '第一章・第 1 戰後 · 門檻之外',
     title: '染血的籌碼',
     bg: 'assets/bg/story_prologue.jpg',
     btn: '前往深淵祭壇',
@@ -134,7 +134,7 @@ export const STORY_SCENES = {
   stage2_clear: {
     id: 'stage2_clear',
     unlockHint: '擊敗第 2 戰【鋼鐵馴獸師・老黑】解鎖',
-    tag: '第二章 · 獸籠低語',
+    tag: '第一章・第 2 戰後 · 獸籠低語',
     title: '馴獸師的警告',
     bg: 'assets/bg/story_prologue.jpg',
     btn: '深入內環賭桌',
@@ -220,7 +220,7 @@ export const STORY_SCENES = {
   stage4_clear: {
     id: 'stage4_clear',
     unlockHint: '擊敗第 4 戰【狂沙戰將・巴魯】解鎖',
-    tag: '第四章 · 沙塵與舊神',
+    tag: '第一章・第 4 戰後 · 沙塵與舊神',
     title: '沉睡的底座',
     bg: 'assets/bg/story_midAct.jpg',
     btn: '迎戰頂層守門人',
@@ -400,7 +400,7 @@ export const STORY_SCENES_CH2 = {
   ch2_stage1_clear: {
     id: 'ch2_stage1_clear',
     unlockHint: '擊敗第二章第 1 戰【凍傷檢票員・哈克】解鎖',
-    tag: '第二卷第一章 · 末節貨廂',
+    tag: '第二章・第 1 戰後 · 末節貨廂',
     title: '無票者的代價',
     bg: 'assets/bg/story_ch2_intro.jpg',
     btn: '前往三等客廂',
@@ -435,7 +435,7 @@ export const STORY_SCENES_CH2 = {
   ch2_stage2_clear: {
     id: 'ch2_stage2_clear',
     unlockHint: '擊敗第二章第 2 戰【霜刃流浪漢・艾琳】解鎖',
-    tag: '第二卷第二章 · 三等客廂',
+    tag: '第二章・第 2 戰後 · 三等客廂',
     title: '槍火即體溫',
     bg: 'assets/bg/story_ch2_intro.jpg',
     btn: '推開餐車鐵門',
@@ -515,7 +515,7 @@ export const STORY_SCENES_CH2 = {
   ch2_stage4_clear: {
     id: 'ch2_stage4_clear',
     unlockHint: '擊敗第二章第 4 戰【焦炭火夫・巴爾】解鎖',
-    tag: '第二卷第四章 · 鍋爐與貴賓廊',
+    tag: '第二章・第 4 戰後 · 鍋爐與貴賓廊',
     title: '沸騰的餘燼',
     bg: 'assets/bg/story_ch2_vip.jpg',
     btn: '踏入貴賓臥廂',
