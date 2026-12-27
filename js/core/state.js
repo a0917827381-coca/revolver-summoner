@@ -177,7 +177,7 @@ export function resetSeenStories() {
   saveMeta();
 }
 
-/** 依本局勝場、勇氣空槍與孤注一擲次數結算並發放永久「🕯️ 鎮魂幣」 */
+/** 依本局勝場、勇氣空槍與射敵決鬥次數結算並發放永久「🕯️ 鎮魂幣」 */
 export function grantRunSouls(isVictory = false) {
   const fromWins = state.stats.wins * 22;
   const fromBlanks = state.stats.blanks * 4;

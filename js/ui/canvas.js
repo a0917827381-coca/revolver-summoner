@@ -1,15 +1,15 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.4';
-import { starStr } from '../data/monsters.js?v=13.4';
-import { MUTATIONS } from '../data/evolution.js?v=13.4';
-import { SFX } from '../core/audio.js?v=13.4';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=13.5';
+import { starStr } from '../data/monsters.js?v=13.5';
+import { MUTATIONS } from '../data/evolution.js?v=13.5';
+import { SFX } from '../core/audio.js?v=13.5';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=13.5';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=13.5';
 }
 
 let canvasEl = null;

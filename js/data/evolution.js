@@ -51,9 +51,9 @@ export const MUTATIONS = {
     icon: '🔥',
     img: 'assets/mutations/gambler_pact.jpg',
     name: '賭徒血契',
-    tag: '孤注一擲連動',
-    desc: '本輪只要開過「孤注一擲」，登場攻血額外 +35%',
-    shortDesc: '開過孤注攻血 +35%'
+    tag: '射敵連動',
+    desc: '本輪只要發動過「射敵」，登場攻血額外 +35%',
+    shortDesc: '發動射敵攻血 +35%'
   },
   // ===== 第二章《極寒列車・雙彈清算》專屬異變器官 =====
   frost_vein: {

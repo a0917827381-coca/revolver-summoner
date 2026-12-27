@@ -1,16 +1,16 @@
-// 正統左輪生死博弈引擎（v8.5 賭命三連・連開爆發・50% 命運反殺・實彈致死）
-// - 中實彈重罰：-35 HP（三連失手 -45 HP），血量歸零直接致死！己方全隊破盾失魂 -40% 攻、餘燼 -2、最後一隻怪爆散、鮮血反噬幫對手招血靈
-// - 賭命三連開：剩餘空彈 ≥ 3 顆可按，強制連開 3 槍；生還觸發「全隊 +1★ ＋ 餘燼全滿 3/3」
+// 正統左輪生死博弈引擎（v13.5 射敵指槍決鬥・方案D實彈率直召・重傷停動・50% 命運反殺）
+// - 中實彈重罰：-35 HP，血量歸零直接致死；己方全隊失魂 -40% 攻、餘燼 -2、末位怪重傷減半血且本回合無法行動、鮮血反噬幫對手招血靈
+// - 射敵（指槍決鬥）：實彈重創敵方 -32 HP、全敵破盾、餘燼 +1 並保留回合；空彈失手強制交槍且敵方免費召怪
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
-// - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
+// - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.4';
-import { MONSTERS, starMult } from '../data/monsters.js?v=13.4';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.4';
-import { SFX } from './audio.js?v=13.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=13.4';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=13.4';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked } from './state.js?v=13.5';
+import { MONSTERS, starMult } from '../data/monsters.js?v=13.5';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=13.5';
+import { SFX } from './audio.js?v=13.5';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=13.5';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=13.5';
+import { getBossBanter } from '../data/bossDialogue.js?v=13.5';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -147,14 +147,26 @@ function resolveShootEnemy(bullet) {
       }
     });
     state.embers = Math.min(3, state.embers + 1);
+    let boilerHeal = 0;
+    if (state.altarAffix?.id === 'boiler_overdrive') {
+      const prevHp = state.playerHp;
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
+      boilerHeal = state.playerHp - prevHp;
+    }
     spawnBurst(W / 2, H * 0.24, '#ef4444', 52);
     spawnBurst(W / 2, H * 0.24, '#fef08a', 24);
     spawnShock(W / 2, H * 0.24, '#ef4444', 180);
     spawnFloat(W / 2, H * 0.26, `🎯 實彈貫穿！敵方 -${dmg} HP`, '#fde047', 19);
-    spawnFloat(W / 2, H * 0.68, `🔥 保留回合！餘燼 +1 (${state.embers}/3)`, '#6ee7b7', 16);
+    spawnFloat(
+      W / 2,
+      H * 0.68,
+      boilerHeal > 0 ? `🔥 保留回合！餘燼 +1 · 鍋爐回血 +${boilerHeal}` : `🔥 保留回合！餘燼 +1 (${state.embers}/3)`,
+      '#6ee7b7',
+      16
+    );
     showStatusBanner(
       '🎯 射敵命中實彈！',
-      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ''} · 餘燼 +1 · 保留回合`,
+      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ''}${boilerHeal > 0 ? ` · 鍋爐 +${boilerHeal} HP` : ''} · 餘燼 +1 · 保留回合`,
       'gold',
       2400
     );
@@ -426,10 +438,7 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
   };
   SFX.heartbeat();
   if (shooter === 'mine') {
-    const shotNo = isBurstShot ? (4 - state.tripleBurstLeft) : 0;
-    setLog(isBurstShot
-      ? `🔥【賭命三連 第 ${shotNo}/3 槍】你死咬牙關連續扣動板機……`
-      : '🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……');
+    setLog('🔫 你舉起左輪，冰冷的槍口緩緩抵向自己……');
   } else {
     setLog(`🔫 ${state.stageSpec.name}把黑鐵槍口抵住了自己的太陽穴……`);
   }
@@ -626,26 +635,7 @@ function applyConsecutiveBlankReward(shooter, streak) {
   }
 }
 
-/** 賭命三連開 3 槍全數空彈生還的大翻盤爆發 */
-function triggerTripleBurstSurvivalBonus() {
-  const { W, H } = viewport;
-  state.myUnits.forEach(u => upgradeUnitStar(u, 1));
-  state.embers = 3;
-  let extraTxt = '';
-  if (state.altarAffix?.id === 'boiler_overdrive') {
-    state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
-    extraTxt = ' · 鍋爐回血 +15 HP';
-  }
-  SFX.cast();
-  spawnShock(W / 2, H * 0.72, '#c084fc', 160);
-  showStatusBanner(
-    '🔥 賭命三連生還！大翻盤爆發！',
-    `全隊 +1★ · 瀕死餘燼全滿 3/3${extraTxt}`,
-    'purple',
-    3200
-  );
-  updateUI();
-}
+// （舊版賭命三連已於 v12.0 改版為「射敵（指槍決鬥）」，鍋爐超載詞綴已改接至射敵命中實彈）
 
 /** 處理 50% 剩兩膛撐過空彈後的「命運反殺」：把最後 1 發必中實彈直接轟向對手！ */
 export function stepCounterShot(dt) {
@@ -791,23 +781,9 @@ export function stepShotSequence(dt) {
       if (onCheckStageEndCb()) return;
     }
 
-    // 2. 處理賭命三連開續射或生還爆發
-    if (wasBurst && shooter === 'mine') {
-      if (bullet === 'live') {
-        state.tripleBurstLeft = 0;
-        state.isTripleBurst = false;
-      } else {
-        state.tripleBurstLeft = Math.max(0, state.tripleBurstLeft - 1);
-        if (state.tripleBurstLeft > 0) {
-          updateUI();
-          pullSelfTrigger('mine', true);
-          return;
-        }
-        // 3 槍全數空彈生還！
-        state.isTripleBurst = false;
-        triggerTripleBurstSurvivalBonus();
-      }
-    }
+    // 舊版賭命三連已移除，保留狀態重置以相容舊存檔
+    state.tripleBurstLeft = 0;
+    state.isTripleBurst = false;
 
     // 3. 若本發剛好撐過「剩 2 膛（1 空 1 實，50% 生死局）」→ 立即銜接「🔫 命運反殺」（含 4 顆開三連存活！）
     if (state.pendingCounterShot) {
