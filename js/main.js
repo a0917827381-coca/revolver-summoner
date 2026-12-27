@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=15.0';
-import { getChapter } from './data/chapters/index.js?v=15.0';
-import { drawRandomCommands } from './data/commands.js?v=15.0';
-import { getBossBanter } from './data/bossDialogue.js?v=15.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=15.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=15.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=15.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=15.0';
-import { ICONS } from './ui/icons.js?v=15.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=15.1';
+import { getChapter } from './data/chapters/index.js?v=15.1';
+import { drawRandomCommands } from './data/commands.js?v=15.1';
+import { getBossBanter } from './data/bossDialogue.js?v=15.1';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=15.1';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=15.1';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=15.1';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=15.1';
+import { ICONS } from './ui/icons.js?v=15.1';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=15.0';
+} from './ui/hud.js?v=15.1';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=15.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=15.0';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=15.0';
+} from './core/roulette.js?v=15.1';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=15.1';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=15.1';
 
 let animId = null;
 let lastTs = 0;
@@ -519,13 +519,60 @@ function findAllyAtClient(clientX, clientY, excludeUid = null) {
   const cx = clientX - r.left;
   const cy = clientY - r.top;
   let best = null;
-  let bestD = 56;
+  let bestD = 74;
   for (const u of state.myUnits) {
     if (u.hp <= 0 || u.uid === excludeUid) continue;
-    const d = Math.hypot(cx - u.x, cy - u.y);
+    const d = Math.hypot(cx - u.x, cy - (u.y - 22));
     if (d < bestD) { bestD = d; best = u; }
   }
   return { unit: best, cx, cy };
+}
+
+function bindSoulLinkPair(unitA, unitB) {
+  if (!unitA || !unitB || unitA.uid === unitB.uid) return false;
+  if (!isSoulLinkReady()) {
+    SFX.click();
+    spawnFloat((unitA.x + unitB.x) / 2, Math.min(unitA.y, unitB.y) - 38, '🔒 需先開 1 發空槍充能！', '#fca5a5', 14);
+    setLog('🔒 雙魔合擊需本回合先開過 1 發空槍充能才能結契！', 2400);
+    updateUI();
+    return false;
+  }
+  state.soulLink = { aUid: unitA.uid, bUid: unitB.uid, triggered: false };
+  markTutStepDone('ch3_soullink');
+  SFX.upgrade();
+  spawnFloat((unitA.x + unitB.x) / 2, Math.min(unitA.y, unitB.y) - 42, '⚡ 雙魔合擊已結契！', '#fde047', 16);
+  setLog(`⚡ 締結雙魔合擊：【${unitA.name} × ${unitB.name}】！開戰時同步發動合體技！`, 2800);
+  updateUI();
+  return true;
+}
+
+if (el.btnSoulLink) {
+  el.btnSoulLink.addEventListener('click', () => {
+    if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return;
+    const living = (state.myUnits || []).filter(u => u.hp > 0);
+    if (!isSoulLinkUnlocked() || living.length < 2) return;
+    if (!isSoulLinkReady()) {
+      SFX.click();
+      spawnFloat(viewport.W / 2, viewport.H * 0.62, '🔒 本回合先開 1 發空槍充能！', '#fca5a5', 14);
+      setLog('🔒 雙魔合擊需本回合先開過 1 發空槍充能才能結契！', 2400);
+      return;
+    }
+    const ranked = [...living].sort((a, b) => ((b.star || 1) * 100 + b.atk) - ((a.star || 1) * 100 + a.atk));
+    if (state.soulLink && !state.soulLink.triggered && ranked.length >= 3) {
+      const pairs = [];
+      for (let i = 0; i < ranked.length; i++) {
+        for (let j = i + 1; j < ranked.length; j++) pairs.push([ranked[i], ranked[j]]);
+      }
+      const curIdx = pairs.findIndex(([a, b]) =>
+        (a.uid === state.soulLink.aUid && b.uid === state.soulLink.bUid) ||
+        (a.uid === state.soulLink.bUid && b.uid === state.soulLink.aUid)
+      );
+      const nextPair = pairs[(curIdx + 1) % pairs.length];
+      bindSoulLinkPair(nextPair[0], nextPair[1]);
+      return;
+    }
+    bindSoulLinkPair(ranked[0], ranked[1]);
+  });
 }
 
 el.canvas.addEventListener('pointerdown', e => {
@@ -534,9 +581,11 @@ el.canvas.addEventListener('pointerdown', e => {
     return;
   }
   if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return;
-  if (!isSoulLinkUnlocked() || state.myUnits.length < 2) return;
+  if (!isSoulLinkUnlocked() || state.myUnits.filter(u => u.hp > 0).length < 2) return;
   const { unit, cx, cy } = findAllyAtClient(e.clientX, e.clientY);
   if (!unit) return;
+  if (e.cancelable) e.preventDefault();
+  try { el.canvas.setPointerCapture(e.pointerId); } catch {}
   state.soulLinkDrag = {
     fromUnit: unit,
     startX: cx,
@@ -555,7 +604,7 @@ window.addEventListener('pointermove', e => {
   const { unit, cx, cy } = findAllyAtClient(e.clientX, e.clientY, d.fromUnit.uid);
   d.x = cx;
   d.y = cy;
-  if (!d.moved && Math.hypot(cx - d.startX, cy - d.startY) > 18) {
+  if (!d.moved && Math.hypot(cx - d.startX, cy - d.startY) > 14) {
     d.moved = true;
     SFX.click();
   }
@@ -568,22 +617,14 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerup', e => {
   const d = state.soulLinkDrag;
   if (!d || (d.pointerId != null && e.pointerId !== d.pointerId)) return;
+  try { el.canvas.releasePointerCapture(e.pointerId); } catch {}
   state.soulLinkDrag = null;
   if (d.moved) {
     suppressNextCanvasClick = true;
     setTimeout(() => { suppressNextCanvasClick = false; }, 80);
-    if (d.hoverUnit && d.hoverUnit.uid !== d.fromUnit.uid) {
-      if (!isSoulLinkReady()) {
-        SFX.click();
-        spawnFloat((d.fromUnit.x + d.hoverUnit.x) / 2, Math.min(d.fromUnit.y, d.hoverUnit.y) - 34, '🔒 需先開 1 發空槍充能！', '#fca5a5', 14);
-        setLog('🔒 雙魔合擊需本回合先開過 1 發空槍充能才能連線！', 2400);
-        updateUI();
-      } else {
-        state.soulLink = { aUid: d.fromUnit.uid, bUid: d.hoverUnit.uid, triggered: false };
-        SFX.upgrade();
-        setLog(`⚡ 締結雙魔合擊：【${d.fromUnit.name} × ${d.hoverUnit.name}】！開戰時同步發動合體技！`, 2800);
-        updateUI();
-      }
+    const targetUnit = d.hoverUnit || findAllyAtClient(e.clientX, e.clientY, d.fromUnit.uid).unit;
+    if (targetUnit && targetUnit.uid !== d.fromUnit.uid) {
+      bindSoulLinkPair(d.fromUnit, targetUnit);
     }
   }
 });

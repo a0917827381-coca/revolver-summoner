@@ -1,16 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=15.0';
-import { starStr } from '../data/monsters.js?v=15.0';
-import { MUTATIONS } from '../data/evolution.js?v=15.0';
-import { SFX } from '../core/audio.js?v=15.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=15.0';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=15.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=15.1';
+import { starStr } from '../data/monsters.js?v=15.1';
+import { MUTATIONS } from '../data/evolution.js?v=15.1';
+import { SFX } from '../core/audio.js?v=15.1';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=15.1';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=15.1';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=15.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=15.1';
 }
 
 let canvasEl = null;
@@ -2441,23 +2441,6 @@ function drawSoulLinkOverlay(W, H, now) {
       ctx.fillText('⚡ 雙魔合擊', mx, my + 3.5);
       ctx.restore();
     }
-  } else if (canDrawPre && !state.soulLinkDrag) {
-    // 尚未結契時的極簡提示（區分「待空槍充能」與「已充能可連線」）
-    const ready = isSoulLinkReady();
-    ctx.save();
-    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = ready
-      ? `rgba(253, 224, 71, ${0.65 + Math.sin(now * 6) * 0.28})`
-      : 'rgba(148, 163, 184, 0.78)';
-    ctx.shadowColor = '#000';
-    ctx.shadowBlur = 5;
-    ctx.fillText(
-      ready ? '⚡ 已空槍充能！拖曳連兩隻我方怪獸 → 締結雙魔合擊' : '🔒 本回合先開 1 發空槍 → 充能「⚡ 雙魔合擊」連線',
-      W / 2,
-      H - 12
-    );
-    ctx.restore();
   }
 
   // 2. 正在一筆劃拖曳連線中
@@ -2471,8 +2454,8 @@ function drawSoulLinkOverlay(W, H, now) {
     ctx.shadowBlur = 14;
     ctx.setLineDash([8, 5]);
     ctx.beginPath();
-    ctx.moveTo(u.x, u.y);
-    ctx.lineTo(drag.hoverUnit ? drag.hoverUnit.x : drag.x, drag.hoverUnit ? drag.hoverUnit.y : drag.y);
+    ctx.moveTo(u.x, u.y - 18);
+    ctx.lineTo(drag.hoverUnit ? drag.hoverUnit.x : drag.x, drag.hoverUnit ? drag.hoverUnit.y - 18 : drag.y);
     ctx.stroke();
     ctx.setLineDash([]);
 

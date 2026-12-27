@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=15.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=15.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=15.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=15.0';
-import { SFX } from '../core/audio.js?v=15.0';
-import { ICONS } from './icons.js?v=15.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=15.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=15.1';
+import { renderTutorialHint } from '../core/tutorial.js?v=15.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=15.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=15.1';
+import { SFX } from '../core/audio.js?v=15.1';
+import { ICONS } from './icons.js?v=15.1';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=15.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -35,6 +35,7 @@ export const el = {
   canvas: document.getElementById('gameCanvas'),
   oddsPill: document.getElementById('oddsPill'),
   affixBar: document.getElementById('affixBar'),
+  btnSoulLink: document.getElementById('btnSoulLink'),
   ammoTxt: document.getElementById('ammoTxt'),
   pctTxt: document.getElementById('pctTxt'),
   rosterGrid: document.getElementById('rosterGrid'),
@@ -677,9 +678,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=15.0" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}?v=15.1" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=15.0" alt="${def.name}" onerror="this.style.display='none';" />
+          <img class="tc-mon-badge" src="${def.parts.head}?v=15.1" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -703,7 +704,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}?v=15.0" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img star" src="${def.parts.head}?v=15.1" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
@@ -1180,6 +1181,33 @@ export function updateUI() {
     });
   }
 
+  if (el.btnSoulLink) {
+    const livingAllies = (state.myUnits || []).filter(u => u.hp > 0);
+    const showSoulLink = (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')
+      && isSoulLinkUnlocked()
+      && livingAllies.length >= 2
+      && !state.shotSeq
+      && !state.busy;
+    if (showSoulLink) {
+      el.btnSoulLink.classList.remove('hidden', 'mode-ready', 'mode-locked', 'mode-linked');
+      const hasValidLink = state.soulLink && !state.soulLink.triggered
+        && livingAllies.some(u => u.uid === state.soulLink.aUid)
+        && livingAllies.some(u => u.uid === state.soulLink.bUid);
+      if (hasValidLink) {
+        el.btnSoulLink.classList.add('mode-linked');
+        el.btnSoulLink.innerHTML = `<span>⚡ 合擊已結契</span><span class="sl-sub">${livingAllies.length >= 3 ? '點擊換組／拖曳' : '開戰同步觸發'}</span>`;
+      } else if (isSoulLinkReady()) {
+        el.btnSoulLink.classList.add('mode-ready');
+        el.btnSoulLink.innerHTML = '<span>⚡ 雙魔合擊</span><span class="sl-sub">一鍵結契／拖曳</span>';
+      } else {
+        el.btnSoulLink.classList.add('mode-locked');
+        el.btnSoulLink.innerHTML = '<span>🔒 雙魔合擊</span><span class="sl-sub">先開 1 空槍充能</span>';
+      }
+    } else {
+      el.btnSoulLink.classList.add('hidden');
+    }
+  }
+
   renderTutorialHint();
 }
 
@@ -1207,14 +1235,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=15.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=15.1`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=15.0` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=15.1` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

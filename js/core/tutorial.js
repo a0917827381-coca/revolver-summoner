@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=15.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=15.1';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -135,7 +135,7 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch3_soullink',
         badge: '新操作：雙魔合擊',
-        text: '用手指在兩隻我方怪之間畫一條線，開戰將觸發【血契降神】！'
+        text: '點右側【⚡ 雙魔合擊】或在兩隻我方怪之間畫線，開戰觸發【血契降神】！'
       };
     }
     if (state.soulLink) {

@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=15.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=15.0';
-import { getChapter } from '../data/chapters/index.js?v=15.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=15.0';
-import { SFX } from './audio.js?v=15.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=15.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=15.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=15.0';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=15.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=15.1';
+import { getChapter } from '../data/chapters/index.js?v=15.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=15.1';
+import { SFX } from './audio.js?v=15.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=15.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=15.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=15.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -868,9 +868,6 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
-      if (state.myRoundBlanks === 1 && isSoulLinkUnlocked() && state.myUnits.length >= 2) {
-        spawnFloat(viewport.W / 2, viewport.H * 0.72, '⚡ 雙魔合擊充能完成！', '#fde047', 16);
-      }
       const isBrink = liveProbBefore >= 0.5;
       const ch3Bonus = getChapter(state.chapter).mechanics.extraBlankEmber || 0;
       const eclipseBonus = (affix === 'blood_eclipse' && isBrink) ? 1 : 0;
@@ -906,6 +903,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         ? (tierIdx === 2 ? '🔥 高危賭命・直召王牌' : '⚡ 險境勇氣・直召菁英')
         : (tierIdx === 2 ? '🔥 連開試煉・王牌降臨' : '');
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || [], { ritualTag });
+      const livingAfter = state.myUnits.filter(u => u.hp > 0).length;
+      if (isSoulLinkUnlocked() && state.myRoundBlanks >= 1 && !state.soulLink && livingAfter >= 2 && (state.myRoundBlanks === 1 || livingAfter === 2)) {
+        spawnFloat(viewport.W / 2, viewport.H * 0.56, '⚡ 雙魔合擊充能完成！點右側按鈕或拖曳結契', '#fde047', 14);
+      }
       if (boostedByProb && res.unit) {
         const boostLabel = tierIdx === 2 ? '🔥 高危直召王牌！' : '⚡ 險境直召菁英！';
         spawnFloat(res.unit.homeX, res.unit.homeY - 82, boostLabel, tierIdx === 2 ? '#fde047' : '#7dd3fc', 16);
