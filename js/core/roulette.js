@@ -4,13 +4,13 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈（含 4 顆開三連存活）：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, isSoulLinkUnlocked } from './state.js?v=11.2';
-import { MONSTERS, starMult } from '../data/monsters.js?v=11.2';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=11.2';
-import { SFX } from './audio.js?v=11.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=11.2';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=11.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=11.2';
+import { state, spawnBurst, spawnShock, spawnFloat, isSoulLinkUnlocked } from './state.js?v=12.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=12.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=12.0';
+import { SFX } from './audio.js?v=12.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=12.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=12.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=12.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -28,7 +28,7 @@ function getUnitDisplayName(monId, star) {
   return (MONSTERS[monId] || MONSTERS.blood).name;
 }
 
-function upgradeUnitStar(u, addStars = 1) {
+export function upgradeUnitStar(u, addStars = 1) {
   if (!u) return;
   const def = MONSTERS[u.monId] || MONSTERS.blood;
   const prevStar = u.star || 1;
@@ -70,23 +70,109 @@ export function getRemainingAmmo() {
   return { remTotal, remLive, remBlanks };
 }
 
-/** 賭命三連開條件：剩餘空彈必須 ≥ 3 顆（1 實彈需剩 ≥ 4 顆；2 實彈需剩 ≥ 5 顆），確保一定有活命機會 */
-export function canUseTripleBurst() {
-  if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
-  if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
-  const { remBlanks } = getRemainingAmmo();
-  return remBlanks >= 3;
+/** 方案 D：依「當下實彈率」與「本輪連開次數」取較高者決定空彈召喚階級（0=先鋒, 1=菁英, 2=王牌） */
+export function getNextBlankSummonTierIdx(liveProbOverride = null, shotsOverride = null) {
+  let liveProb = liveProbOverride;
+  if (liveProb === null) {
+    const { remTotal, remLive } = getRemainingAmmo();
+    liveProb = remTotal > 0 ? remLive / remTotal : 0;
+  }
+  const probTierIdx = liveProb >= 0.5 ? 2 : (liveProb >= 0.35 ? 1 : 0);
+  const streakTierIdx = Math.min(2, shotsOverride !== null ? shotsOverride : (state.myShotsThisTurn || 0));
+  return Math.max(probTierIdx, streakTierIdx);
 }
 
-export function triggerTripleBurst() {
-  if (!canUseTripleBurst()) return;
-  state.isTripleBurst = true;
-  state.tripleBurstLeft = 3;
+/** 射敵（對敵開槍／指槍決鬥）：玩家輪盤回合尚有子彈即可調轉槍口射向 Boss */
+export function canShootEnemy() {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
+  if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
+  const { remTotal } = getRemainingAmmo();
+  return remTotal > 0;
+}
+
+export function shootEnemyTrigger() {
+  if (!canShootEnemy()) return;
+  hideEnemyBubble();
+  state.selectedUnitUid = null;
+  state.busy = true;
   state.usedAllInThisRound = true;
   state.stats.allIns = (state.stats.allIns || 0) + 1;
-  SFX.cast();
-  showStatusBanner('🔥 賭命三連開啟動！', '強制連扣 3 槍 · 生還全隊 +1★ 且餘燼全滿', 'purple', 2400);
-  pullSelfTrigger('mine', true);
+
+  const bullet = state.chambers[state.chamberIdx];
+  const { remTotal: remBefore, remLive: remLiveBefore } = getRemainingAmmo();
+
+  state.shotSeq = {
+    shooter: 'mine',
+    target: 'enemy',
+    bullet,
+    isBurstShot: false,
+    remBefore,
+    remLiveBefore,
+    liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
+    t: 0,
+    resolveT: 0.92,
+    resolved: false,
+    ticksDone: 0,
+    hb2Played: false,
+    cockPlayed: false,
+    qte: null
+  };
+  SFX.hammerCock();
+  setLog('🎯 你調轉黑鐵槍口，冷冷對準了對手……');
+  updateUI();
+}
+
+function resolveShootEnemy(bullet) {
+  const { W, H } = viewport;
+  state.chamberIdx += 1;
+  state.cylTargetAngle += Math.PI / 3;
+
+  if (bullet === 'live') {
+    SFX.bangLoud();
+    state.shake = 1.25;
+    state.bloodVignette = 0.42;
+    const dmg = 32;
+    state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    let brokenShield = 0;
+    state.enemyUnits.forEach(u => {
+      if (u.shield > 0) {
+        brokenShield += u.shield;
+        u.shield = 0;
+        u.hitFlash = 1;
+        spawnBurst(u.homeX, u.homeY, '#fde047', 14);
+      }
+    });
+    state.embers = Math.min(3, state.embers + 1);
+    spawnBurst(W / 2, H * 0.24, '#ef4444', 52);
+    spawnBurst(W / 2, H * 0.24, '#fef08a', 24);
+    spawnShock(W / 2, H * 0.24, '#ef4444', 180);
+    spawnFloat(W / 2, H * 0.26, `🎯 實彈貫穿！敵方 -${dmg} HP`, '#fde047', 19);
+    spawnFloat(W / 2, H * 0.68, `🔥 保留回合！餘燼 +1 (${state.embers}/3)`, '#6ee7b7', 16);
+    showStatusBanner(
+      '🎯 射敵命中實彈！',
+      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ''} · 餘燼 +1 · 保留回合`,
+      'gold',
+      2400
+    );
+    setLog(`🎯 砰！！正中紅心！敵方本體 -${dmg} HP${brokenShield > 0 ? '、全敵破盾' : ''}，餘燼 +1，繼續由你行動！`);
+    const eBangLine = getBossBanter(state.chapter, state.stage, 'enemyBang') || state.stageSpec.quotes?.onSelfBang;
+    if (eBangLine) showEnemyBubble(eBangLine, 2800);
+  } else {
+    SFX.dryClick();
+    spawnShock(W / 2, H * 0.34, '#94a3b8', 95);
+    const eTier = Math.min(2, state.enemyShotsThisTurn || 0);
+    const monId = state.stageSpec.roster[eTier];
+    const res = spawnMonster('enemy', monId, 1, state.stageSpec.scale || 1, 0);
+    spawnFloat(W / 2, H * 0.34, '💨 空彈失手！強制交槍', '#f87171', 18);
+    showStatusBanner(
+      '💨 射敵空彈失手！',
+      `強制讓出回合 · 對手免費召喚【${res.unit.name}】`,
+      'crimson',
+      2500
+    );
+    setLog(`💨 咔噠……竟然是空彈！你失手讓出回合，對手趁機免費召出【${res.unit.name}】！`);
+  }
+  updateUI();
 }
 
 export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = []) {
@@ -534,8 +620,11 @@ export function stepShotSequence(dt) {
   seq.t += dt;
 
   const fast = seq.isBurstShot;
-  const resolveT = fast ? 0.82 : 1.30;
-  const endT = seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (fast ? 1.22 : 1.85);
+  const isAimEnemy = seq.target === 'enemy';
+  const resolveT = seq.resolveT || (fast ? 0.82 : 1.30);
+  const endT = isAimEnemy
+    ? (seq.bullet === 'live' ? 1.85 : 1.55)
+    : (seq.bullet === 'live' ? (fast ? 1.95 : 2.25) : (fast ? 1.22 : 1.85));
 
   if (seq.t >= 0.25 && seq.t < resolveT - 0.35) {
     const targetTicks = Math.floor((seq.t - 0.25) / 0.08) + 1;
@@ -558,16 +647,52 @@ export function stepShotSequence(dt) {
 
   if (!seq.resolved && seq.t >= resolveT) {
     seq.resolved = true;
-    resolveTriggerPull(seq.shooter, seq.bullet, seq.isBurstShot, seq.liveProbBefore, seq.remBefore, seq.remLiveBefore);
+    if (isAimEnemy) {
+      resolveShootEnemy(seq.bullet);
+    } else {
+      resolveTriggerPull(seq.shooter, seq.bullet, seq.isBurstShot, seq.liveProbBefore, seq.remBefore, seq.remLiveBefore);
+    }
   }
 
   if (seq.t >= endT) {
     const shooter = seq.shooter;
     const bullet = seq.bullet;
     const wasBurst = seq.isBurstShot;
+    const wasAimEnemy = seq.target === 'enemy';
     state.shotSeq = null;
     state.busy = false;
     if (shooter === 'mine') state.allIn = false;
+
+    if (wasAimEnemy) {
+      if ((state.playerHp <= 0 || state.enemyHp <= 0) && onCheckStageEndCb) {
+        if (onCheckStageEndCb()) return;
+      }
+      const { remTotal, remLive } = getRemainingAmmo();
+      if (remTotal === 0 || (remTotal > 0 && remTotal === remLive)) {
+        setLog(remLive > 1
+          ? `🔥 剩餘 ${remLive} 膛全是必中實彈！雙方陣容定案，準備開戰！`
+          : '🔥 彈巢清空！雙方陣容定案，準備開戰！');
+        state.nextFirstTurn = bullet === 'live' ? 'mine' : 'enemy';
+        if (onBeginBattleCb) onBeginBattleCb();
+        return;
+      }
+      if (bullet === 'live') {
+        // 射敵命中實彈 → 保留玩家回合！
+        state.turn = 'mine';
+        updateUI();
+        return;
+      }
+      // 射敵空彈失手 → 強制交槍給對手（若對手已交槍則直接開打）
+      state.myPassed = true;
+      if (state.enemyPassed) {
+        if (onBeginBattleCb) onBeginBattleCb();
+      } else {
+        state.turn = 'enemy';
+        state.aiTimer = 1.05;
+        updateUI();
+      }
+      return;
+    }
 
     // 1. 先檢查中實彈是否直接致死（取消鎖 1 血，直接分勝負！）
     if ((state.playerHp <= 0 || state.enemyHp <= 0) && onCheckStageEndCb) {
@@ -679,7 +804,9 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！餘燼 +${emberGain}！`, '#fde047', 18);
       }
 
-      const tierIdx = Math.min(2, state.myShotsThisTurn);
+      const streakTierIdx = Math.min(2, state.myShotsThisTurn);
+      const tierIdx = getNextBlankSummonTierIdx(liveProbBefore, state.myShotsThisTurn);
+      const boostedByProb = tierIdx > streakTierIdx;
       const isFirstBlank = state.myShotsThisTurn === 0;
       state.myShotsThisTurn += 1;
 
@@ -699,6 +826,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       const entry = state.roster[tierIdx];
       const def = MONSTERS[entry.id];
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || []);
+      if (boostedByProb && res.unit) {
+        const boostLabel = tierIdx === 2 ? '🔥 高危直召王牌！' : '⚡ 險境直召菁英！';
+        spawnFloat(res.unit.homeX, res.unit.homeY - 82, boostLabel, tierIdx === 2 ? '#fde047' : '#7dd3fc', 16);
+      }
       if (affix === 'clockwork_accel' && tierIdx >= 1 && res.unit) {
         res.unit.atk = Math.round(res.unit.atk * 1.2);
       }

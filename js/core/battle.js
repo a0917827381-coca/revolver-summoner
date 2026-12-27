@@ -1,15 +1,15 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=11.2';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=11.2';
-import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=11.2';
-import { SFX } from './audio.js?v=11.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=11.2';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=11.2';
-import { setLog, updateUI, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=11.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=11.2';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=11.2';
-import { startRouletteRound } from './roulette.js?v=11.2';
+import { state, isSnipeUnlocked, saveMeta, unlockNextStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, saveBestStage, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=12.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=12.0';
+import { STORY_SCENES, STORY_SCENES_CH2, STORY_SCENES_CH3 } from '../data/story.js?v=12.0';
+import { SFX } from './audio.js?v=12.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=12.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=12.0';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=12.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=12.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=12.0';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=12.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -732,6 +732,74 @@ function resolveMonsterStrike(u, anim) {
       state.enemyHp = Math.max(0, state.enemyHp - 22);
       spawnShock(W / 2, 30, '#fde047', 95);
       spawnFloat(W / 2, 40, '⚡ 雙輸出連攜貫穿 -22！', '#fde047', 18);
+    }
+
+    // 方案 F：雙魔合擊「血契降神」＆「王牌共鳴升星」
+    const aceUltMap = {
+      dragon: 'meteor_rain',
+      titan: 'thunder_storm',
+      reaper: 'dark_cross',
+      permafrost_mech: 'ice_lances',
+      fallen_seraph: 'seraph_judgment'
+    };
+    const isUAce = (MONSTERS[u.monId]?.tier || 1) === 3;
+    const isPAce = (MONSTERS[pU.monId]?.tier || 1) === 3;
+    let resonanceAce = null;
+    if (isUAce || isPAce) {
+      // 場上合擊已有王牌 → 王牌共鳴升星！
+      resonanceAce = isUAce ? u : pU;
+      if ((resonanceAce.star || 1) < 3) {
+        upgradeUnitStar(resonanceAce, 1);
+      } else {
+        resonanceAce.atk = Math.round(resonanceAce.atk * 1.25);
+        resonanceAce.shield = (resonanceAce.shield || 0) + 25;
+        resonanceAce.powerFlash = 1.0;
+      }
+      showStatusBanner(
+        '👑 王牌共鳴升星！',
+        `【${resonanceAce.name} ★${resonanceAce.star}】覺醒共振，轟出全場終極奧義！`,
+        'gold',
+        2600
+      );
+    } else if (state.roster && state.roster[2]) {
+      // 雙魔皆非王牌 → 血契降神：裂隙直召我方第 3 槽王牌並轟出全場奧義！
+      const aceEntry = state.roster[2];
+      const aceRes = spawnMonster('mine', aceEntry.id, aceEntry.star || 1, 1, 18, aceEntry.mutations || []);
+      resonanceAce = aceRes.unit;
+      if (resonanceAce) {
+        showStatusBanner(
+          '⚡ 血契降神・王牌降臨！',
+          `【${resonanceAce.name} ★${resonanceAce.star}】破界降臨並施放全場奧義！`,
+          'purple',
+          2600
+        );
+      }
+    }
+    if (resonanceAce) {
+      const ultKind = aceUltMap[resonanceAce.monId] || 'seraph_judgment';
+      spawnUltimateFx(ultKind, oppLaneY, { count: 5, dur: 1.0 });
+      SFX.cast();
+      state.shake = Math.max(state.shake, 0.9);
+      const waveDmg = Math.max(14, Math.round(resonanceAce.atk * 0.68));
+      const aliveFoes = state.enemyUnits.filter(f => f.hp > 0);
+      if (aliveFoes.length > 0) {
+        aliveFoes.forEach(f => {
+          let rem = waveDmg;
+          if (f.shield > 0) {
+            const abs = Math.min(f.shield, rem);
+            f.shield -= abs;
+            rem -= abs;
+          }
+          if (rem > 0) f.hp = Math.max(0, f.hp - rem);
+          f.hitFlash = 1;
+          spawnBurst(f.homeX, f.homeY, '#fde047', 16);
+          spawnFloat(f.homeX, f.homeY - 34, `-${waveDmg}`, '#fde047', 16);
+        });
+      } else {
+        state.enemyHp = Math.max(0, state.enemyHp - waveDmg);
+        spawnShock(W / 2, 34, '#fde047', 110);
+        spawnFloat(W / 2, 46, `👑 王牌奧義 -${waveDmg}！`, '#fde047', 19);
+      }
     }
   }
   if (u.mutations?.includes('blood_chalice')) {

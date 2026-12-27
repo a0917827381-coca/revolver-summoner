@@ -1,10 +1,10 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=11.2';
-import { starStr } from '../data/monsters.js?v=11.2';
-import { MUTATIONS } from '../data/evolution.js?v=11.2';
-import { SFX } from '../core/audio.js?v=11.2';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=11.2';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=12.0';
+import { starStr } from '../data/monsters.js?v=12.0';
+import { MUTATIONS } from '../data/evolution.js?v=12.0';
+import { SFX } from '../core/audio.js?v=12.0';
+import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight } from './skeleton.js?v=12.0';
 
 let canvasEl = null;
 let ctx = null;
@@ -426,6 +426,7 @@ function drawShotCinematic() {
   const { W, H } = viewport;
   const t = seq.t;
   const isMine = seq.shooter === 'mine';
+  const isAimEnemy = seq.target === 'enemy';
   const cx = W / 2;
   const cy = H / 2;
 
@@ -457,7 +458,30 @@ function drawShotCinematic() {
   const shakeAmt = (t >= 0.85 && t < 1.30) ? 5.5 : (t >= 0.35 && t < 0.85 ? 1.8 : 0);
   const jx = (Math.random() - 0.5) * shakeAmt;
   const jy = (Math.random() - 0.5) * shakeAmt;
-  const gunY = isMine ? cy + 8 : cy - 8;
+  const gunY = isAimEnemy ? cy - 34 : (isMine ? cy + 8 : cy - 8);
+
+  if (isAimEnemy) {
+    // 射敵準星鎖定圈（猩紅金十字準星）
+    const lockR = Math.max(36, 118 - Math.min(1, t / 0.85) * 62);
+    ctx.save();
+    ctx.translate(cx, H * 0.24);
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.88)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, lockR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-lockR - 14, 0); ctx.lineTo(-lockR + 12, 0);
+    ctx.moveTo(lockR - 12, 0); ctx.lineTo(lockR + 14, 0);
+    ctx.moveTo(0, -lockR - 14); ctx.lineTo(0, -lockR + 12);
+    ctx.moveTo(0, lockR - 12); ctx.lineTo(0, lockR + 14);
+    ctx.stroke();
+    ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fda4af';
+    ctx.fillText('鎖定對手・指槍決鬥', 0, lockR + 24);
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.translate(cx + jx, gunY + jy);

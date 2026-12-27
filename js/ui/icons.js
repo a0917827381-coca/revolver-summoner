@@ -133,5 +133,11 @@ export const ICONS = {
 
   star: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M12 3.2L14.6 8.8L20.8 9.6L16.2 13.9L17.4 20L12 17L6.6 20L7.8 13.9L3.2 9.6L9.4 8.8L12 3.2Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`,
+
+  crosshair: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="7.4" stroke="#fb7185" stroke-width="1.8"/>
+    <circle cx="12" cy="12" r="2.2" fill="#fde047"/>
+    <path d="M12 2.2V6.2M12 17.8V21.8M2.2 12H6.2M17.8 12H21.8" stroke="#f43f5e" stroke-width="2" stroke-linecap="round"/>
   </svg>`
 };

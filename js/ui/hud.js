@@ -1,10 +1,10 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=11.2';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=11.2';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=11.2';
-import { SFX } from '../core/audio.js?v=11.2';
-import { ICONS } from './icons.js?v=11.2';
+import { state, isSnipeUnlocked, saveMeta } from '../core/state.js?v=12.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=12.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=12.0';
+import { SFX } from '../core/audio.js?v=12.0';
+import { ICONS } from './icons.js?v=12.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -40,6 +40,7 @@ export const el = {
   emberDots: document.getElementById('emberDots'),
   emberStatus: document.getElementById('emberStatus'),
   btnAllIn: document.getElementById('btnAllIn'),
+  allInIco: document.getElementById('allInIco'),
   allInTxt: document.getElementById('allInTxt'),
   logBar: document.getElementById('logBar'),
   statusBanner: document.getElementById('statusBanner'),
@@ -918,8 +919,13 @@ export function updateUI() {
     el.affixBar.classList.add('hidden');
   }
 
-  // 勇氣召喚梯隊（顯示真實頭像＋永久等級加成＋已裝配的異變微章＋3★古神加冕）
-  const nextTierIdx = Math.min(2, state.myShotsThisTurn);
+  if (el.allInIco && !el.allInIco.innerHTML) el.allInIco.innerHTML = ICONS.crosshair;
+
+  // 方案 D：依「當下實彈率」與「本輪連開數」決定下一發空彈召喚階級
+  const liveProbNow = remTotal > 0 ? remLive / remTotal : 0;
+  const probTierIdx = liveProbNow >= 0.5 ? 2 : (liveProbNow >= 0.35 ? 1 : 0);
+  const nextTierIdx = Math.max(probTierIdx, Math.min(2, state.myShotsThisTurn));
+  const tierShortNames = ['先鋒', '菁英', '王牌'];
   el.streakTxt.textContent = `本輪已開 ${state.myShotsThisTurn} 槍`;
   el.rosterGrid.innerHTML = '';
   const tNames = ['第1槍', '第2槍', '第3槍+'];
@@ -975,7 +981,8 @@ export function updateUI() {
   const remTotalNow = Math.max(0, 6 - state.chamberIdx);
   const remLiveNow = state.chambers ? state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length : 0;
   const remBlanksNow = Math.max(0, remTotalNow - remLiveNow);
-  const canTriple = canAct && !isPreBattle && remBlanksNow >= 3;
+  const canShootFoe = canAct && !isPreBattle && remTotalNow > 0;
+  const shootFoeHot = canShootFoe && pct >= 50;
 
   const dots = el.emberDots.querySelectorAll('.ember-dot');
   dots.forEach((d, idx) => d.classList.toggle('lit', idx < state.embers));
@@ -987,12 +994,11 @@ export function updateUI() {
     el.emberStatus.classList.remove('full');
   }
 
-  el.btnAllIn.disabled = !canTriple;
-  el.btnAllIn.classList.toggle('active', Boolean(state.isTripleBurst) && !isPreBattle);
+  el.btnAllIn.disabled = !canShootFoe;
+  el.btnAllIn.classList.toggle('active', shootFoeHot);
+  el.btnAllIn.classList.toggle('ready-hot', shootFoeHot);
   if (el.allInTxt) {
-    el.allInTxt.textContent = state.isTripleBurst
-      ? `連開×${Math.max(1, state.tripleBurstLeft)}`
-      : '三連';
+    el.allInTxt.textContent = '射敵';
   }
 
   const cBtn = el.btnCenterTrigger;
@@ -1053,7 +1059,7 @@ export function updateUI() {
       el.centerMain.textContent = state.isTripleBurst
         ? '賭命連開'
         : (state.myShotsThisTurn === 0 ? '扣板機' : '再一槍');
-      el.centerSub.textContent = `實彈 ${pct}%`;
+      el.centerSub.textContent = `實彈 ${pct}% · 召${tierShortNames[nextTierIdx]}`;
     }
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
     if (el.rightIco) el.rightIco.textContent = '✋';
