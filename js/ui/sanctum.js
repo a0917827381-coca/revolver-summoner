@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=17.3';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.3';
+} from '../core/state.js?v=17.4';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.4';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=17.3';
+} from '../data/chapters/index.js?v=17.4';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=17.3';
-import { SFX } from '../core/audio.js?v=17.3';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.3';
-import { ICONS } from './icons.js?v=17.3';
+} from '../data/evolution.js?v=17.4';
+import { SFX } from '../core/audio.js?v=17.4';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.4';
+import { ICONS } from './icons.js?v=17.4';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -368,7 +368,7 @@ function renderCampaignTab(container) {
     sheet.innerHTML = `
       <div class="hps-head">
         <span>選擇章節與起點關卡</span>
-        <button class="hps-close" type="button" aria-label="關閉">✕</button>
+        <button class="hps-close" type="button" aria-label="關閉">&times;</button>
       </div>
     `;
     sheet.querySelector('.hps-close').onclick = () => {

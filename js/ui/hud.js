@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.3';
-import { renderTutorialHint } from '../core/tutorial.js?v=17.3';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.3';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.3';
-import { SFX } from '../core/audio.js?v=17.3';
-import { ICONS } from './icons.js?v=17.3';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.4';
+import { renderTutorialHint } from '../core/tutorial.js?v=17.4';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.4';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.4';
+import { SFX } from '../core/audio.js?v=17.4';
+import { ICONS } from './icons.js?v=17.4';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.4';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -134,7 +134,7 @@ export function showStatusBanner(title, desc = '', tone = 'gold', duration = 290
 }
 
 export function setLog(msg, duration = 2300) {
-  if (!el.logBar || !msg) return;
+  if (!el.logBar || !msg || state.shotSeq) return;
   if (el.statusBanner && el.statusBanner.classList.contains('show')) {
     clearTimeout(bannerTimer);
     el.statusBanner.classList.remove('show');
@@ -1101,8 +1101,14 @@ export function updateUI() {
     el.emberStatus.classList.remove('full');
   }
 
+  if (state.shotSeq && el.logBar) {
+    clearTimeout(toastTimer);
+    el.logBar.classList.remove('show');
+    el.logBar.classList.add('hidden');
+  }
+  const newbieFirstShotLock = (state.chapter === 1 && state.stage === 1 && state.roundNum === 1 && state.myShotsThisTurn === 0 && !state.meta?.guidedSanctum);
   el.btnAllIn.classList.remove('mode-weakpoint-ready');
-  el.btnAllIn.disabled = !canShootFoe;
+  el.btnAllIn.disabled = !canShootFoe || newbieFirstShotLock;
   el.btnAllIn.classList.toggle('active', shootFoeHot);
   el.btnAllIn.classList.toggle('ready-hot', shootFoeHot);
   if (el.allInTxt) {
@@ -1198,7 +1204,9 @@ export function updateUI() {
       el.centerMain.textContent = state.isTripleBurst
         ? '賭命連開'
         : (state.myShotsThisTurn === 0 ? '扣扳機' : '再一槍');
-      el.centerSub.textContent = `實彈 ${pct}% · 召${tierShortNames[nextTierIdx]}`;
+      el.centerSub.textContent = state.myShotsThisTurn === 0
+        ? '對己試運 · 空彈召怪'
+        : `對己試運 · 實彈 ${pct}%`;
     }
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
     if (el.rightIco) el.rightIco.textContent = '✋';
@@ -1271,14 +1279,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.3`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.4`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.3` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.4` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

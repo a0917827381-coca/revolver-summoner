@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=17.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=17.4';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -60,9 +60,9 @@ export function getActiveTutorialTip() {
         return {
           id: 'ch1_shot1',
           badge: '新手引導 1/3',
-          text: '空彈＝免費召怪！先按下方【扣扳機】試開第一槍',
+          text: '俄羅斯輪盤規則：按【扣扳機】對自己試運！空彈＝免費召怪，實彈＝自己扣血',
           targetBtn: 'center',
-          arrowLabel: '點這裡扣扳機！'
+          arrowLabel: '點這裡對己試運！'
         };
       }
       if (state.myShotsThisTurn >= 1 && !doneSet.has('ch1_shot2')) {

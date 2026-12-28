@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.3';
-import { getChapter } from './data/chapters/index.js?v=17.3';
-import { drawRandomCommands } from './data/commands.js?v=17.3';
-import { getBossBanter } from './data/bossDialogue.js?v=17.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.3';
-import { ICONS } from './ui/icons.js?v=17.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.4';
+import { getChapter } from './data/chapters/index.js?v=17.4';
+import { drawRandomCommands } from './data/commands.js?v=17.4';
+import { getBossBanter } from './data/bossDialogue.js?v=17.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.4';
+import { ICONS } from './ui/icons.js?v=17.4';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=17.3';
+} from './ui/hud.js?v=17.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=17.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.3';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.3';
+} from './core/roulette.js?v=17.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.4';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.4';
 
 let animId = null;
 let lastTs = 0;
