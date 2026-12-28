@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=17.7';
-import { MONSTERS, starMult } from '../data/monsters.js?v=17.7';
-import { getChapter } from '../data/chapters/index.js?v=17.7';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=17.7';
-import { SFX } from './audio.js?v=17.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=17.7';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=17.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=17.7';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.2';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.2';
+import { getChapter } from '../data/chapters/index.js?v=18.2';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.2';
+import { SFX } from './audio.js?v=18.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.2';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.2';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -95,6 +95,87 @@ export function canShootEnemy() {
   return remTotal > 0;
 }
 
+
+/** 第四章「盲退亮牌」：消耗 1 顆餘燼，盲目退掉當前這發子彈並亮牌（不換回合） */
+export function canBlindEject() {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
+  if (!isBlindEjectUnlocked()) return false;
+  if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
+  if ((state.embers || 0) < 1) return false;
+  const { remTotal } = getRemainingAmmo();
+  return remTotal > 0;
+}
+
+export function blindEjectTrigger() {
+  if (!canBlindEject()) return false;
+  if (performance.now() < (state.triggerGuardUntil || 0)) return false;
+  if (typeof document !== 'undefined' && document.activeElement?.blur) document.activeElement.blur();
+  hideEnemyBubble();
+  const { W, H } = viewport;
+  const bullet = state.chambers[state.chamberIdx];
+  state.embers = Math.max(0, (state.embers || 0) - 1);
+  state.chamberIdx += 1;
+  state.cylTargetAngle += Math.PI / 3;
+  SFX.hammerCock();
+  triggerSummonerAnim('mine', 'cast', 0.8);
+
+  const isLive = bullet === 'live';
+  spawnBurst(W / 2, H * 0.52, isLive ? '#ef4444' : '#2dd4bf', 28);
+  spawnShock(W / 2, H * 0.52, isLive ? '#f87171' : '#5eead4', 110);
+  spawnFloat(
+    W / 2,
+    H * 0.48,
+    isLive ? '⏏️ 盲退亮牌：【實彈】已彈出！' : '⏏️ 盲退亮牌：【空彈】已彈出！',
+    isLive ? '#fca5a5' : '#5eead4',
+    18
+  );
+
+  // 第四章 2★ 覺醒：烈焰銃手【雙膛共振】— 盲退掉實彈時偷射 Boss 12 傷
+  if (isLive && isCh4AwakeningActive()) {
+    const awakenedArcher = state.myUnits.find(u => u.hp > 0 && u.monId === 'archer' && (u.star || 1) >= 2);
+    if (awakenedArcher) {
+      state.enemyHp = Math.max(0, state.enemyHp - 12);
+      triggerSummonerAnim('enemy', 'hit', 0.8);
+      spawnBurst(W / 2, H * 0.22, '#f97316', 22);
+      spawnFloat(W / 2, H * 0.25, '🔫 雙膛共振！偷射 -12 HP', '#fde047', 16);
+    }
+  }
+
+  const { remTotal, remLive, remBlanks } = getRemainingAmmo();
+  if (remTotal <= 0) {
+    // 退完最後一發自動裝填新彈倉，保持玩家回合
+    const chCfg = getChapter(state.chapter);
+    const total = chCfg.chambers?.total || 6;
+    const liveCount = chCfg.chambers?.live || 1;
+    const arr = Array(total).fill('blank');
+    for (let i = 0; i < liveCount; i++) arr[i] = 'live';
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    state.chambers = arr;
+    state.chamberIdx = 0;
+    SFX.reload();
+    showStatusBanner(
+      isLive ? '⏏️ 盲退亮出【實彈】· 重新裝彈！' : '⏏️ 盲退亮出【空彈】· 重新裝彈！',
+      `消耗 1 餘燼清空彈倉，已重新裝入 ${chCfg.chambers?.shortLabel || '新彈倉'} · 仍由你行動`,
+      isLive ? 'gold' : 'cyan',
+      2200
+    );
+  } else {
+    showStatusBanner(
+      isLive ? '⏏️ 盲退亮牌：【實彈】彈出！' : '⏏️ 盲退亮牌：【空彈】彈出！',
+      `消耗 1 餘燼 · 剩餘 ${remBlanks} 空 ${remLive} 實 · 仍由你行動`,
+      isLive ? 'gold' : 'cyan',
+      2100
+    );
+  }
+  setLog(`⏏️ 消耗 1 餘燼盲退亮牌：彈出【${isLive ? '實彈' : '空彈'}】，繼續由你決定下一槍！`);
+  updateUI();
+  if (state.enemyHp <= 0 && onCheckStageEndCb) onCheckStageEndCb();
+  return true;
+}
+
 export function shootEnemyTrigger() {
   if (!canShootEnemy()) return;
   if (performance.now() < (state.triggerGuardUntil || 0)) return;
@@ -152,6 +233,25 @@ function resolveShootEnemy(bullet) {
       }
     });
     state.embers = Math.min(3, state.embers + 1);
+    // 第四章 2★ 覺醒：影狼刺客【暗影追獵】— 射敵命中實彈時免費追擊殘血敵怪
+    if (isCh4AwakeningActive()) {
+      const awWolf = state.myUnits.find(u => u.hp > 0 && u.monId === 'wolf' && (u.star || 1) >= 2);
+      if (awWolf) {
+        const foes = state.enemyUnits.filter(e => e.hp > 0);
+        const bonusDmg = Math.max(10, Math.round(awWolf.atk * 0.85));
+        if (foes.length > 0) {
+          const low = foes.reduce((b, c) => (c.hp < b.hp ? c : b), foes[0]);
+          low.hp = Math.max(0, low.hp - bonusDmg);
+          low.hitFlash = 1;
+          spawnBurst(low.homeX, low.homeY, '#60a5fa', 18);
+          spawnFloat(low.homeX, low.homeY - 42, `🐺 暗影追獵 -${bonusDmg}`, '#93c5fd', 15);
+        } else {
+          state.enemyHp = Math.max(0, state.enemyHp - bonusDmg);
+          spawnFloat(W / 2, H * 0.22, `🐺 暗影追獵 -${bonusDmg}`, '#93c5fd', 15);
+        }
+      }
+    }
+
     let boilerHeal = 0;
     if (state.altarAffix?.id === 'boiler_overdrive') {
       const prevHp = state.playerHp;
@@ -520,7 +620,17 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     if (!isCounter) state.stats.bangs += 1;
     const lostEmber = Math.min(2, state.embers);
     state.embers = Math.max(0, state.embers - 2);
-    state.playerHp = Math.max(0, state.playerHp - dmg);
+    // 第四章 2★ 覺醒：暗黑騎士【鐵壁先鋒】— 分攤 40% 實彈反噬傷害
+    let finalDmg = dmg;
+    if (isCh4AwakeningActive()) {
+      const awGolem = state.myUnits.find(u => u.hp > 0 && u.monId === 'golem' && (u.star || 1) >= 2);
+      if (awGolem) {
+        const saved = Math.round(dmg * 0.4);
+        finalDmg = Math.max(1, dmg - saved);
+        spawnFloat(awGolem.homeX, awGolem.homeY - 48, `⚔️ 鐵壁先鋒 -${saved} 傷`, '#fde047', 15);
+      }
+    }
+    state.playerHp = Math.max(0, state.playerHp - finalDmg);
     triggerSummonerAnim('mine', 'hit', 1.3);
     state.nextFirstTurn = 'enemy';
 
@@ -873,6 +983,15 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+    // 第四章 2★ 覺醒：齒輪聖騎【發條蓄能】— 我方開出空彈自身護盾 +6
+    if (isCh4AwakeningActive()) {
+      state.myUnits.forEach(u => {
+        if (u.hp > 0 && u.monId === 'clockwork_knight' && (u.star || 1) >= 2) {
+          u.shield = (u.shield || 0) + 6;
+          spawnFloat(u.homeX, u.homeY - 46, '⚙️ 發條蓄能 +6盾', '#fde68a', 14);
+        }
+      });
+    }
       const isBrink = liveProbBefore >= 0.5;
       const ch3Bonus = getChapter(state.chapter).mechanics.extraBlankEmber || 0;
       const eclipseBonus = (affix === 'blood_eclipse' && isBrink) ? 1 : 0;

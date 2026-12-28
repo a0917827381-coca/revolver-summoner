@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=17.7') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=18.2') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -5588,4 +5588,55 @@ body {
   transform: scale(0.97);
   background: rgba(30, 41, 59, 0.9);
   border-color: rgba(251, 191, 36, 0.65);
+}
+
+/* ===== v18.0 Chapter 4 (Sunken Abyssal Cathedral), Blind Eject FAB & 2★ Awakening Row ===== */
+.home-launch-btn.ch-4 { background: linear-gradient(135deg, #0f766e, #115e59); }
+.ch-pill.ch-4, .ch-card.ch-4 { border-color: rgba(45, 212, 191, 0.55); }
+.blind-eject-fab {
+  position: absolute;
+  right: 10px;
+  bottom: 72px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(94, 234, 212, 0.72);
+  background: linear-gradient(155deg, rgba(15, 118, 110, 0.94), rgba(13, 38, 46, 0.95));
+  color: #ccfbf1;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(20, 184, 166, 0.42);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.blind-eject-fab.mode-locked {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: linear-gradient(155deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.92));
+  color: #94a3b8;
+  box-shadow: none;
+}
+.blind-eject-fab:active { transform: scale(0.95); }
+.blind-eject-fab.hidden { display: none !important; }
+.md-aw-row {
+  margin-top: 6px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.2), rgba(15, 23, 42, 0.88));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.md-aw-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  color: #5eead4;
+  letter-spacing: 0.3px;
 }

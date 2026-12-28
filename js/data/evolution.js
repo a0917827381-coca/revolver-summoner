@@ -148,6 +148,9 @@ export const EVOLVED_TITLES = {
   clockwork_knight: '👑 黃金發條聖皇',
   crimson_nun: '👑 血月大修女長',
   fallen_seraph: '👑 六翼終焉熾天使',
+  abyss_anchor: '👑 鎮海巨錨皇',
+  abyss_jelly: '👑 深淵磷光聖母',
+  leviathan: '👑 歸墟古神利維坦',
   blood: '👑 猩紅惡魔皇'
 };
 
@@ -207,7 +210,10 @@ export const MONSTER_UNLOCK_COSTS = {
   permafrost_mech: 75,
   clockwork_knight: 45,
   crimson_nun: 65,
-  fallen_seraph: 95
+  fallen_seraph: 95,
+  abyss_anchor: 50,
+  abyss_jelly: 70,
+  leviathan: 100
 };
 
 export function getMonsterLevelMult(lv = 1) {

@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=17.7';
+} from '../stages.js?v=18.2';
 
 import {
   STORY_ORDER,
@@ -18,7 +18,8 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=17.7';
+} from '../story.js?v=18.2';
+import { CHAPTER_4_CONFIG } from './ch4.js?v=18.2';
 
 export const CHAPTERS = {};
 
@@ -320,11 +321,13 @@ registerChapter({
     epithet: '六膛真神',
     bg: 'assets/ui/clear_ch3.jpg',
     theme: 'ch3',
-    unlockTitle: '全章制霸榮譽印記',
-    unlockDesc: '所有章節與隱藏機制已全面制霸，隨時可自由重返挑戰！',
+    unlockTitle: '新章節與系統永久解鎖',
+    unlockDesc: '解鎖第四章《深海沉城》 · 開放「盲退亮牌」與第四章 2★ 覺醒被動！',
     replayLabel: '再戰猩紅鐘樓'
   },
   preloadAssets: [
     'assets/bg/story_ch3_belfry.jpg'
   ]
 });
+
+registerChapter(CHAPTER_4_CONFIG);

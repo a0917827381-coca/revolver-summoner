@@ -14,6 +14,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/golem.png',
     parts: makeChibiParts('golem'),
+    awakening: { name: '鐵壁先鋒', desc: '第四章 2★ 覺醒：我方中實彈反噬時，替召喚師分攤 40% 傷害' },
     skills: [
       { name: '暗影重斬', desc: '衝刺劈砍單體，自身 +8 護盾' },
       { name: '黑鋼盾衝', desc: '重擊主目標＋濺射敵全體 35%＋全隊 +10 盾' },
@@ -26,6 +27,7 @@ export const MONSTERS = {
     rigStyle: 'beast',
     sprite: 'assets/chibi/wolf.png',
     parts: makeChibiParts('wolf'),
+    awakening: { name: '暗影追獵', desc: '第四章 2★ 覺醒：我方「射敵」命中實彈時，立刻免費追擊殘血敵怪' },
     skills: [
       { name: '疾影雙刃', desc: '瞬移連砍單體兩刀' },
       { name: '背刺流血', desc: '鎖定敵方最殘血目標，附加流血（回合結束扣血）' },
@@ -38,6 +40,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/slime.png',
     parts: makeChibiParts('slime'),
+    awakening: { name: '不滅遺骨', desc: '第四章 2★ 覺醒：陣亡時原地復活一次（2★ 35% 血 / 3★ 55% 血）' },
     skills: [
       { name: '碎骨盾擊', desc: '猛撞單體並自身 +12 護盾' },
       { name: '亡靈反震', desc: '撞擊並開啟反傷光環（挨打反彈 45% 傷害）' },
@@ -50,6 +53,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/frost_guard.png',
     parts: makeChibiParts('frost_guard'),
+    awakening: { name: '極寒凝結', desc: '第四章 2★ 覺醒：開戰凍結敵方最高攻怪，使其首回合傷害 -40%' },
     skills: [
       { name: '寒冰突刺', desc: '長槍直刺並降低目標 20% 攻擊' },
       { name: '霜槍貫穿', desc: '貫穿敵方前排 2 體並雙目標降攻 20%' },
@@ -62,10 +66,25 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/clockwork_knight.png',
     parts: makeChibiParts('clockwork_knight'),
+    awakening: { name: '發條蓄能', desc: '第四章 2★ 覺醒：我方輪盤每開出 1 發空彈，自身護盾永久 +6' },
     skills: [
       { name: '齒輪重槌', desc: '重擊單體破盾雙倍傷＋自身 +10 護盾' },
       { name: '發條反震甲', desc: '猛擊單體並開啟反傷齒輪（挨打反彈 50% 傷）' },
       { name: '鐘擺神聖壁壘', desc: '震擊敵前排 2 體＋全隊 +18 護盾並附加反傷' }
+    ]
+  },
+
+  abyss_anchor: {
+    id: 'abyss_anchor', tier: 1, icon: '⚓', name: '深淵錨衛', color: '#14b8a6', accent: '#99f6e4',
+    hp: 54, atk: 13, shield: 20, special: 'abyss_anchor', trait: '★升星：重錨→拖曳→巨錨鎮海',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/abyss_anchor.png',
+    parts: makeChibiParts('abyss_anchor'),
+    awakening: { name: '沉錨霸體', desc: '第四章 2★ 覺醒：免疫冰凍流血，並替召喚師分攤 35% 敵方直擊傷害' },
+    skills: [
+      { name: '鏽錨重砸', desc: '重砸單體並自身 +12 護盾' },
+      { name: '潮汐鐵鏈拖曳', desc: '重創單體破盾雙倍傷＋自身 +16 護盾並降目標 20% 攻' },
+      { name: '巨錨鎮海壁壘', desc: '震擊敵前排 2 體＋全隊 +20 護盾並淨化自身異常' }
     ]
   },
 
@@ -76,6 +95,7 @@ export const MONSTERS = {
     rigStyle: 'winged',
     sprite: 'assets/chibi/vampire.png',
     parts: makeChibiParts('vampire'),
+    awakening: { name: '血契汲取', desc: '第四章 2★ 覺醒：攻擊後額外將 15% 造成傷害轉為召喚師回血' },
     skills: [
       { name: '鮮血蝠群', desc: '放出蝠群吸取單體並幫召喚師回血' },
       { name: '猩紅血宴', desc: '同時吸取敵方前排 2 體，幫召喚師與最傷友軍回血' },
@@ -88,6 +108,7 @@ export const MONSTERS = {
     rigStyle: 'ranger',
     sprite: 'assets/chibi/archer.png',
     parts: makeChibiParts('archer'),
+    awakening: { name: '雙膛共振', desc: '第四章 2★ 覺醒：使用「盲退亮牌」退掉實彈時，立刻偷射 Boss 12 傷' },
     skills: [
       { name: '雙槍連射', desc: '連發火彈並穿透敵方召喚師 8 傷' },
       { name: '燃燒彈幕', desc: '命中炸開波及相鄰敵怪＋穿透 12 傷' },
@@ -100,6 +121,7 @@ export const MONSTERS = {
     rigStyle: 'imp',
     sprite: 'assets/chibi/bomber.png',
     parts: makeChibiParts('bomber'),
+    awakening: { name: '殘焰遺爆', desc: '第四章 2★ 覺醒：陣亡時引爆魔藥，對敵全體造成 100% 攻擊真傷' },
     skills: [
       { name: '烈焰燒瓶', desc: '投擲爆彈轟擊單體（死後仍會自爆）' },
       { name: '連鎖毒爆', desc: '炸傷主目標並波及全場 40%；擊殺再引發二次爆炸' },
@@ -112,6 +134,7 @@ export const MONSTERS = {
     rigStyle: 'ranger',
     sprite: 'assets/chibi/ice_inquisitor.png',
     parts: makeChibiParts('ice_inquisitor'),
+    awakening: { name: '碎盾冰爆', desc: '第四章 2★ 覺醒：擊破敵方護盾時，追加全體 +10 冰霜濺射' },
     skills: [
       { name: '冰錐齊射', desc: '三連冰錐，對護盾目標雙倍傷' },
       { name: '碎冰爆裂', desc: '擊碎護盾觸發全場冰爆 +14 傷並直擊 Boss 12 傷' },
@@ -124,10 +147,25 @@ export const MONSTERS = {
     rigStyle: 'winged',
     sprite: 'assets/chibi/crimson_nun.png',
     parts: makeChibiParts('crimson_nun'),
+    awakening: { name: '贖罪聖詠', desc: '第四章 2★ 覺醒：開戰時若召喚師血量低於 50%，淨化全隊並 +12 HP' },
     skills: [
       { name: '猩紅香爐鞭', desc: '鎖鏈香爐鞭擊單體並替召喚師回復 +10 HP' },
       { name: '血淚聖療', desc: '鞭擊敵方前排 2 體＋替最殘血友軍回血 18 點' },
       { name: '血月淨化聖詠', desc: '猩紅聖光席捲敵全體＋召喚師 +18 HP 並解除全隊冰凍流血' }
+    ]
+  },
+
+  abyss_jelly: {
+    id: 'abyss_jelly', tier: 2, icon: '🪼', name: '幽冥水母巫', color: '#2dd4bf', accent: '#a7f3d0',
+    hp: 42, atk: 21, shield: 8, special: 'abyss_jelly', trait: '★升星：毒觸→靈能吸吮→深淵電網',
+    rigStyle: 'winged',
+    sprite: 'assets/chibi/abyss_jelly.png',
+    parts: makeChibiParts('abyss_jelly'),
+    awakening: { name: '潮汐回充', desc: '第四章 2★ 覺醒：開戰時若我方餘燼為 0，自動回復 +1 顆餘燼（每戰限 2 次）' },
+    skills: [
+      { name: '磷光毒觸', desc: '電擊單體並附加流血腐蝕' },
+      { name: '深海靈能吸吮', desc: '鞭擊敵前排 2 體＋為召喚師回復 +10 HP' },
+      { name: '深淵磷光電網', desc: '碧綠雷網覆蓋敵全體＋全體流血＋直傷 Boss 14 點' }
     ]
   },
 
@@ -138,6 +176,7 @@ export const MONSTERS = {
     rigStyle: 'dragon',
     sprite: 'assets/chibi/dragon.png',
     parts: makeChibiParts('dragon'),
+    awakening: { name: '龍威焚城', desc: '第四章 2★ 覺醒：開戰引燃敵全場流血，敵方首回合護盾獲取減半' },
     skills: [
       { name: '焦土龍息', desc: '【全體】暗紅龍息橫掃敵全場＋灼燒 Boss' },
       { name: '煉獄火海', desc: '【全體】烈焰席捲全場＋敵全體灼燒流血＋重傷 Boss' },
@@ -150,6 +189,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/titan.png',
     parts: makeChibiParts('titan'),
+    awakening: { name: '天雷充能', desc: '第四章 2★ 覺醒：施放大招後立刻回復 +1 顆餘燼（供盲退或禁術）' },
     skills: [
       { name: '雷鳴橫掃', desc: '【全體】鎖鏈閃電貫穿敵全場＋自身 +14 護盾' },
       { name: '天罰落雷', desc: '【全體】敵軍頭頂劈下金紫天雷柱＋敵全體降攻 15%' },
@@ -162,6 +202,7 @@ export const MONSTERS = {
     rigStyle: 'winged',
     sprite: 'assets/chibi/reaper.png',
     parts: makeChibiParts('reaper'),
+    awakening: { name: '收割連斬', desc: '第四章 2★ 覺醒：擊殺敵怪時額外斬擊 Boss 18 傷（每回合最多 1 次）' },
     skills: [
       { name: '冥河收割', desc: '【全體】殘影巨鐮橫切敵全場＋自身吸血' },
       { name: '死兆印記', desc: '【全體】血刃斬擊，血量低於 35% 敵怪直接處決秒殺' },
@@ -174,6 +215,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/permafrost_mech.png',
     parts: makeChibiParts('permafrost_mech'),
+    awakening: { name: '掠奪冰甲', desc: '第四章 2★ 覺醒：開戰直接奪取敵全體 50% 護盾加至自身' },
     skills: [
       { name: '極寒風暴', desc: '【全體】冰藍暴雪橫掃全場（登場吸取敵全體盾）' },
       { name: '冰川碎裂', desc: '【全體】暴雪＋把自身 50% 護盾轉為額外全體真傷' },
@@ -186,10 +228,25 @@ export const MONSTERS = {
     rigStyle: 'winged',
     sprite: 'assets/chibi/fallen_seraph.png',
     parts: makeChibiParts('fallen_seraph'),
+    awakening: { name: '六翼庇護', desc: '第四章 2★ 覺醒：替召喚師抵擋一次致命傷並保留 1 HP（每戰 1 次）' },
     skills: [
       { name: '審判黑羽斬', desc: '【全體】黑金聖槍橫掃敵全場＋穿透 Boss 10 傷' },
       { name: '雙翼黑焰灼燒', desc: '【全體】黑焰羽毛灑落全場＋敵全體流血並降攻 15%' },
       { name: '🌟 血月天罰・六翼隕滅', desc: '【全體】黑金天罰光柱貫穿全場＋重創 Boss 24 傷＋全隊 +12 盾' }
+    ]
+  },
+
+  leviathan: {
+    id: 'leviathan', tier: 3, icon: '🐋', name: '海淵利維坦', color: '#0d9488', accent: '#5eead4',
+    hp: 80, atk: 34, shield: 20, isAoe: true, special: 'leviathan', trait: '全場大招：暗潮→漩渦→🌊滅世海嘯',
+    rigStyle: 'dragon',
+    sprite: 'assets/chibi/leviathan.png',
+    parts: makeChibiParts('leviathan'),
+    awakening: { name: '深海高壓', desc: '第四章 2★ 覺醒：本輪每消耗 1 顆子彈（含盲退），大招傷害額外 +12%' },
+    skills: [
+      { name: '暗潮巨浪', desc: '【全體】深海巨浪橫掃敵全場＋削弱敵全體護盾' },
+      { name: '深淵漩渦吞噬', desc: '【全體】漩渦撕裂敵全場＋穿透 Boss 16 傷' },
+      { name: '🌊 滅世海嘯・歸墟', desc: '【全體】海嘯清光敵方全體護盾＋重創 Boss 26 傷＋全隊 +14 盾' }
     ]
   },
 
@@ -200,6 +257,7 @@ export const MONSTERS = {
     rigStyle: 'imp',
     sprite: 'assets/chibi/blood.png',
     parts: makeChibiParts('blood'),
+    awakening: { name: '血債血償', desc: '第四章 2★ 覺醒：攻擊力 +35%，陣亡時對敵 Boss 造成等量反噬傷' },
     skills: [
       { name: '血祭突刺', desc: '高攻直衝單體' },
       { name: '嗜血連斬', desc: '攻擊已受傷敵怪時傷害 +30%' },
@@ -209,9 +267,9 @@ export const MONSTERS = {
 };
 
 export const TIER_POOLS = [
-  ['golem', 'wolf', 'slime', 'frost_guard', 'clockwork_knight'],
-  ['vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun'],
-  ['dragon', 'titan', 'reaper', 'permafrost_mech', 'fallen_seraph']
+  ['golem', 'wolf', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor'],
+  ['vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun', 'abyss_jelly'],
+  ['dragon', 'titan', 'reaper', 'permafrost_mech', 'fallen_seraph', 'leviathan']
 ];
 
 export function getMonsterSkill(monId, star = 1) {

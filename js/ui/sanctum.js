@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=17.7';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.7';
+} from '../core/state.js?v=18.2';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=18.2';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=17.7';
+} from '../data/chapters/index.js?v=18.2';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=17.7';
-import { SFX } from '../core/audio.js?v=17.7';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.7';
-import { ICONS } from './icons.js?v=17.7';
+} from '../data/evolution.js?v=18.2';
+import { SFX } from '../core/audio.js?v=18.2';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=18.2';
+import { ICONS } from './icons.js?v=18.2';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -45,6 +45,7 @@ let chapterPickerOpen = false;
 
 const CH2_ONLY_MONSTERS = new Set(['frost_guard', 'ice_inquisitor', 'permafrost_mech']);
 const CH3_ONLY_MONSTERS = new Set(['clockwork_knight', 'crimson_nun', 'fallen_seraph']);
+const CH4_ONLY_MONSTERS = new Set(['abyss_anchor', 'abyss_jelly', 'leviathan']);
 
 const TIER_META = [
   { tier: 1, title: '第 1 槍先鋒', short: '先鋒', badge: '前排先鋒', poolIdx: 0 },
@@ -599,6 +600,7 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
   const upCost = getMonsterUpgradeCost(lv);
   const needCh2 = CH2_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh2;
   const needCh3 = CH3_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh3;
+  const needCh4 = CH4_ONLY_MONSTERS.has(monId) && !state.meta.unlockedCh4;
 
   const cardEl = document.getElementById('mdCard');
   const auraEl = document.getElementById('mdAura');
@@ -678,7 +680,7 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
         <span class="md-sk-stars">${'★'.repeat(idx + 1)}</span>
         <div class="md-sk-inline"><strong>${sk.name}</strong> · ${sk.desc}</div>
       </div>
-    `).join('');
+    `).join('') + awHtml;
   }
 
   if (actionsEl) {

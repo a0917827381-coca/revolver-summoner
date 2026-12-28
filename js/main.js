@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.7';
-import { getChapter } from './data/chapters/index.js?v=17.7';
-import { drawRandomCommands } from './data/commands.js?v=17.7';
-import { getBossBanter } from './data/bossDialogue.js?v=17.7';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.7';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.7';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.7';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.7';
-import { ICONS } from './ui/icons.js?v=17.7';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=18.2';
+import { getChapter } from './data/chapters/index.js?v=18.2';
+import { drawRandomCommands } from './data/commands.js?v=18.2';
+import { getBossBanter } from './data/bossDialogue.js?v=18.2';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=18.2';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=18.2';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=18.2';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=18.2';
+import { ICONS } from './ui/icons.js?v=18.2';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=17.7';
+} from './ui/hud.js?v=18.2';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -31,10 +31,12 @@ import {
   fastForwardEnemyShot,
   stepShotSequence,
   passGun,
-  runAiRoulette
-} from './core/roulette.js?v=17.7';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.7';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.7';
+  runAiRoulette,
+  canBlindEject,
+  blindEjectTrigger
+} from './core/roulette.js?v=18.2';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=18.2';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=18.2';
 
 let animId = null;
 let lastTs = 0;
@@ -95,6 +97,9 @@ function startStage() {
   state.embers = Math.min(3, Math.max(state.embers, state.meta.talents.ember_soul || 0));
   state.bossPanicTriggered = false;
   state.bossPhase2Triggered = false;
+  state.ch4JellyRefillCount = 0;
+  state.ch4SeraphSaved = false;
+  state.ch4ReaperCleaveRound = 0;
   state.stageStartSnapshot = {
     chapter: state.chapter,
     stage: state.stage,
@@ -570,6 +575,19 @@ function bindSoulLinkPair(unitA, unitB) {
   setLog(`⚡ 締結雙魔合擊：【${unitA.name} × ${unitB.name}】！開戰時同步發動合體技！`, 2800);
   updateUI();
   return true;
+}
+
+if (el.btnBlindEject) {
+  el.btnBlindEject.addEventListener('click', () => {
+    if (!isBlindEjectUnlocked() || state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.shotSeq || state.busy) return;
+    if (!canBlindEject()) {
+      SFX.click();
+      spawnFloat(viewport.W / 2, viewport.H * 0.56, '🔒 需消耗 1 顆餘燼才能盲退亮牌！', '#fca5a5', 14);
+      setLog('🔒 餘燼不足！需要至少 1 顆餘燼才能發動「盲退亮牌」。', 2200);
+      return;
+    }
+    blindEjectTrigger();
+  });
 }
 
 if (el.btnSoulLink) {

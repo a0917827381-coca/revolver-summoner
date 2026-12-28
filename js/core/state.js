@@ -16,7 +16,8 @@ const DEFAULT_META = {
   unlockedChapters: [1],
   unlockedCh2: false,
   unlockedCh3: false,
-  unlockedStages: { 1: 1, 2: 1, 3: 1 }
+  unlockedCh4: false,
+  unlockedStages: { 1: 1, 2: 1, 3: 1, 4: 1 }
 };
 
 function normalizeUnlockedChapters(rawMeta = {}) {
@@ -31,6 +32,11 @@ function normalizeUnlockedChapters(rawMeta = {}) {
   if (rawMeta.unlockedCh3 || (Array.isArray(rawMeta.seenStories) && rawMeta.seenStories.includes('ch2_ending'))) {
     set.add(2);
     set.add(3);
+  }
+  if (rawMeta.unlockedCh4 || (Array.isArray(rawMeta.seenStories) && rawMeta.seenStories.includes('ch3_ending'))) {
+    set.add(2);
+    set.add(3);
+    set.add(4);
   }
   return Array.from(set).sort((a, b) => a - b);
 }
@@ -92,6 +98,9 @@ export const state = {
   soulLink: null,
   soulLinkDrag: null,
   myRoundBlanks: 0,
+  ch4JellyRefillCount: 0,
+  ch4SeraphSaved: false,
+  ch4ReaperCleaveRound: 0,
   stageEndPending: null,
   // Visual FX & Combat Juice
   cylAngle: 0,
@@ -148,8 +157,9 @@ export function loadMeta() {
           unlockedChapters: normalizeUnlockedChapters(parsed),
           unlockedCh2: false,
           unlockedCh3: false,
+          unlockedCh4: false,
           unlockedStages: (() => {
-            const out = { 1: 1, 2: 1, 3: 1 };
+            const out = { 1: 1, 2: 1, 3: 1, 4: 1 };
             const src = parsed.unlockedStages && typeof parsed.unlockedStages === 'object' ? parsed.unlockedStages : {};
             Object.keys(src).forEach(k => {
               const num = Math.floor(Number(k));
@@ -161,6 +171,8 @@ export function loadMeta() {
         };
         state.meta.unlockedCh2 = state.meta.unlockedChapters.includes(2);
         state.meta.unlockedCh3 = state.meta.unlockedChapters.includes(3);
+  state.meta.unlockedCh4 = state.meta.unlockedChapters.includes(4);
+        state.meta.unlockedCh4 = state.meta.unlockedChapters.includes(4);
       }
     }
   } catch (_) {}
@@ -172,6 +184,7 @@ export function isChapterUnlocked(ch) {
   if (Array.isArray(state.meta?.unlockedChapters) && state.meta.unlockedChapters.includes(num)) return true;
   if (num === 2 && state.meta?.unlockedCh2) return true;
   if (num === 3 && state.meta?.unlockedCh3) return true;
+  if (num === 4 && state.meta?.unlockedCh4) return true;
   return false;
 }
 
@@ -189,6 +202,7 @@ export function unlockChapter(ch) {
   if (!state.meta.unlockedStages[num]) state.meta.unlockedStages[num] = 1;
   state.meta.unlockedCh2 = state.meta.unlockedChapters.includes(2);
   state.meta.unlockedCh3 = state.meta.unlockedChapters.includes(3);
+  state.meta.unlockedCh4 = state.meta.unlockedChapters.includes(4);
   saveMeta();
 }
 
@@ -212,6 +226,16 @@ export function isSoulLinkUnlocked() {
 /** 雙魔合擊充能條件：已解鎖且本回合自己至少開過 1 發空槍 */
 export function isSoulLinkReady() {
   return isSoulLinkUnlocked() && (state.myRoundBlanks || 0) >= 1;
+}
+
+/** 打通第三章（解鎖第四章）後永久解鎖「盲退亮牌（消耗 1 餘燼）」 */
+export function isBlindEjectUnlocked() {
+  return Boolean(isChapterUnlocked(4) || state.chapter >= 4);
+}
+
+/** 打通第三章（解鎖第四章）後永久解鎖「2★ 召喚獸覺醒專屬被動」，回頭重打前三章亦可沿用 */
+export function isCh4AwakeningActive() {
+  return Boolean(isChapterUnlocked(4) || state.chapter >= 4);
 }
 
 export function getMaxUnlockedStage(chapter = state.chapter) {

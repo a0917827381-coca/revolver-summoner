@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=17.7';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=17.7';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=17.7';
-import { SFX } from './audio.js?v=17.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=17.7';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=17.7';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=17.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=17.7';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=17.7';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=17.7';
-import { markTutStepDone } from './tutorial.js?v=17.7';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.2';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.2';
+import { SFX } from './audio.js?v=18.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=18.2';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.2';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.2';
+import { markTutStepDone } from './tutorial.js?v=18.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -20,7 +20,9 @@ const RANGED_STYLES = {
   ice_inquisitor: 'arrow',
   permafrost_mech: 'frost_wave',
   crimson_nun: 'siphon',
-  fallen_seraph: 'beam'
+  fallen_seraph: 'beam',
+  abyss_jelly: 'siphon',
+  leviathan: 'frost_wave'
 };
 
 const ATTACK_STYLES = {
@@ -36,7 +38,10 @@ const ATTACK_STYLES = {
   slime: 'jelly',
   frost_guard: 'slam',
   ice_inquisitor: 'volley',
-  permafrost_mech: 'frost_wave'
+  permafrost_mech: 'frost_wave',
+  abyss_anchor: 'slam',
+  abyss_jelly: 'siphon',
+  leviathan: 'frost_wave'
 };
 
 const SKILL_LABELS = {
@@ -55,6 +60,9 @@ const SKILL_LABELS = {
   clockwork_knight: '齒輪重槌破盾',
   crimson_nun: '猩紅血鏈聖詠',
   fallen_seraph: '【全體】六翼血月天罰',
+  abyss_anchor: '巨錨鎮海重砸',
+  abyss_jelly: '深淵磷光電網',
+  leviathan: '【全體】滅世海嘯・歸墟',
   blood: '血祭狂刃斬擊'
 };
 
@@ -411,6 +419,50 @@ export function beginBattle() {
       q.push({ unit: state.enemyUnits[i], isEcho: false });
     }
   }
+
+  // 第四章限定：2★ 召喚獸開戰覺醒被動（僅於第四章生效，前三章不生效）
+  if (isCh4AwakeningActive()) {
+    const { W: bW, H: bH } = viewport;
+    const myAw = state.myUnits.filter(u => u.hp > 0 && (u.star || 1) >= 2);
+    const foesAlive = state.enemyUnits.filter(e => e.hp > 0);
+    myAw.forEach(u => {
+      if (u.monId === 'frost_guard' && foesAlive.length > 0) {
+        const topFoe = foesAlive.reduce((b, c) => (c.atk > b.atk ? c : b), foesAlive[0]);
+        const cut = Math.max(2, Math.round(topFoe.atk * 0.4));
+        topFoe.atk = Math.max(1, topFoe.atk - cut);
+        topFoe.tempAtkPenalty = (topFoe.tempAtkPenalty || 0) + cut;
+        spawnFloat(topFoe.homeX, topFoe.homeY - 44, `❄️ 極寒凝結 -${cut}攻`, '#7dd3fc', 14);
+      } else if (u.monId === 'crimson_nun' && state.playerHp < state.playerMaxHp * 0.5) {
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 12);
+        state.myUnits.forEach(a => { a.frozen = false; a.bleed = 0; a.frostbite = false; });
+        spawnFloat(u.homeX, u.homeY - 48, '🩸 贖罪聖詠 +12 HP · 淨化', '#fda4af', 15);
+      } else if (u.monId === 'abyss_jelly' && (state.embers || 0) === 0 && (state.ch4JellyRefillCount || 0) < 2) {
+        state.embers = Math.min(3, (state.embers || 0) + 1);
+        state.ch4JellyRefillCount = (state.ch4JellyRefillCount || 0) + 1;
+        spawnFloat(u.homeX, u.homeY - 48, '🪼 潮汐回充 +1 餘燼', '#5eead4', 15);
+      } else if (u.monId === 'dragon' && foesAlive.length > 0) {
+        foesAlive.forEach(f => { f.bleed = (f.bleed || 0) + 6; });
+        spawnFloat(bW / 2, bH * 0.30, '🐉 龍威焚城！敵全場灼燒', '#fb923c', 15);
+      } else if (u.monId === 'permafrost_mech' && foesAlive.length > 0) {
+        let stolen = 0;
+        foesAlive.forEach(f => {
+          if ((f.shield || 0) > 0) {
+            const take = Math.ceil(f.shield * 0.5);
+            f.shield -= take;
+            stolen += take;
+          }
+        });
+        if (stolen > 0) {
+          u.shield = (u.shield || 0) + stolen;
+          spawnFloat(u.homeX, u.homeY - 48, `❄️ 掠奪冰甲 +${stolen}盾`, '#7dd3fc', 15);
+        }
+      } else if (u.monId === 'abyss_anchor') {
+        u.frozen = false;
+        u.bleed = 0;
+      }
+    });
+  }
+
   state.battleQueue = q;
   state.activeAnim = null;
   setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
@@ -582,7 +634,7 @@ export function stepBattle(dt) {
       }
     }
     const partnerDef = linkPartner ? (MONSTERS[linkPartner.monId] || MONSTERS.blood) : null;
-    const star3AoeIds = new Set(['frost_guard', 'vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun']);
+    const star3AoeIds = new Set(['frost_guard', 'vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun', 'abyss_jelly']);
     const isAoe = !pick.isBetrayal && (
       !!MONSTERS[next.monId]?.isAoe ||
       !!(partnerDef && partnerDef.isAoe) ||
@@ -837,8 +889,8 @@ function resolveMonsterStrike(u, anim) {
     spawnFloat(W / 2, H * 0.52, '⚡ 雙魔合擊・靈魂處決！', '#fef08a', 22);
     if (anim.isAoe) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.92 });
     const ids = [u.monId, pU.monId];
-    const hasTank = ids.some(id => ['golem', 'slime', 'frost_guard', 'clockwork_knight'].includes(id));
-    const hasHealer = ids.some(id => ['vampire', 'crimson_nun', 'reaper'].includes(id));
+    const hasTank = ids.some(id => ['golem', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor'].includes(id));
+    const hasHealer = ids.some(id => ['vampire', 'crimson_nun', 'reaper', 'abyss_jelly'].includes(id));
     if (hasTank) {
       state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 16; });
       spawnFloat(W / 2, H * 0.66, '🛡️ 合擊共振！全隊 +16 護盾', '#fde68a', 16);
@@ -859,7 +911,8 @@ function resolveMonsterStrike(u, anim) {
       titan: 'thunder_storm',
       reaper: 'dark_cross',
       permafrost_mech: 'ice_lances',
-      fallen_seraph: 'seraph_judgment'
+      fallen_seraph: 'seraph_judgment',
+      leviathan: 'ice_lances'
     };
     const isUAce = (MONSTERS[u.monId]?.tier || 1) === 3;
     const isPAce = (MONSTERS[pU.monId]?.tier || 1) === 3;
@@ -972,6 +1025,78 @@ function resolveMonsterStrike(u, anim) {
     if (star >= 3) {
       const allies = isMine ? state.myUnits : state.enemyUnits;
       allies.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 12; });
+    }
+  }
+  if (u.monId === 'abyss_anchor' && !anim.isBetrayal) {
+    if (star === 1) {
+      u.shield = (u.shield || 0) + 12;
+    } else if (star === 2) {
+      u.shield = (u.shield || 0) + 16;
+      if (targetUnit && targetUnit.hp > 0) {
+        const cut = Math.max(2, Math.round(targetUnit.atk * 0.2));
+        targetUnit.atk = Math.max(1, targetUnit.atk - cut);
+        targetUnit.tempAtkPenalty = (targetUnit.tempAtkPenalty || 0) + cut;
+      }
+    } else {
+      const allies = isMine ? state.myUnits : state.enemyUnits;
+      allies.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 20; });
+      u.frozen = false; u.bleed = 0;
+      spawnFloat(W / 2, isMine ? H * 0.66 : H * 0.32, '⚓ 巨錨鎮海壁壘 全隊 +20 盾', '#5eead4', 16);
+    }
+  }
+  if (u.monId === 'abyss_jelly' && !anim.isBetrayal) {
+    if (star === 1) {
+      if (targetUnit && targetUnit.hp > 0) targetUnit.bleed = (targetUnit.bleed || 0) + 6;
+    } else if (star === 2) {
+      if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10);
+      else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 10);
+      spawnFloat(u.homeX, u.homeY - 56, '🪼 靈能吸吮 +10 HP', '#5eead4', 15);
+    } else {
+      if (isMine) applyEnemyBossDamage(14);
+      else state.playerHp = Math.max(0, state.playerHp - 14);
+      const foes = isMine ? state.enemyUnits : state.myUnits;
+      foes.forEach(f => { if (f.hp > 0) f.bleed = (f.bleed || 0) + 8; });
+      spawnFloat(W / 2, isMine ? 34 : H - 34, '🪼 深淵磷光電網 -14！', '#2dd4bf', 17);
+    }
+  }
+  if (u.monId === 'leviathan' && !anim.isBetrayal) {
+    if (star >= 2) spawnUltimateFx('ice_lances', oppLaneY, { dur: 0.95 });
+    const foes = isMine ? state.enemyUnits : state.myUnits;
+    if (star >= 3) {
+      foes.forEach(f => { if (f.hp > 0) f.shield = 0; });
+      const allies = isMine ? state.myUnits : state.enemyUnits;
+      allies.forEach(a => { if (a.hp > 0) a.shield = (a.shield || 0) + 14; });
+      if (isMine) applyEnemyBossDamage(26);
+      else state.playerHp = Math.max(0, state.playerHp - 26);
+      spawnFloat(W / 2, isMine ? 34 : H - 34, '🌊 滅世海嘯！清盾穿透 -26', '#5eead4', 18);
+    } else if (star === 2) {
+      if (isMine) applyEnemyBossDamage(16);
+      else state.playerHp = Math.max(0, state.playerHp - 16);
+      spawnFloat(W / 2, isMine ? 34 : H - 34, '🌊 深淵漩渦穿透 -16', '#5eead4', 16);
+    } else {
+      foes.forEach(f => { if (f.hp > 0 && f.shield > 0) f.shield = Math.max(0, f.shield - 10); });
+    }
+  }
+  // 第四章限定：2★ 攻擊階段覺醒被動（leviathan 深海高壓 / titan 天雷充能 / vampire 血契汲取 / blood 血債血償）
+  if (isMine && !anim.isBetrayal && isCh4AwakeningActive() && star >= 2) {
+    if (u.monId === 'leviathan') {
+      const spent = Math.max(0, state.chamberIdx || 0);
+      if (spent > 0) {
+        const bonus = Math.round(dmg * 0.12 * spent);
+        dmg += bonus;
+        spawnFloat(u.homeX, u.homeY - 68, `🐋 深海高壓 +${bonus}`, '#5eead4', 15);
+      }
+    } else if (u.monId === 'titan') {
+      if ((state.embers || 0) < 3) {
+        state.embers = Math.min(3, (state.embers || 0) + 1);
+        spawnFloat(u.homeX, u.homeY - 64, '⚡ 天雷充能 +1 餘燼', '#fde047', 15);
+      }
+    } else if (u.monId === 'vampire') {
+      const vampHeal = Math.max(4, Math.round(dmg * 0.15));
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + vampHeal);
+      spawnFloat(u.homeX, u.homeY - 64, `🦇 血契汲取 +${vampHeal} HP`, '#fda4af', 14);
+    } else if (u.monId === 'blood') {
+      dmg = Math.round(dmg * 1.35);
     }
   }
   if (u.mutations?.includes('boiler_core') && (u.shield || 0) > 0) {
@@ -1411,6 +1536,21 @@ function cleanupDead() {
 }
 
 export function checkStageEnd() {
+  // 第四章限定 2★ 覺醒：墮落熾天使【六翼庇護】抵擋一次致命傷
+  if (state.playerHp <= 0 && isCh4AwakeningActive() && !state.ch4SeraphSaved) {
+    const seraph = state.myUnits.find(u => u.hp > 0 && u.monId === 'fallen_seraph' && (u.star || 1) >= 2);
+    if (seraph) {
+      state.ch4SeraphSaved = true;
+      state.playerHp = 1;
+      seraph.hp = 0;
+      spawnBurst(seraph.homeX, seraph.homeY, '#fde047', 36);
+      spawnFloat(viewport.W / 2, viewport.H * 0.72, '🌟 六翼庇護！抵擋致命傷保留 1 HP', '#fde047', 18);
+      showStatusBanner('🌟 六翼庇護發動！', '墮落熾天使化羽替你擋下致命一擊！', 'gold', 2400);
+      updateUI();
+      return false;
+    }
+  }
+
   if (state.stageEndPending || state.phase === 'FINISHING' || state.phase === 'REWARD' || state.phase === 'GAMEOVER') return true;
   if (state.enemyHp <= 0 || state.playerHp <= 0) {
     const outcome = state.enemyHp <= 0 ? 'win' : 'lose';
