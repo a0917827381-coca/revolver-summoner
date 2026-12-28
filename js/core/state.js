@@ -12,6 +12,7 @@ const DEFAULT_META = {
   talents: { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 },
   seenStories: [],
   guidedSanctum: false,
+  seenQuickHelp: false,
   unlockedChapters: [1],
   unlockedCh2: false,
   unlockedCh3: false,
@@ -141,6 +142,9 @@ export function loadMeta() {
           guidedSanctum: typeof parsed.guidedSanctum === 'boolean'
             ? parsed.guidedSanctum
             : Boolean(parsed.unlockedCh2 || (Number(parsed.unlockedStages?.[1]) || 1) >= 2 || (Array.isArray(parsed.seenStories) && parsed.seenStories.length > 0)),
+          seenQuickHelp: typeof parsed.seenQuickHelp === 'boolean'
+            ? parsed.seenQuickHelp
+            : Boolean(parsed.guidedSanctum || parsed.unlockedCh2 || (Number(parsed.unlockedStages?.[1]) || 1) >= 2),
           unlockedChapters: normalizeUnlockedChapters(parsed),
           unlockedCh2: false,
           unlockedCh3: false,

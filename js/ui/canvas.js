@@ -1,16 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=17.4';
-import { starStr } from '../data/monsters.js?v=17.4';
-import { MUTATIONS } from '../data/evolution.js?v=17.4';
-import { SFX } from '../core/audio.js?v=17.4';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=17.4';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=17.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=17.5';
+import { starStr } from '../data/monsters.js?v=17.5';
+import { MUTATIONS } from '../data/evolution.js?v=17.5';
+import { SFX } from '../core/audio.js?v=17.5';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=17.5';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=17.5';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=17.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=17.5';
 }
 
 let canvasEl = null;
@@ -690,11 +690,21 @@ function drawShotCinematic() {
       ctx.arc(0, 0, Math.max(36, curR), 0, Math.PI * 2);
       ctx.stroke();
 
-      // 精簡直覺標籤（不寫說明書）
-      ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      // 精簡直覺標籤置於金環上方暗幕留白區（不遮擋我方怪獸血條）
+      const qteLabel = inSweet ? '⚡ 點擊壓槍！' : '⚡ 光圈重合時點擊';
+      ctx.font = '900 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = inSweet ? '#fde047' : 'rgba(226, 232, 240, 0.75)';
-      ctx.fillText(inSweet ? '⚡ 點擊壓槍！' : '⚡ 光圈重合時點擊', 0, targetR + 28);
+      const qtw = ctx.measureText(qteLabel).width + 18;
+      const qty = -targetR - 22;
+      ctx.fillStyle = 'rgba(6, 10, 20, 0.84)';
+      ctx.strokeStyle = inSweet ? 'rgba(253, 224, 71, 0.92)' : 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-qtw / 2, qty - 12, qtw, 22, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = inSweet ? '#fde047' : '#e2e8f0';
+      ctx.fillText(qteLabel, 0, qty + 3);
     }
     ctx.restore();
   }

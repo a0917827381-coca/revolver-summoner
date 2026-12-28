@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=17.4';
+import { state, saveMeta } from '../core/state.js?v=17.5';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -65,7 +65,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「廢話少說，直接裝彈。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 餘燼（集滿放大招）',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '無臉荷官', portrait: P.dealer, text: '「呵……好濃的殺氣。看來今晚這把左輪不會寂寞了。」' }
@@ -73,7 +73,7 @@ export const STORY_SCENES = {
       },
       {
         label: '「這座賭場，到底吞了多少人？」',
-        rewardTag: '+10 🕯️',
+        rewardTag: '+10 🕯️ 鎮魂幣（強化用）',
         effect: fx.souls10,
         reply: [
           { side: 'left', speaker: '無臉荷官', portrait: P.dealer, text: '「數不清了。這枚無主籌碼先借你——活過第一桌再問吧。」' }

@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.4';
-import { getChapter } from './data/chapters/index.js?v=17.4';
-import { drawRandomCommands } from './data/commands.js?v=17.4';
-import { getBossBanter } from './data/bossDialogue.js?v=17.4';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.4';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.4';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.4';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.4';
-import { ICONS } from './ui/icons.js?v=17.4';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.5';
+import { getChapter } from './data/chapters/index.js?v=17.5';
+import { drawRandomCommands } from './data/commands.js?v=17.5';
+import { getBossBanter } from './data/bossDialogue.js?v=17.5';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.5';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.5';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.5';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.5';
+import { ICONS } from './ui/icons.js?v=17.5';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=17.4';
+} from './ui/hud.js?v=17.5';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=17.4';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.4';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.4';
+} from './core/roulette.js?v=17.5';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.5';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.5';
 
 let animId = null;
 let lastTs = 0;
@@ -108,6 +108,15 @@ function startStage() {
   state.nextFirstTurn = 'mine';
   saveRunProgress();
   startRouletteRound();
+  if (state.chapter === 1 && state.stage === 1 && !state.meta.seenQuickHelp && el.helpModal) {
+    state.meta.seenQuickHelp = true;
+    saveMeta();
+    setTimeout(() => {
+      if (state.phase === 'ROULETTE' && el.helpModal) {
+        el.helpModal.classList.add('open');
+      }
+    }, 180);
+  }
   if (state.nextStagePenalty === 'enemy_ghost') {
     state.nextStagePenalty = null;
     spawnMonster('enemy', 'blood', 1, (state.stageSpec.scale || 1) * 0.7);
@@ -295,7 +304,8 @@ function loop(ts) {
 
   const overlayPaused = Boolean(
     (el.overlay && el.overlay.classList.contains('show')) ||
-    document.getElementById('sanctumOverlay')?.classList.contains('show')
+    document.getElementById('sanctumOverlay')?.classList.contains('show') ||
+    (el.helpModal && el.helpModal.classList.contains('open'))
   );
   if (overlayPaused) {
     // 祭壇／劇情／事件／主大廳開啟時完全暫停戰局推進
