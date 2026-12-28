@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=16.0';
-import { getChapter } from './data/chapters/index.js?v=16.0';
-import { drawRandomCommands } from './data/commands.js?v=16.0';
-import { getBossBanter } from './data/bossDialogue.js?v=16.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=16.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=16.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=16.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=16.0';
-import { ICONS } from './ui/icons.js?v=16.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.0';
+import { getChapter } from './data/chapters/index.js?v=17.0';
+import { drawRandomCommands } from './data/commands.js?v=17.0';
+import { getBossBanter } from './data/bossDialogue.js?v=17.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.0';
+import { ICONS } from './ui/icons.js?v=17.0';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=16.0';
+} from './ui/hud.js?v=17.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=16.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=16.0';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=16.0';
+} from './core/roulette.js?v=17.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.0';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.0';
 
 let animId = null;
 let lastTs = 0;
@@ -280,6 +280,14 @@ function loop(ts) {
   if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 1.4);
   if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - rawDt * 2.2);
   if (state.bloodVignette > 0) state.bloodVignette = Math.max(0, state.bloodVignette - rawDt * 0.75);
+  [state.playerSummonerAnim, state.enemySummonerAnim].forEach(sa => {
+    if (!sa) return;
+    if (sa.hitFlash > 0) sa.hitFlash = Math.max(0, sa.hitFlash - rawDt * 2.8);
+    if (sa.recoil > 0) sa.recoil = Math.max(0, sa.recoil - rawDt * 3.0);
+    if (sa.castGlow > 0) sa.castGlow = Math.max(0, sa.castGlow - rawDt * 2.2);
+    if (sa.lunge > 0) sa.lunge = Math.max(0, sa.lunge - rawDt * 3.2);
+    if (sa.shake > 0) sa.shake = Math.max(0, sa.shake - rawDt * 3.6);
+  });
   state.cylAngle += (state.cylTargetAngle - state.cylAngle) * Math.min(1, rawDt * 11);
 
   const overlayPaused = Boolean(

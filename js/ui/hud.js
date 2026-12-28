@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=16.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=16.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=16.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=16.0';
-import { SFX } from '../core/audio.js?v=16.0';
-import { ICONS } from './icons.js?v=16.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=16.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.0';
+import { renderTutorialHint } from '../core/tutorial.js?v=17.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.0';
+import { SFX } from '../core/audio.js?v=17.0';
+import { ICONS } from './icons.js?v=17.0';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -678,9 +678,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=16.0" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}?v=17.0" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=16.0" alt="${def.name}" onerror="this.style.display='none';" />
+          <img class="tc-mon-badge" src="${def.parts.head}?v=17.0" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -704,7 +704,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}?v=16.0" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img star" src="${def.parts.head}?v=17.0" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
@@ -1235,14 +1235,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=16.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.0`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=16.0` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.0` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

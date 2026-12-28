@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=16.0';
+} from '../stages.js?v=17.0';
 
 import {
   STORY_ORDER,
@@ -18,7 +18,7 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=16.0';
+} from '../story.js?v=17.0';
 
 export const CHAPTERS = {};
 
@@ -66,6 +66,8 @@ export function registerChapter(cfg) {
     arenaBg: cfg.arenaBg || 'assets/bg/arena_bg.jpg',
     eventBg: cfg.eventBg || 'assets/bg/altar_evolve_bg.jpg',
     ambientTheme: cfg.ambientTheme || 'embers',
+    playerSprite: cfg.playerSprite || 'assets/sprites/summoners/summoner_ch3.png',
+    playerMood: cfg.playerMood || 'awakened',
     epitaph: cfg.epitaph || '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」',
     stages: Array.isArray(cfg.stages) && cfg.stages.length > 0 ? cfg.stages : STAGES,
     affixes: Array.isArray(cfg.affixes) && cfg.affixes.length > 0 ? cfg.affixes : ALTAR_AFFIXES,
@@ -168,6 +170,8 @@ registerChapter({
   arenaBg: 'assets/bg/arena_bg.jpg',
   eventBg: 'assets/bg/altar_evolve_bg.jpg',
   ambientTheme: 'embers',
+  playerSprite: 'assets/sprites/summoners/summoner_ch1.png',
+  playerMood: 'exhausted',
   epitaph: '「左輪的硝煙尚未散去，意識已被深淵徹底吞沒…」',
   stages: STAGES,
   affixes: ALTAR_AFFIXES,
@@ -229,6 +233,8 @@ registerChapter({
   arenaBg: 'assets/bg/arena_ch2_bg.jpg',
   eventBg: 'assets/bg/story_ch2_mid.jpg',
   ambientTheme: 'snow',
+  playerSprite: 'assets/sprites/summoners/summoner_ch2.png',
+  playerMood: 'focused',
   epitaph: '「極寒列車的汽笛漸遠，意識永遠留在了結霜的車廂裡…」',
   stages: STAGES_CH2,
   affixes: CH2_AFFIXES,
@@ -290,6 +296,8 @@ registerChapter({
   arenaBg: 'assets/bg/arena_ch3_bg.jpg',
   eventBg: 'assets/bg/story_ch3_belfry.jpg',
   ambientTheme: 'embers',
+  playerSprite: 'assets/sprites/summoners/summoner_ch3.png',
+  playerMood: 'awakened',
   epitaph: '「猩紅鐘樓的喪鐘敲響，你的名字成為齒輪上的最後一道刻痕…」',
   stages: STAGES_CH3,
   affixes: CH3_AFFIXES,

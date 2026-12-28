@@ -1,8 +1,8 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=16.0';
-import { listChapters } from '../data/chapters/index.js?v=16.0';
+import { MONSTERS } from '../data/monsters.js?v=17.0';
+import { listChapters } from '../data/chapters/index.js?v=17.0';
 
 const imageCache = new Map();
 
@@ -74,11 +74,12 @@ export function preloadAllMonsterAssets(onProgress) {
   ];
 
   listChapters().forEach(ch => {
-    [ch.arenaBg, ch.eventBg, ch.clearScreen?.bg, ...(ch.preloadAssets || [])].forEach(u => {
+    [ch.arenaBg, ch.eventBg, ch.clearScreen?.bg, ch.playerSprite, ...(ch.preloadAssets || [])].forEach(u => {
       if (u && !urls.includes(u)) urls.push(u);
     });
     (ch.stages || []).forEach(st => {
       if (st?.avatarImg && !urls.includes(st.avatarImg)) urls.push(st.avatarImg);
+      if (st?.summonerSprite && !urls.includes(st.summonerSprite)) urls.push(st.summonerSprite);
     });
   });
 
@@ -408,6 +409,188 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
   if (u.frozen) {
     ctx.scale(faceDir, 1);
     drawFrozenCrystalCage(ctx, drawW, drawH, now);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * 繪製戰場召喚師二頭身骨骼立繪（支援玩家三章節神態進化：瀕死疲憊 → 復甦沉著 → 覺醒燃魂，以及全 18 名敵方召喚師）
+ */
+export function drawSkeletalSummoner(ctx, opts) {
+  const {
+    spriteUrl,
+    x,
+    footY,
+    height = 100,
+    side = 'mine',       // 'mine' | 'enemy'
+    mood = 'focused',    // 'exhausted' | 'focused' | 'awakened' | 'enemy'
+    isTurn = false,
+    hpRatio = 1,
+    anim = null,
+    now = performance.now() / 1000
+  } = opts || {};
+
+  const img = getPartImage(spriteUrl);
+  if (!img) return;
+
+  const isMine = side === 'mine';
+  const lowHp = hpRatio > 0 && hpRatio <= 0.35;
+  const hitFlash = anim?.hitFlash || 0;
+  const recoil = anim?.recoil || 0;
+  const castGlow = anim?.castGlow || 0;
+  const lunge = anim?.lunge || 0;
+  const shake = anim?.shake || 0;
+
+  ctx.save();
+
+  // 1. 雙腳落地暗影
+  ctx.fillStyle = 'rgba(2, 6, 15, 0.68)';
+  ctx.beginPath();
+  ctx.ellipse(x, footY, height * 0.38, height * 0.10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. 回合啟動法陣光環 / 第三章覺醒魂焰氣場 / 施法光暈
+  const showAura = isTurn || castGlow > 0.08 || (isMine && mood === 'awakened');
+  if (showAura) {
+    ctx.save();
+    ctx.translate(x, footY);
+    const pulse = 1 + Math.sin(now * (isTurn ? 5.2 : 3.4)) * 0.06;
+    const ringColor = isMine
+      ? (mood === 'awakened' ? '#fbbf24' : (mood === 'exhausted' ? '#94a3b8' : '#38bdf8'))
+      : '#f43f5e';
+    const glowAlpha = Math.min(0.88, (isTurn ? 0.55 : 0.24) + castGlow * 0.45);
+
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, height * 0.54 * pulse);
+    if (isMine && mood === 'awakened') {
+      g.addColorStop(0, `rgba(251, 191, 36, ${glowAlpha * 0.65})`);
+      g.addColorStop(0.55, `rgba(244, 63, 94, ${glowAlpha * 0.28})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    } else if (isMine) {
+      g.addColorStop(0, `rgba(56, 189, 248, ${glowAlpha * 0.50})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    } else {
+      g.addColorStop(0, `rgba(244, 63, 94, ${glowAlpha * 0.52})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, height * 0.54 * pulse, height * 0.16 * pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isTurn || castGlow > 0.15) {
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = isTurn ? 2.0 : 1.5;
+      ctx.globalAlpha = glowAlpha;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = (isMine ? -1 : 1) * now * 26;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, height * 0.46 * pulse, height * 0.13 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  // 3. 依章節神態計算骨骼呼吸、姿態傾斜與互動反饋
+  let sx = 1;
+  let sy = 1;
+  let rot = 0;
+  let dx = 0;
+  let dy = 0;
+
+  if (isMine && mood === 'exhausted') {
+    // 第一章：要死不活、沉重慢呼吸、微駝垂頭、偶爾虛弱寒顫
+    const breath = Math.sin(now * 1.55);
+    sy = 0.96 + breath * 0.032;
+    sx = 1.03 - breath * 0.022;
+    rot = -0.045 + breath * 0.024;
+    dy = 2 + Math.max(0, -breath) * 2.2;
+    const shiverPhase = Math.sin(now * 0.85);
+    if (shiverPhase > 0.86) {
+      dx += Math.sin(now * 48) * 1.3;
+    }
+  } else if (isMine && mood === 'focused') {
+    // 第二章：重燃生氣、挺身警戒、沉穩節奏
+    const breath = Math.sin(now * (lowHp ? 3.2 : 2.3));
+    sy = 1 + breath * 0.030;
+    sx = 1 - breath * 0.020;
+    rot = Math.sin(now * 1.15) * 0.018;
+  } else if (isMine && mood === 'awakened') {
+    // 第三章：覺醒主宰、氣場全開、昂首微浮蓄勢
+    const breath = Math.sin(now * (lowHp ? 3.5 : 2.7));
+    sy = 1.02 + breath * 0.036;
+    sx = 0.99 - breath * 0.020;
+    rot = Math.sin(now * 1.45) * 0.022;
+    dy = -2.5 - Math.abs(Math.sin(now * 1.35)) * 2.8;
+  } else {
+    // 敵方召喚師：壓迫感呼吸節奏
+    const breath = Math.sin(now * (lowHp ? 3.4 : 2.2) + 1.2);
+    sy = 1 + breath * 0.034;
+    sx = 1 - breath * 0.022;
+    rot = Math.sin(now * 1.1 + 0.7) * 0.022;
+  }
+
+  // 開槍／施法前傾突刺
+  if (lunge > 0.01) {
+    const dir = isMine ? -1 : 1;
+    dy += dir * lunge * 11;
+    sy *= 1 + lunge * 0.08;
+    sx *= 1 - lunge * 0.04;
+    rot += (isMine ? 0.07 : -0.07) * lunge;
+  }
+
+  // 受擊後仰震動
+  if (recoil > 0.01 || shake > 0.01) {
+    const dir = isMine ? 1 : -1;
+    dx += Math.sin(now * 58) * shake * 6.5;
+    dy += dir * recoil * 10;
+    sx *= 1 + recoil * 0.14;
+    sy *= 1 - recoil * 0.11;
+    rot += (isMine ? -0.11 : 0.11) * recoil;
+  }
+
+  // 4. 繪製召喚師本體立繪
+  const drawH = height;
+  const drawW = drawH * (img.naturalWidth / Math.max(1, img.naturalHeight));
+
+  ctx.translate(x + dx, footY + dy);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+
+  if (castGlow > 0.1 || (isMine && mood === 'awakened')) {
+    ctx.shadowColor = isMine
+      ? (mood === 'awakened' ? '#f59e0b' : '#38bdf8')
+      : '#f43f5e';
+    ctx.shadowBlur = Math.round(10 + castGlow * 18);
+  } else if (lowHp) {
+    ctx.shadowColor = 'rgba(239, 68, 68, 0.75)';
+    ctx.shadowBlur = Math.round(6 + Math.abs(Math.sin(now * 5)) * 10);
+  }
+
+  if (hitFlash > 0.05) {
+    ctx.filter = `brightness(${(1 + hitFlash * 1.4).toFixed(2)}) saturate(${(1 + hitFlash * 0.6).toFixed(2)})`;
+  } else if (isMine && mood === 'exhausted') {
+    // 第一章略帶疲憊冷暗色調，與第二、三章的生氣形成鮮明對比
+    ctx.filter = 'saturate(0.84) brightness(0.92)';
+  }
+
+  ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+  ctx.filter = 'none';
+  ctx.shadowBlur = 0;
+
+  // 5. 第三章覺醒主宰：背後升騰金色魂焰粒子
+  if (isMine && mood === 'awakened') {
+    for (let i = 0; i < 5; i++) {
+      const ph = (now * 0.85 + i * 0.21) % 1;
+      const px = Math.sin(i * 2.6 + now * 2.2) * drawW * 0.36;
+      const py = -drawH * (0.12 + ph * 0.85);
+      const pa = Math.sin(ph * Math.PI) * 0.78;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${pa})` : `rgba(251, 113, 133, ${pa})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2 * (1 - ph * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();

@@ -111,6 +111,8 @@ export const state = {
   ultimateFx: [],
   summonRituals: [],
   aceCutIn: null,
+  playerSummonerAnim: { hitFlash: 0, recoil: 0, castGlow: 0, lunge: 0, shake: 0 },
+  enemySummonerAnim: { hitFlash: 0, recoil: 0, castGlow: 0, lunge: 0, shake: 0 },
   particles: [],
   floats: [],
   // Run stats & Meta Progression
@@ -535,5 +537,25 @@ export function spawnSummonRitual(unit, opts = {}) {
       t: 0,
       dur: 0.88
     };
+  }
+}
+
+/** 觸發戰場召喚師骨骼立繪互動演出（cast=施法召喚 / shoot=開槍前傾 / hit=受擊後仰閃光 / heal=回血微光） */
+export function triggerSummonerAnim(side, type = 'cast', strength = 1) {
+  const anim = side === 'enemy' ? state.enemySummonerAnim : state.playerSummonerAnim;
+  if (!anim) return;
+  const s = Math.max(0.2, Math.min(1.6, strength));
+  if (type === 'hit') {
+    anim.hitFlash = Math.max(anim.hitFlash, s);
+    anim.recoil = Math.max(anim.recoil, s);
+    anim.shake = Math.max(anim.shake, s);
+  } else if (type === 'shoot') {
+    anim.lunge = Math.max(anim.lunge, s);
+    anim.castGlow = Math.max(anim.castGlow, s * 0.85);
+  } else if (type === 'heal') {
+    anim.castGlow = Math.max(anim.castGlow, s * 0.7);
+  } else {
+    anim.castGlow = Math.max(anim.castGlow, s);
+    anim.lunge = Math.max(anim.lunge, s * 0.55);
   }
 }

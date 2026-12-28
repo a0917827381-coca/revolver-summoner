@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=16.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=16.0';
-import { getChapter } from '../data/chapters/index.js?v=16.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=16.0';
-import { SFX } from './audio.js?v=16.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=16.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=16.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=16.0';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, setFirstBlankPity } from './state.js?v=17.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=17.0';
+import { getChapter } from '../data/chapters/index.js?v=17.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=17.0';
+import { SFX } from './audio.js?v=17.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=17.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=17.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=17.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -140,6 +140,8 @@ function resolveShootEnemy(bullet) {
     state.bloodVignette = 0.42;
     const dmg = 32;
     state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    triggerSummonerAnim('mine', 'shoot', 1.1);
+    triggerSummonerAnim('enemy', 'hit', 1.2);
     let brokenShield = 0;
     state.enemyUnits.forEach(u => {
       if (u.shield > 0) {
@@ -314,6 +316,7 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
     forceCutIn: Boolean(opts.forceCutIn),
     tag: opts.ritualTag || (sTier >= 2 ? '🔥 賭命直召・王牌降臨' : '')
   });
+  triggerSummonerAnim(side, 'cast', (star >= 3 || sTier >= 2) ? 1.25 : 0.9);
   if (gamblerBonus > 1) {
     spawnFloat(u.homeX, u.homeY - 52, '🔥 賭徒血契 +35%!', '#fb923c', 15);
   }
@@ -518,6 +521,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     const lostEmber = Math.min(2, state.embers);
     state.embers = Math.max(0, state.embers - 2);
     state.playerHp = Math.max(0, state.playerHp - dmg);
+    triggerSummonerAnim('mine', 'hit', 1.3);
     state.nextFirstTurn = 'enemy';
 
     applyShakenDebuff(state.myUnits);
@@ -554,6 +558,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     }
   } else {
     state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    triggerSummonerAnim('enemy', 'hit', 1.3);
     state.nextFirstTurn = 'mine';
 
     applyShakenDebuff(state.enemyUnits);

@@ -1,16 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=16.0';
-import { starStr } from '../data/monsters.js?v=16.0';
-import { MUTATIONS } from '../data/evolution.js?v=16.0';
-import { SFX } from '../core/audio.js?v=16.0';
-import { drawSkeletalMonster, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=16.0';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=16.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=17.0';
+import { starStr } from '../data/monsters.js?v=17.0';
+import { MUTATIONS } from '../data/evolution.js?v=17.0';
+import { SFX } from '../core/audio.js?v=17.0';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=17.0';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=17.0';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=16.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=17.0';
 }
 
 let canvasEl = null;
@@ -85,8 +85,8 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.28);
-  placeRow(state.myUnits, H * 0.71);
+  placeRow(state.enemyUnits, H * 0.345);
+  placeRow(state.myUnits, H * 0.655);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
@@ -396,8 +396,8 @@ function drawArenaSlots(W, H) {
       ctx.restore();
     }
   };
-  drawRowSlots(H * 0.27, false);
-  drawRowSlots(H * 0.72, true);
+  drawRowSlots(H * 0.34, false);
+  drawRowSlots(H * 0.66, true);
 }
 
 function drawCylinder(cx, cy, R) {
@@ -1060,6 +1060,35 @@ function drawCoverImage(img, W, H) {
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
 }
 
+function drawSummonerDuelist(side, W, H, now, chCfg) {
+  const isMine = side === 'mine';
+  const spriteUrl = isMine
+    ? (chCfg?.playerSprite || 'assets/sprites/summoners/summoner_ch1.png')
+    : (state.stageSpec?.summonerSprite || 'assets/sprites/summoners/enemy_1.png');
+  const drawH = isMine
+    ? Math.max(82, Math.min(116, H * 0.22))
+    : Math.max(76, Math.min(106, H * 0.205));
+  const footY = isMine
+    ? H - 8
+    : Math.max(drawH + 8, H * 0.22);
+  const hpRatio = isMine
+    ? (state.playerHp / Math.max(1, state.playerMaxHp))
+    : (state.enemyHp / Math.max(1, state.enemyMaxHp));
+  const isTurn = state.phase === 'ROULETTE' && !state.shotSeq && state.turn === side;
+  drawSkeletalSummoner(ctx, {
+    spriteUrl,
+    x: W * 0.5,
+    footY,
+    height: drawH,
+    side,
+    mood: isMine ? (chCfg?.playerMood || 'exhausted') : 'enemy',
+    isTurn,
+    hpRatio,
+    anim: isMine ? state.playerSummonerAnim : state.enemySummonerAnim,
+    now
+  });
+}
+
 export function drawCanvas() {
   if (!ctx) return;
   const { W, H } = viewport;
@@ -1123,6 +1152,9 @@ export function drawCanvas() {
   drawArenaSlots(W, H);
   drawGroundCracks();
   drawSummonRitualsGround(W, H);
+
+  // 敵方召喚師立於敵陣後方主位（戰場景深後排）
+  drawSummonerDuelist('enemy', W, H, now, chCfg);
 
   // 高實彈率（>= 50%）壓迫紅光脈動
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
@@ -1237,6 +1269,9 @@ export function drawCanvas() {
     state.enemyUnits.forEach((u, i) => drawWithDrop(u, i, state.enemyUnits.length));
     state.myUnits.forEach((u, i) => drawWithDrop(u, i, state.myUnits.length));
   }
+
+  // 玩家召喚師立於我方陣列後方前景位（隨章節推進從瀕死疲憊進化至覺醒燃魂）
+  drawSummonerDuelist('mine', W, H, now, chCfg);
 
   drawDebris();
   drawBeams();
