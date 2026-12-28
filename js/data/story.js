@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=17.5';
+import { state, saveMeta } from '../core/state.js?v=17.6';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -72,7 +72,7 @@ export const STORY_SCENES = {
         ]
       },
       {
-        label: '「這座賭場，到底吞了多少人？」',
+        label: '「這座賭場吞了多少人？」',
         rewardTag: '+10 🕯️ 鎮魂幣（強化用）',
         effect: fx.souls10,
         reply: [

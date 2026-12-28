@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=17.5';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.5';
+} from '../core/state.js?v=17.6';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.6';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=17.5';
+} from '../data/chapters/index.js?v=17.6';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=17.5';
-import { SFX } from '../core/audio.js?v=17.5';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.5';
-import { ICONS } from './icons.js?v=17.5';
+} from '../data/evolution.js?v=17.6';
+import { SFX } from '../core/audio.js?v=17.6';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.6';
+import { ICONS } from './icons.js?v=17.6';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -228,7 +228,7 @@ function renderCampaignTab(container) {
     guideCard.innerHTML = `
       <div class="hfg-body">
         <div class="hfg-title"><span class="hfg-soul-ico">${ICONS.soul}</span> 鎮魂殿堂已為你敞開！</div>
-        <div class="hfg-desc">你持有 <strong>${state.meta.souls} 枚鎮魂幣</strong>：點法陣上的召喚獸或下方「血脈」永久強化，準備好點「繼續第 2 戰」直接續戰！</div>
+        <div class="hfg-desc">持有 <strong>${state.meta.souls} 鎮魂幣</strong>：點法陣怪獸或「血脈」強化，準備好點「繼續第 2 戰」！</div>
       </div>
       <button class="hfg-close" type="button" aria-label="關閉提示">&times;</button>
     `;
