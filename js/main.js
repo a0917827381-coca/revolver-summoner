@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.6';
-import { getChapter } from './data/chapters/index.js?v=17.6';
-import { drawRandomCommands } from './data/commands.js?v=17.6';
-import { getBossBanter } from './data/bossDialogue.js?v=17.6';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.6';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.6';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.6';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.6';
-import { ICONS } from './ui/icons.js?v=17.6';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.7';
+import { getChapter } from './data/chapters/index.js?v=17.7';
+import { drawRandomCommands } from './data/commands.js?v=17.7';
+import { getBossBanter } from './data/bossDialogue.js?v=17.7';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.7';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.7';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.7';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.7';
+import { ICONS } from './ui/icons.js?v=17.7';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=17.6';
+} from './ui/hud.js?v=17.7';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=17.6';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.6';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.6';
+} from './core/roulette.js?v=17.7';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.7';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.7';
 
 let animId = null;
 let lastTs = 0;
@@ -777,8 +777,10 @@ window.addEventListener('keydown', e => {
 });
 
 // ===== Ritual Preloader Bootstrap =====
-window.onload = function () {
-  if (window.__BLOCKED_LINE_BROWSER__) return;
+let __gameBooted = false;
+function bootGame() {
+  if (__gameBooted) return;
+  __gameBooted = true;
   loadBestStage();
   if (!isChapterUnlocked(state.chapter)) state.chapter = getHighestUnlockedChapter();
   initCanvas(el.canvas, el.stageWrap);
@@ -842,4 +844,14 @@ setStageEndChecker(checkStageEnd);
 
   if (animId) cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
+}
+
+window.__CONTINUE_IN_LINE__ = function () {
+  window.__BLOCKED_LINE_BROWSER__ = false;
+  bootGame();
+};
+
+window.onload = function () {
+  if (window.__BLOCKED_LINE_BROWSER__) return;
+  bootGame();
 };

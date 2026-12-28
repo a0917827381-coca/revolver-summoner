@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=17.6') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=17.7') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -5568,4 +5568,24 @@ body {
 .dlg-ch-reward {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+/* ===== v17.7 LINE In-App Browser Soft Continue Button ===== */
+.line-continue-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fde68a;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.4px;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.line-continue-btn:active {
+  transform: scale(0.97);
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(251, 191, 36, 0.65);
 }

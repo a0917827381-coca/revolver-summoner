@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.6';
-import { renderTutorialHint } from '../core/tutorial.js?v=17.6';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.6';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.6';
-import { SFX } from '../core/audio.js?v=17.6';
-import { ICONS } from './icons.js?v=17.6';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.6';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.7';
+import { renderTutorialHint } from '../core/tutorial.js?v=17.7';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.7';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.7';
+import { SFX } from '../core/audio.js?v=17.7';
+import { ICONS } from './icons.js?v=17.7';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.7';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1293,14 +1293,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.6`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.7`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.6` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.7` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">
