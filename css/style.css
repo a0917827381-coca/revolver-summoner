@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=17.1') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=17.2') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -2082,8 +2082,9 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   color: #86efac;
 }
 .ember-group.v8 {
+  flex: 0 0 auto !important;
   flex-shrink: 0;
-  gap: 4px;
+  gap: 5px;
 }
 /* 6-Chamber Dots Embedded Around Center Revolver Trigger */
 .dock-center-btn {
@@ -5346,8 +5347,9 @@ body {
   animation: hpDangerPulse 1.1s ease-in-out infinite;
 }
 .hp-banner.player {
-  flex: 1 1 auto;
-  min-width: 0;
+  width: auto !important;
+  flex: 1 1 0;
+  min-width: 112px;
   height: 25px;
   border: 1.5px solid rgba(52, 211, 153, 0.58);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.78), 0 0 12px rgba(16, 185, 129, 0.22);

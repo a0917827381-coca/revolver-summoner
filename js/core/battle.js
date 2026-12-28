@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=17.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=17.1';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=17.1';
-import { SFX } from './audio.js?v=17.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=17.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=17.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=17.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=17.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=17.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=17.1';
-import { markTutStepDone } from './tutorial.js?v=17.1';
+import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=17.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=17.2';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=17.2';
+import { SFX } from './audio.js?v=17.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=17.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=17.2';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=17.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=17.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=17.2';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=17.2';
+import { markTutStepDone } from './tutorial.js?v=17.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -214,7 +214,10 @@ export function triggerWeakpointShot() {
 
 /** 子彈時間狙擊目標鎖定：依準星位置判定 Boss 本體 / 蓄力敵怪打斷 / 一般敵怪 / 我方冰凍解凍 */
 export function resolveSnipeTarget(cx, cy) {
-  if (cy <= 56) {
+  const eDrawH = Math.max(70, Math.min(96, viewport.H * 0.185));
+  const eFootY = Math.max(eDrawH + 4, viewport.H * 0.195);
+  const bossCy = eFootY - eDrawH * 0.5;
+  if (cy <= 54 || Math.hypot(cx - viewport.W * 0.5, cy - bossCy) <= 58) {
     return { targetType: 'boss', targetUnit: null, lockKey: 'boss' };
   }
   let bestEnemy = null;
