@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=17.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=17.3';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -53,14 +53,16 @@ export function getActiveTutorialTip() {
   const ch = state.chapter || 1;
   if (isChapterTutSkipped(ch)) return null;
 
-  // 第一章・第 1 戰：核心循環（扣板機 → 交槍／續槍 → 戰鬥左補槍右格擋 → 滿餘燼放禁術）
+  // 第一章・第 1 戰：核心循環（扣扳機 → 交槍／續槍 → 戰鬥左補槍右格擋 → 滿餘燼放禁術）
   if (ch === 1) {
     if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.shotSeq && !state.busy) {
       if (state.myShotsThisTurn === 0 && !doneSet.has('ch1_shot1')) {
         return {
           id: 'ch1_shot1',
           badge: '新手引導 1/3',
-          text: '空彈＝免費召怪！先按下方【扣板機】試開第一槍'
+          text: '空彈＝免費召怪！先按下方【扣扳機】試開第一槍',
+          targetBtn: 'center',
+          arrowLabel: '點這裡扣扳機！'
         };
       }
       if (state.myShotsThisTurn >= 1 && !doneSet.has('ch1_shot2')) {
@@ -68,7 +70,9 @@ export function getActiveTutorialTip() {
         return {
           id: 'ch1_shot2',
           badge: '新手引導 2/3',
-          text: '召怪成功！可【再一槍】賭高階怪，或按右鈕【交槍】讓對手賭'
+          text: '召怪成功！可【再一槍】賭高階怪，或按右鈕【交槍】讓對手賭',
+          targetBtn: 'center',
+          arrowLabel: '再一槍 或 右鈕交槍'
         };
       }
     }
@@ -76,7 +80,18 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch1_embers',
         badge: '禁術提示',
-        text: '餘燼集滿 3 格！按中央【👁️ 禁術】可 3 選 1 施放逆轉大招'
+        text: '餘燼集滿 3 格！按中央【👁️ 禁術】可 3 選 1 施放逆轉大招',
+        targetBtn: 'center',
+        arrowLabel: '點這裡放禁術！'
+      };
+    }
+    if (state.phase === 'PRE_BATTLE' && !doneSet.has('ch1_shot2')) {
+      return {
+        id: 'ch1_prebattle',
+        badge: '準備開戰',
+        text: '雙方已就位！按下方【開戰】開始怪獸交鋒',
+        targetBtn: 'center',
+        arrowLabel: '點這裡開戰！'
       };
     }
     if (state.phase === 'BATTLE' && !doneSet.has('ch1_battle_qte')) {
@@ -87,14 +102,18 @@ export function getActiveTutorialTip() {
         return {
           id: 'ch1_battle_qte',
           badge: '新手引導 3/3',
-          text: '敵怪冒紅圈！快按【左下補槍】或直接點敵怪破盾處決'
+          text: '敵怪冒紅圈！快按【左下補槍】或直接點敵怪破盾處決',
+          targetBtn: 'left',
+          arrowLabel: '快點補槍！'
         };
       }
       if (hasBlock) {
         return {
           id: 'ch1_battle_qte',
           badge: '新手引導 3/3',
-          text: '藍金格擋圈出現！快按【右下格擋】或點下半場彈反減傷 75%'
+          text: '藍金格擋圈出現！快按【右下格擋】或點下半場彈反減傷 75%',
+          targetBtn: 'right',
+          arrowLabel: '快點格擋！'
         };
       }
       return {
@@ -154,19 +173,37 @@ export function getActiveTutorialTip() {
   return null;
 }
 
-/** 將即時新手提示渲染到 #tutBanner（完全非阻塞） */
+/** 將即時新手提示渲染到 #tutBanner 與按鈕指向黃金箭頭 #tutArrow（完全非阻塞） */
 export function renderTutorialHint() {
   const box = document.getElementById('tutBanner');
-  if (!box) return;
+  const arrow = document.getElementById('tutArrow');
+  const btnMap = {
+    center: document.getElementById('btnCenterTrigger'),
+    left: document.getElementById('btnAllIn'),
+    right: document.getElementById('btnRightAction')
+  };
+  Object.values(btnMap).forEach(b => b && b.classList.remove('tut-pulse-target'));
+
   const tip = getActiveTutorialTip();
   if (!tip) {
-    box.classList.add('hidden');
+    if (box) box.classList.add('hidden');
+    if (arrow) arrow.classList.add('hidden');
     return;
   }
-  const badgeEl = box.querySelector('.tut-badge');
-  const txtEl = box.querySelector('.tut-text');
-  if (badgeEl) badgeEl.textContent = tip.badge;
-  if (txtEl) txtEl.textContent = tip.text;
-  box.dataset.stepId = tip.id;
-  box.classList.remove('hidden');
+  if (box) {
+    const badgeEl = box.querySelector('.tut-badge');
+    const txtEl = box.querySelector('.tut-text');
+    if (badgeEl) badgeEl.textContent = tip.badge;
+    if (txtEl) txtEl.textContent = tip.text;
+    box.dataset.stepId = tip.id;
+    box.classList.remove('hidden');
+  }
+  if (arrow && tip.targetBtn && btnMap[tip.targetBtn]) {
+    btnMap[tip.targetBtn].classList.add('tut-pulse-target');
+    const lbl = arrow.querySelector('.tut-arrow-lbl');
+    if (lbl) lbl.textContent = tip.arrowLabel || '點這裡！';
+    arrow.className = `tut-arrow pos-${tip.targetBtn}`;
+  } else if (arrow) {
+    arrow.classList.add('hidden');
+  }
 }

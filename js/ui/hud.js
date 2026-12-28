@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.2';
-import { renderTutorialHint } from '../core/tutorial.js?v=17.2';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.2';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.2';
-import { SFX } from '../core/audio.js?v=17.2';
-import { ICONS } from './icons.js?v=17.2';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.3';
+import { renderTutorialHint } from '../core/tutorial.js?v=17.3';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.3';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.3';
+import { SFX } from '../core/audio.js?v=17.3';
+import { ICONS } from './icons.js?v=17.3';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.3';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -115,6 +115,11 @@ function clearStoryBg() {
 export function showStatusBanner(title, desc = '', tone = 'gold', duration = 2900) {
   if (!el.statusBanner || !title) return;
   hideEnemyBubble();
+  if (el.logBar) {
+    clearTimeout(toastTimer);
+    el.logBar.classList.remove('show');
+    el.logBar.classList.add('hidden');
+  }
   el.statusBanner.className = `status-banner show tone-${tone}`;
   el.statusBanner.innerHTML = `
     <div class="sb-title">${title}</div>
@@ -130,6 +135,11 @@ export function showStatusBanner(title, desc = '', tone = 'gold', duration = 290
 
 export function setLog(msg, duration = 2300) {
   if (!el.logBar || !msg) return;
+  if (el.statusBanner && el.statusBanner.classList.contains('show')) {
+    clearTimeout(bannerTimer);
+    el.statusBanner.classList.remove('show');
+    el.statusBanner.classList.add('hidden');
+  }
   el.logBar.textContent = msg;
   el.logBar.classList.remove('hidden');
   el.logBar.classList.add('show');
@@ -301,6 +311,7 @@ function renderDialogueScene(config) {
   let beatIdx = 0;
   let phase = 'BEATS'; // 'BEATS' | 'CHOICES' | 'REPLY' | 'DONE'
   let typing = false;
+  let beatFinishedAt = 0;
   let fullCurrentText = '';
   let textNode = null;
   let cursorEl = null;
@@ -375,8 +386,10 @@ function renderDialogueScene(config) {
           </span>
         `;
       } else {
-        const rewardHtml = (!isReplay && ch.rewardTag)
-          ? `<span class="dlg-ch-reward">${ch.rewardTag}</span>`
+        const soulSvg = `<svg class="inline-soul-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg>`;
+        const formattedTag = ch.rewardTag ? String(ch.rewardTag).replace(/🕯️?/g, soulSvg) : '';
+        const rewardHtml = (!isReplay && formattedTag)
+          ? `<span class="dlg-ch-reward">${formattedTag}</span>`
           : '';
         btn.innerHTML = `
           <span class="dlg-ch-label">${ch.label}</span>
@@ -432,6 +445,7 @@ function renderDialogueScene(config) {
     if (!typing) return;
     stopTypewriter();
     typing = false;
+    beatFinishedAt = performance.now();
     if (textNode) textNode.nodeValue = fullCurrentText;
     if (cursorEl) cursorEl.remove();
 
@@ -489,7 +503,7 @@ function renderDialogueScene(config) {
       const delay = isPause ? 120 : (ch === '，' || ch === '、' || ch === '：' ? 75 : 28);
       typeTimer = setTimeout(step, delay);
     };
-    typeTimer = setTimeout(step, 90);
+    typeTimer = setTimeout(step, 30);
   };
 
   const handleAdvance = () => {
@@ -498,6 +512,7 @@ function renderDialogueScene(config) {
       finishTyping();
       return;
     }
+    if (performance.now() - beatFinishedAt < 240) return;
     beatIdx += 1;
     if (beatIdx < activeQueue.length) {
       SFX.click();
@@ -682,9 +697,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=17.2" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=17.2" alt="${def.name}" onerror="this.style.display='none';" />
+          <img class="tc-mon-badge" src="${def.parts.head}" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -708,7 +723,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}?v=17.2" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img star" src="${def.parts.head}" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
@@ -1182,7 +1197,7 @@ export function updateUI() {
       else cBtn.classList.add('mode-pull');
       el.centerMain.textContent = state.isTripleBurst
         ? '賭命連開'
-        : (state.myShotsThisTurn === 0 ? '扣板機' : '再一槍');
+        : (state.myShotsThisTurn === 0 ? '扣扳機' : '再一槍');
       el.centerSub.textContent = `實彈 ${pct}% · 召${tierShortNames[nextTierIdx]}`;
     }
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
@@ -1256,14 +1271,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.2`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.3`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.2` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.3` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

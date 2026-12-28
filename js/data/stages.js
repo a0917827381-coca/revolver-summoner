@@ -71,7 +71,7 @@ export const STAGES = [
     roster: ['wolf', 'bomber', 'reaper'],
     quotes: {
       intro: '「我曾和你一樣想贏回自由…直到我看見主桌底下的祭壇。」',
-      onPlayerTier3: '「停手吧！你每次扣板機都在替大莊家充能！」',
+      onPlayerTier3: '「停手吧！你每次扣扳機都在替大莊家充能！」',
       onPlayerBang: '「放棄吧，沒人能全身而退。」',
       onSelfBang: '「唔…這股餘燼還在燃燒…」'
     }

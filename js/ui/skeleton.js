@@ -1,8 +1,8 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=17.2';
-import { listChapters } from '../data/chapters/index.js?v=17.2';
+import { MONSTERS } from '../data/monsters.js?v=17.3';
+import { listChapters } from '../data/chapters/index.js?v=17.3';
 
 const imageCache = new Map();
 
@@ -143,10 +143,10 @@ export function getRigScale(viewportH = 540) {
 export function getUnitSpriteHeight(u, viewportH = 540, rowCount = 3) {
   const def = MONSTERS[u?.monId] || MONSTERS.blood;
   const star = u?.star || 1;
-  const base = Math.max(116, Math.min(166, viewportH * 0.255));
+  const base = Math.max(104, Math.min(144, viewportH * 0.232));
   const crowdScale = rowCount >= 4 ? 0.90 : 1.0;
-  const tierBoost = def.tier === 3 ? 1.18 : (def.tier === 2 ? 1.08 : 1.0);
-  const starScale = star >= 3 ? 1.13 : (star === 2 ? 1.06 : 1.0);
+  const tierBoost = def.tier === 3 ? 1.12 : (def.tier === 2 ? 1.05 : 1.0);
+  const starScale = star >= 3 ? 1.07 : (star === 2 ? 1.04 : 1.0);
   return base * crowdScale * tierBoost * starScale;
 }
 

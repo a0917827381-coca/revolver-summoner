@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.2';
-import { getChapter } from './data/chapters/index.js?v=17.2';
-import { drawRandomCommands } from './data/commands.js?v=17.2';
-import { getBossBanter } from './data/bossDialogue.js?v=17.2';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.2';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.2';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.2';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.2';
-import { ICONS } from './ui/icons.js?v=17.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=17.3';
+import { getChapter } from './data/chapters/index.js?v=17.3';
+import { drawRandomCommands } from './data/commands.js?v=17.3';
+import { getBossBanter } from './data/bossDialogue.js?v=17.3';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=17.3';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=17.3';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=17.3';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=17.3';
+import { ICONS } from './ui/icons.js?v=17.3';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=17.2';
+} from './ui/hud.js?v=17.3';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -32,9 +32,9 @@ import {
   stepShotSequence,
   passGun,
   runAiRoulette
-} from './core/roulette.js?v=17.2';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.2';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.2';
+} from './core/roulette.js?v=17.3';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=17.3';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=17.3';
 
 let animId = null;
 let lastTs = 0;
@@ -42,12 +42,12 @@ let lastTs = 0;
 function enterPreBattleOrFight() {
   if (state.embers >= 3) {
     state.phase = 'PRE_BATTLE';
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 450);
     state.busy = false;
     state.allIn = false;
     state.selectedUnitUid = null;
     SFX.cast();
     showStatusBanner('👁️ 瀕死餘燼已滿！', '可先選 1 項古神禁術，或按右鈕直接開戰', 'gold', 2400);
-    setLog('👁️ 雙方陣容已定案！瀕死餘燼已滿，可發動「古神禁術（3 選 1）」或按右鈕直接開戰！');
     updateUI();
     return;
   }
@@ -192,6 +192,9 @@ function initGame(skipPrologue = false, startStageNum = 1) {
     }
   } else {
     markStorySeen(proKey);
+    state.stageSpec = chCfg.stages[0];
+    state.enemyMaxHp = state.stageSpec.hp;
+    state.enemyHp = state.enemyMaxHp;
     state.phase = 'PROLOGUE';
     updateUI();
     showStoryCard(proScene, () => {
@@ -458,6 +461,7 @@ el.btnCenterTrigger.addEventListener('click', () => {
   if (state.phase === 'BATTLE' || state.phase === 'FINISHING') return;
   if (state.shotSeq && state.shotSeq.shooter === 'enemy') {
     if (fastForwardEnemyShot()) {
+      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 480);
       SFX.click();
       updateUI();
     }
@@ -465,8 +469,10 @@ el.btnCenterTrigger.addEventListener('click', () => {
   }
   if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
     triggerHeartbeatQte();
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 480);
     return;
   }
+  if (performance.now() < (state.triggerGuardUntil || 0)) return;
   if (state.phase === 'PRE_BATTLE') {
     if (state.embers >= 3) {
       markTutStepDone('ch1_embers');
@@ -486,6 +492,7 @@ el.btnRightAction.addEventListener('click', () => {
     triggerBattleBlock();
     return;
   }
+  if (performance.now() < (state.triggerGuardUntil || 0)) return;
   if (state.phase === 'PRE_BATTLE') {
     SFX.click();
     closeCommandPicker();
@@ -500,6 +507,7 @@ el.btnAllIn.addEventListener('click', () => {
     triggerWeakpointShot();
     return;
   }
+  if (performance.now() < (state.triggerGuardUntil || 0)) return;
   shootEnemyTrigger();
 });
 

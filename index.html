@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=17.2" />
+  <link rel="manifest" href="manifest.json?v=17.3" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=17.2" />
+  <link rel="stylesheet" href="css/style.css?v=17.3" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -132,7 +132,7 @@
         <div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div>
         <div class="hp-banner-content">
           <span class="hp-banner-name" id="enemyName">鐵膽牛仔・阿傑</span>
-          <span class="hp-banner-val enemy" id="enemyHpTxt">75 / 75</span>
+          <span class="hp-banner-val enemy" id="enemyHpTxt">115 / 115</span>
         </div>
       </div>
       <div class="hidden" id="avEnemy"></div>
@@ -183,6 +183,7 @@
       </div>
 
       <div class="revolver-dock" id="revolverDock">
+        <div class="tut-arrow hidden" id="tutArrow"><span class="tut-arrow-lbl">點這裡</span><span class="tut-arrow-tri">▼</span></div>
         <!-- Left Round Auxiliary Button: Shoot Enemy -->
         <button class="dock-side-btn allin-round" id="btnAllIn" title="射敵（指槍決鬥）：實彈重創敵方 -32 HP、破盾、餘燼 +1 並保留回合；空彈失手強制交槍且敵方免費召怪">
           <span class="ds-ico" id="allInIco"></span>
@@ -199,7 +200,7 @@
             <span class="ch-dot" data-i="4"></span>
             <span class="ch-dot" data-i="5"></span>
           </span>
-          <span class="dc-main" id="centerMain">扣板機</span>
+          <span class="dc-main" id="centerMain">扣扳機</span>
           <span class="dc-sub" id="centerSub">實彈 17%</span>
         </button>
 
@@ -303,7 +304,7 @@
     <div class="modal rules-modal">
       <h2>🔫 30 秒秒懂六膛鎮魂場</h2>
       <div class="rules-quickstart">
-        <div class="rq-step"><span class="rq-num">1</span><div><strong>魂膛試運（空彈召怪）：</strong>按中央鈕扣板機，空彈免費招怪（實彈率越高召越強）；覺得危險就按右鈕<strong>交槍</strong>給對手賭。</div></div>
+        <div class="rq-step"><span class="rq-num">1</span><div><strong>魂膛試運（空彈召怪）：</strong>按中央鈕扣扳機，空彈免費招怪（實彈率越高召越強）；覺得危險就按右鈕<strong>交槍</strong>給對手賭。</div></div>
         <div class="rq-step"><span class="rq-num">2</span><div><strong>對敵開槍（射敵）：</strong>覺得這發是實彈就按左鈕<strong>射敵</strong>（-32 HP 破盾並保留回合）；打到空彈會強制交槍且敵方免費召怪。</div></div>
         <div class="rq-step"><span class="rq-num">3</span><div><strong>開戰互動（左補槍／右格擋）：</strong>紅圈亮按<strong>左鈕或敵怪</strong>處決破盾；藍圈亮按<strong>右鈕或我方</strong>彈反減傷 75%。餘燼滿 3 格可放<strong>古神禁術</strong>。</div></div>
       </div>
@@ -324,6 +325,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=17.2"></script>
+  <script type="module" src="js/main.js?v=17.3"></script>
 </body>
 </html>

@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=17.2') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=17.3') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -5443,4 +5443,96 @@ body {
 }
 .roster-pill-btn:active {
   transform: scale(0.95);
+}
+
+/* ===== v17.3 Polish: Dark Gothic Save Code Box, Soul Coin Icon, Bouncing Tutorial Arrow ===== */
+.save-code-box {
+  background: rgba(8, 12, 22, 0.92) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(223, 188, 120, 0.42) !important;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  outline: none;
+}
+.save-code-box::placeholder {
+  color: rgba(148, 163, 184, 0.72);
+}
+.save-code-box:focus {
+  border-color: rgba(251, 191, 36, 0.85) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.18);
+}
+.inline-soul-ico,
+.hfg-soul-ico svg {
+  display: inline-block;
+  vertical-align: -2px;
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.55));
+}
+.hfg-soul-ico {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 2px;
+}
+.hfg-close {
+  font-size: 20px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+}
+.revolver-dock {
+  position: relative;
+}
+.tut-arrow {
+  position: absolute;
+  top: -32px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  animation: tutArrowBounce 0.9s ease-in-out infinite;
+}
+.tut-arrow.hidden {
+  display: none !important;
+}
+.tut-arrow.pos-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tut-arrow.pos-left {
+  left: 18%;
+  transform: translateX(-50%);
+}
+.tut-arrow.pos-right {
+  left: 82%;
+  transform: translateX(-50%);
+}
+.tut-arrow-lbl {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #111827;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 14px rgba(245, 158, 11, 0.65), 0 0 0 1.5px rgba(255, 251, 235, 0.85);
+}
+.tut-arrow-tri {
+  color: #fde047;
+  font-size: 14px;
+  line-height: 0.9;
+  margin-top: -1px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+@keyframes tutArrowBounce {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -7px; }
+}
+.tut-pulse-target {
+  animation: tutBtnSpotlight 1.15s ease-in-out infinite !important;
+}
+@keyframes tutBtnSpotlight {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.85), 0 0 18px rgba(251, 191, 36, 0.72); }
+  50% { box-shadow: 0 0 0 6px rgba(253, 224, 71, 0.35), 0 0 30px rgba(251, 191, 36, 0.98); }
 }

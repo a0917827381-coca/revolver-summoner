@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=17.2';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.2';
+} from '../core/state.js?v=17.3';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=17.3';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=17.2';
+} from '../data/chapters/index.js?v=17.3';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=17.2';
-import { SFX } from '../core/audio.js?v=17.2';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.2';
-import { ICONS } from './icons.js?v=17.2';
+} from '../data/evolution.js?v=17.3';
+import { SFX } from '../core/audio.js?v=17.3';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=17.3';
+import { ICONS } from './icons.js?v=17.3';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -210,7 +210,7 @@ function renderCampaignTab(container) {
     <span class="hcp-ico">${chIco}</span>
     <span class="hcp-copy">
       <span class="hcp-title">${chCfg.title}</span>
-      <span class="hcp-sub">${chCfg.chambers.compactLabel} · 起點第 ${state.selectedStartStage}/${maxStage} 戰</span>
+      <span class="hcp-sub">${chCfg.chambers.compactLabel} · 可選起點：第 ${state.selectedStartStage} 戰（共 6 戰）</span>
     </span>
     <span class="hcp-caret">${chapterPickerOpen ? '▲' : '切換 ▾'}</span>
   `;
@@ -227,10 +227,10 @@ function renderCampaignTab(container) {
     guideCard.className = 'hall-first-guide';
     guideCard.innerHTML = `
       <div class="hfg-body">
-        <div class="hfg-title">🕯️ 鎮魂殿堂已為你敞開！</div>
+        <div class="hfg-title"><span class="hfg-soul-ico">${ICONS.soul}</span> 鎮魂殿堂已為你敞開！</div>
         <div class="hfg-desc">你持有 <strong>${state.meta.souls} 枚鎮魂幣</strong>：點法陣上的召喚獸或下方「血脈」永久強化，準備好點「繼續第 2 戰」直接續戰！</div>
       </div>
-      <button class="hfg-close" type="button" aria-label="關閉提示">✕</button>
+      <button class="hfg-close" type="button" aria-label="關閉提示">&times;</button>
     `;
     guideCard.querySelector('.hfg-close').onclick = () => {
       SFX.click();
