@@ -1,16 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=17.0';
-import { starStr } from '../data/monsters.js?v=17.0';
-import { MUTATIONS } from '../data/evolution.js?v=17.0';
-import { SFX } from '../core/audio.js?v=17.0';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=17.0';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=17.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=17.1';
+import { starStr } from '../data/monsters.js?v=17.1';
+import { MUTATIONS } from '../data/evolution.js?v=17.1';
+import { SFX } from '../core/audio.js?v=17.1';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=17.1';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=17.1';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=17.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=17.1';
 }
 
 let canvasEl = null;
@@ -86,7 +86,7 @@ export function layoutUnits() {
     });
   };
   placeRow(state.enemyUnits, H * 0.345);
-  placeRow(state.myUnits, H * 0.655);
+  placeRow(state.myUnits, H * 0.595);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
@@ -188,6 +188,15 @@ export function handleCanvasTap(clientX, clientY) {
       spawnFloat(u.homeX, u.homeY - 48, '🎯 鎖定集火！', '#fca5a5', 15);
       return `🎯 已標記敵方【${u.name}】為優先集火目標！`;
     }
+  }
+
+  // 3. 點擊底部玩家召喚師本體 → 快速開啟「出戰怪獸編隊與異變」視窗
+  const pFootY = H - 6;
+  const pH = Math.max(74, Math.min(100, H * 0.195));
+  if (Math.hypot(x - W * 0.5, y - (pFootY - pH * 0.5)) <= 46) {
+    const peekBtn = document.getElementById('btnPeekRoster');
+    if (peekBtn) peekBtn.click();
+    return null;
   }
 
   // 點擊空白處取消選取
@@ -397,7 +406,7 @@ function drawArenaSlots(W, H) {
     }
   };
   drawRowSlots(H * 0.34, false);
-  drawRowSlots(H * 0.66, true);
+  drawRowSlots(H * 0.60, true);
 }
 
 function drawCylinder(cx, cy, R) {
@@ -1066,11 +1075,11 @@ function drawSummonerDuelist(side, W, H, now, chCfg) {
     ? (chCfg?.playerSprite || 'assets/sprites/summoners/summoner_ch1.png')
     : (state.stageSpec?.summonerSprite || 'assets/sprites/summoners/enemy_1.png');
   const drawH = isMine
-    ? Math.max(82, Math.min(116, H * 0.22))
-    : Math.max(76, Math.min(106, H * 0.205));
+    ? Math.max(74, Math.min(100, H * 0.195))
+    : Math.max(70, Math.min(96, H * 0.185));
   const footY = isMine
-    ? H - 8
-    : Math.max(drawH + 8, H * 0.22);
+    ? H - 6
+    : Math.max(drawH + 4, H * 0.195);
   const hpRatio = isMine
     ? (state.playerHp / Math.max(1, state.playerMaxHp))
     : (state.enemyHp / Math.max(1, state.enemyMaxHp));

@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=17.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.0';
-import { SFX } from '../core/audio.js?v=17.0';
-import { ICONS } from './icons.js?v=17.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, saveMeta } from '../core/state.js?v=17.1';
+import { renderTutorialHint } from '../core/tutorial.js?v=17.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=17.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=17.1';
+import { SFX } from '../core/audio.js?v=17.1';
+import { ICONS } from './icons.js?v=17.1';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=17.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -24,11 +24,15 @@ export const el = {
   avEnemy: document.getElementById('avEnemy'),
   enemyName: document.getElementById('enemyName'),
   enemySub: document.getElementById('enemySub'),
+  enemyHpBanner: document.getElementById('enemyHpBanner'),
+  enemyHpTrail: document.getElementById('enemyHpTrail'),
   enemyHpTxt: document.getElementById('enemyHpTxt'),
   enemyHpFill: document.getElementById('enemyHpFill'),
   enemyBubble: document.getElementById('enemyBubble'),
   avPlayer: document.getElementById('avPlayer'),
   playerSub: document.getElementById('playerSub'),
+  playerHpBanner: document.getElementById('playerHpBanner'),
+  playerHpTrail: document.getElementById('playerHpTrail'),
   playerHpTxt: document.getElementById('playerHpTxt'),
   playerHpFill: document.getElementById('playerHpFill'),
   stageWrap: document.getElementById('stageWrap'),
@@ -678,9 +682,9 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art">
-          <img class="tc-img" src="${mut.img}?v=17.0" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img" src="${mut.img}?v=17.1" alt="${mut.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#1e293b,#0b0f1c);">${mut.icon || '⚙️'}</div>
-          <img class="tc-mon-badge" src="${def.parts.head}?v=17.0" alt="${def.name}" onerror="this.style.display='none';" />
+          <img class="tc-mon-badge" src="${def.parts.head}?v=17.1" alt="${def.name}" onerror="this.style.display='none';" />
         </div>
         <div class="tc-title">${mut.name}</div>
         <div class="tc-desc">${mut.shortDesc || mut.desc}</div>
@@ -704,7 +708,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
           <span class="tc-mon">${def.name}</span>
         </div>
         <div class="tc-art star">
-          <img class="tc-img star" src="${def.parts.head}?v=17.0" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <img class="tc-img star" src="${def.parts.head}?v=17.1" alt="${def.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
           <div class="tc-img-fallback" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px;background:radial-gradient(circle,#2e1065,#0b0f1c);">${def.icon || '⭐'}</div>
           <span class="tc-star-badge">${isCrown ? '👑3★' : `★${nextStar}`}</span>
         </div>
@@ -947,17 +951,34 @@ export function updateUI() {
     el.enemyName.textContent = state.stageSpec.name;
   }
 
-  el.enemyHpTxt.textContent = `${Math.ceil(state.enemyHp)}/${state.enemyMaxHp}`;
-  el.enemyHpFill.style.width = `${Math.max(0, Math.min(100, (state.enemyHp / state.enemyMaxHp) * 100))}%`;
-  el.playerHpTxt.textContent = `${Math.ceil(state.playerHp)}/${state.playerMaxHp}`;
-  el.playerHpFill.style.width = `${Math.max(0, Math.min(100, (state.playerHp / state.playerMaxHp) * 100))}%`;
+  const enemyPct = Math.max(0, Math.min(100, (state.enemyHp / Math.max(1, state.enemyMaxHp)) * 100));
+  const playerPct = Math.max(0, Math.min(100, (state.playerHp / Math.max(1, state.playerMaxHp)) * 100));
+  el.enemyHpTxt.textContent = `${Math.ceil(state.enemyHp)} / ${state.enemyMaxHp}`;
+  el.enemyHpFill.style.width = `${enemyPct}%`;
+  if (el.enemyHpTrail) el.enemyHpTrail.style.width = `${enemyPct}%`;
+  el.playerHpTxt.textContent = `${Math.ceil(state.playerHp)} / ${state.playerMaxHp}`;
+  el.playerHpFill.style.width = `${playerPct}%`;
+  if (el.playerHpTrail) el.playerHpTrail.style.width = `${playerPct}%`;
 
   const isPreBattle = state.phase === 'PRE_BATTLE';
   const myTurn = state.phase === 'ROULETTE' && state.turn === 'mine';
+  const enemyTurn = state.phase === 'ROULETTE' && state.turn === 'enemy';
+  const enemyLow = state.enemyHp > 0 && enemyPct <= 35;
+  const playerLow = state.playerHp > 0 && playerPct <= 35;
 
-  el.avPlayer.classList.toggle('active', myTurn || isPreBattle);
-  el.avEnemy.classList.toggle('active', state.phase === 'ROULETTE' && state.turn === 'enemy');
-  el.avEnemy.classList.toggle('panic', state.enemyHp > 0 && state.enemyHp / Math.max(1, state.enemyMaxHp) <= 0.35);
+  if (el.avPlayer) el.avPlayer.classList.toggle('active', myTurn || isPreBattle);
+  if (el.avEnemy) {
+    el.avEnemy.classList.toggle('active', enemyTurn);
+    el.avEnemy.classList.toggle('panic', enemyLow);
+  }
+  if (el.enemyHpBanner) {
+    el.enemyHpBanner.classList.toggle('active-turn', enemyTurn);
+    el.enemyHpBanner.classList.toggle('panic', enemyLow);
+  }
+  if (el.playerHpBanner) {
+    el.playerHpBanner.classList.toggle('active-turn', myTurn || isPreBattle);
+    el.playerHpBanner.classList.toggle('danger', playerLow);
+  }
 
   if (state.phase === 'BATTLE') {
     el.playerSub.textContent = '怪獸正面激戰中！';
@@ -1235,14 +1256,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=17.1`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.0` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=17.1` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

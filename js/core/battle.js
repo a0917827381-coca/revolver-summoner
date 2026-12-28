@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=17.0';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=17.0';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=17.0';
-import { SFX } from './audio.js?v=17.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=17.0';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=17.0';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=17.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=17.0';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=17.0';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=17.0';
-import { markTutStepDone } from './tutorial.js?v=17.0';
+import { state, isSnipeUnlocked, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=17.1';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=17.1';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=17.1';
+import { SFX } from './audio.js?v=17.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=17.1';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=17.1';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=17.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=17.1';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=17.1';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=17.1';
+import { markTutStepDone } from './tutorial.js?v=17.1';
 
 const RANGED_STYLES = {
   archer: 'arrow',

@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=17.0" />
+  <link rel="manifest" href="manifest.json?v=17.1" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=17.0" />
+  <link rel="stylesheet" href="css/style.css?v=17.1" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -111,18 +111,13 @@
       </div>
     </div>
 
-    <!-- Top Ultra-Slim Floating HUD (v8.0) -->
-    <header class="hud-v8">
-      <div class="hud-v8-top">
-        <div class="who-v8">
-          <div class="av enemy sm" id="avEnemy"><img src="assets/avatars/enemy_1.jpg" alt="對手" /></div>
-          <div class="enemy-hp-wrap">
-            <div class="enemy-name-line">
-              <span class="who-name" id="enemyName">鐵膽牛仔・阿傑</span>
-              <span class="hp-inline enemy" id="enemyHpTxt">75/75</span>
-            </div>
-            <div class="hp-track slim"><div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div></div>
-          </div>
+    <!-- Top Ultra-Slim Floating HUD (v17.1: Avatar-Free Bold Boss HP Banner) -->
+    <header class="hud-v8 hud-v17">
+      <div class="hud-v8-sub hud-v17-util">
+        <div class="hud-v17-left">
+          <span class="hud-brand-mini" id="hudBrand">六膛鎮魂場</span>
+          <span class="hud-round-mini" id="hudRound">回合 1</span>
+          <button class="affix-pill-mini hidden" id="affixBar">🩸 血月祭壇</button>
         </div>
         <div class="hud-right-v8">
           <span class="pill stage-pill" id="hudStage">1/6</span>
@@ -132,11 +127,15 @@
           <button class="icon-btn sm" id="btnHelp" title="規則"></button>
         </div>
       </div>
-      <div class="hud-v8-sub">
-        <span class="hud-brand-mini" id="hudBrand">🔫 六膛鎮魂場</span>
-        <span class="hud-round-mini" id="hudRound">回合 1</span>
-        <button class="affix-pill-mini hidden" id="affixBar">🩸 血月祭壇</button>
+      <div class="hp-banner enemy" id="enemyHpBanner">
+        <div class="hp-trail enemy" id="enemyHpTrail" style="width:100%;"></div>
+        <div class="hp-fill enemy" id="enemyHpFill" style="width:100%;"></div>
+        <div class="hp-banner-content">
+          <span class="hp-banner-name" id="enemyName">鐵膽牛仔・阿傑</span>
+          <span class="hp-banner-val enemy" id="enemyHpTxt">75 / 75</span>
+        </div>
       </div>
+      <div class="hidden" id="avEnemy"></div>
       <div class="speech-bubble hidden" id="enemyBubble"></div>
       <span class="hidden" id="enemySub"></span>
       <span class="hidden" id="oddsPill"></span>
@@ -160,17 +159,14 @@
 
     <!-- Bottom Slim Player Strip + 6-Chamber Circular Revolver Trigger Dock -->
     <section class="thumb-zone dock-v8">
-      <div class="player-bar-v8">
-        <button class="player-av-btn" id="btnPeekRoster" title="點擊查看梯隊與異變器官">
-          <div class="av player sm active" id="avPlayer"><img src="assets/avatars/player.jpg" alt="你" /></div>
-          <span class="av-peek-tag">📋</span>
-        </button>
-        <div class="player-hp-wrap">
-          <div class="player-hp-line">
-            <span class="player-hp-lbl">HP</span>
-            <span class="hp-inline player" id="playerHpTxt">100/100</span>
+      <div class="player-bar-v8 player-bar-v17">
+        <div class="hp-banner player" id="playerHpBanner">
+          <div class="hp-trail player" id="playerHpTrail" style="width:100%;"></div>
+          <div class="hp-fill player" id="playerHpFill" style="width:100%;"></div>
+          <div class="hp-banner-content">
+            <span class="hp-banner-lbl">♥ HP</span>
+            <span class="hp-banner-val player" id="playerHpTxt">100 / 100</span>
           </div>
-          <div class="hp-track slim"><div class="hp-fill player" id="playerHpFill" style="width:100%;"></div></div>
         </div>
         <div class="ember-group v8">
           <span class="ember-label">餘燼</span>
@@ -181,6 +177,8 @@
           </div>
           <span class="ember-status" id="emberStatus">0/3</span>
         </div>
+        <button class="roster-pill-btn" id="btnPeekRoster" type="button" title="查看我的出戰怪獸與異變器官">編隊</button>
+        <div class="hidden" id="avPlayer"></div>
         <span class="hidden" id="playerSub"></span>
       </div>
 
@@ -326,6 +324,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=17.0"></script>
+  <script type="module" src="js/main.js?v=17.1"></script>
 </body>
 </html>
