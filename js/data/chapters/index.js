@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=18.2';
+} from '../stages.js?v=18.3';
 
 import {
   STORY_ORDER,
@@ -18,8 +18,8 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=18.2';
-import { CHAPTER_4_CONFIG } from './ch4.js?v=18.2';
+} from '../story.js?v=18.3';
+import { CHAPTER_4_CONFIG } from './ch4.js?v=18.3';
 
 export const CHAPTERS = {};
 
@@ -266,7 +266,8 @@ registerChapter({
     'assets/bg/story_ch2_intro.jpg',
     'assets/bg/story_ch2_mid.jpg',
     'assets/bg/story_ch2_end.jpg',
-    'assets/bg/story_ch2_vip.jpg'
+    'assets/bg/story_ch2_vip.jpg',
+    'assets/portraits/player_ch2.png'
   ]
 });
 
@@ -326,7 +327,8 @@ registerChapter({
     replayLabel: '再戰猩紅鐘樓'
   },
   preloadAssets: [
-    'assets/bg/story_ch3_belfry.jpg'
+    'assets/bg/story_ch3_belfry.jpg',
+    'assets/portraits/player_ch3.png'
   ]
 });
 

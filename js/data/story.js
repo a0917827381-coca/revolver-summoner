@@ -1,10 +1,12 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=18.2';
+import { state, saveMeta } from '../core/state.js?v=18.3';
 
 const P = {
   player: 'assets/portraits/player.png',
+  playerCh2: 'assets/portraits/player_ch2.png',
+  playerCh3: 'assets/portraits/player_ch3.png',
   dealer: 'assets/portraits/npc_dealer.png',
   e1: 'assets/portraits/enemy_1.png',
   e2: 'assets/portraits/enemy_2.png',
@@ -391,7 +393,7 @@ export const STORY_SCENES_CH2 = {
         rewardTag: '+10 HP',
         effect: fx.heal10,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（你拉緊風衣推開結冰鐵門，迎面捲來刺骨白霧。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你拉緊風衣推開結冰鐵門，迎面捲來刺骨白霧。）' }
         ]
       }
     ]
@@ -418,7 +420,7 @@ export const STORY_SCENES_CH2 = {
         rewardTag: '+1 餘燼',
         effect: fx.ember1,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（齒輪鑰匙轉開鐵門，前方傳來左輪上膛的清脆響聲。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（齒輪鑰匙轉開鐵門，前方傳來左輪上膛的清脆響聲。）' }
         ]
       },
       {
@@ -498,7 +500,7 @@ export const STORY_SCENES_CH2 = {
         rewardTag: '+1 餘燼',
         effect: fx.ember1,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（一槍托砸裂餘燼導管，滾燙的橘紅火花瞬間湧入你的槍膛！）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（一槍托砸裂餘燼導管，滾燙的橘紅火花瞬間湧入你的槍膛！）' }
         ]
       },
       {
@@ -545,7 +547,7 @@ export const STORY_SCENES_CH2 = {
         rewardTag: '+1 餘燼',
         effect: fx.ember1,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（門鎖碎裂，寒光映照出伯爵夫人冷冽的雙眼。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（門鎖碎裂，寒光映照出伯爵夫人冷冽的雙眼。）' }
         ]
       }
     ]
@@ -590,7 +592,7 @@ export const STORY_SCENES_CH2 = {
         rewardTag: '+10 HP',
         effect: fx.heal10,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（暴雪中，你反手扣緊轉輪，眼神比寒鐵更冷。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（暴雪中，你反手扣緊轉輪，眼神比寒鐵更冷。）' }
         ]
       }
     ]
@@ -623,13 +625,13 @@ export const STORY_SCENES_CH2 = {
       {
         label: '「下一站，深海沉城。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（你在懸崖邊重新裝滿六發槍膛，凝視著海面升起的尖塔。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你在懸崖邊重新裝滿六發槍膛，凝視著海面升起的尖塔。）' }
         ]
       },
       {
         label: '「先回培育室整裝，再戰深海。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（你收起仍在發燙的左輪，海風夾雜著潮汐鐘聲在耳畔迴盪。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你收起仍在發燙的左輪，海風夾雜著潮汐鐘聲在耳畔迴盪。）' }
         ]
       }
     ]
@@ -659,7 +661,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'right',
         speaker: '你',
-        portrait: 'assets/portraits/player.png',
+        portrait: P.playerCh3,
         text: '（極寒列車撞開終點鐵閘，車外不是黎明，而是一輪把整座哥德高塔染成血紅的日蝕。）'
       },
       {
@@ -671,7 +673,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'right',
         speaker: '你',
-        portrait: 'assets/portraits/player.png',
+        portrait: P.playerCh3,
         text: '「三顆實彈？剛好。把這場遊戲的帳，在這裡一次算清。」'
       }
     ]
@@ -692,7 +694,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'right',
         speaker: '你',
-        portrait: 'assets/portraits/player.png',
+        portrait: P.playerCh3,
         text: '（戰前將兩隻怪獸一筆劃連成靈魂血契的感覺越來越清晰——這座塔的力量，我也能拿來用。）'
       }
     ]
@@ -758,7 +760,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'right',
         speaker: '你',
-        portrait: 'assets/portraits/player.png',
+        portrait: P.playerCh3,
         text: '（推開最後一道彩繪玻璃門，血月正懸在巨型左輪權杖之後。）'
       }
     ]
@@ -779,7 +781,7 @@ export const STORY_SCENES_CH3 = {
       {
         side: 'right',
         speaker: '你',
-        portrait: 'assets/portraits/player.png',
+        portrait: P.playerCh3,
         text: '（巨型青銅齒輪轟然停轉，血色日蝕裂開一道金光。你收起滾燙的左輪——所有被奪走的名字，終於重歸自由。）'
       }
     ]
