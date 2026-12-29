@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖「深淵改膛（萬能潮汐神彈）」＋全體 19 隻召喚獸「2★ 覺醒專屬被動（全章沿用）」
 
-import { state, saveMeta } from '../../core/state.js?v=18.6';
+import { state, saveMeta } from '../../core/state.js?v=18.7';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
@@ -117,7 +117,7 @@ export const CH4_AFFIXES = [
     id: 'abyss_tide',
     name: '漲潮高壓',
     icon: '🌊',
-    desc: '本戰開局直接獲得 +1 顆餘燼，可直接發動「深淵改膛」裝填萬能潮彈'
+    desc: '本戰開局直接獲得 +1 顆餘燼，加速發動「深淵改膛」裝填萬能潮彈'
   },
   {
     id: 'phosphor_surge',
@@ -166,7 +166,7 @@ export const STORY_SCENES_CH4 = {
         side: 'left',
         speaker: '溺光燈塔守・歐文',
         portrait: P.e1,
-        text: '「歡迎來到第一座賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 1 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
+        text: '「歡迎來到第一座賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 2 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
       },
       {
         side: 'right',
@@ -178,7 +178,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「正想試試這招『深淵改膛』。」',
-        rewardTag: '+1 餘燼（可直接改膛）',
+        rewardTag: '+1 餘燼（加速改膛）',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '溺光燈塔守・歐文', portrait: P.e1, text: '「呵……好膽色！就讓我看看你怎麼在三顆實彈裡算穿海潮！」' }

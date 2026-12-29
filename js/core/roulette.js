@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.6';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.6';
-import { getChapter } from '../data/chapters/index.js?v=18.6';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.6';
-import { SFX } from './audio.js?v=18.6';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.6';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.6';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.6';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.7';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.7';
+import { getChapter } from '../data/chapters/index.js?v=18.7';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.7';
+import { SFX } from './audio.js?v=18.7';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.7';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.7';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.7';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -96,12 +96,12 @@ export function canShootEnemy() {
 }
 
 
-/** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 1 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
+/** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 2 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
 export function canBlindEject() {
   if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
   if (!isBlindEjectUnlocked()) return false;
   if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
-  if ((state.embers || 0) < 1) return false;
+  if ((state.embers || 0) < 2) return false;
   const { remTotal } = getRemainingAmmo();
   if (remTotal <= 0) return false;
   if (state.chambers && state.chambers[state.chamberIdx] === 'tide') return false;
@@ -118,7 +118,7 @@ export function blindEjectTrigger() {
   const wasLive = origBullet === 'live';
   const origLabel = wasLive ? '實彈' : '空彈';
 
-  state.embers = Math.max(0, (state.embers || 0) - 1);
+  state.embers = Math.max(0, (state.embers || 0) - 2);
   state.chambers[state.chamberIdx] = 'tide';
   SFX.hammerCock();
   SFX.cast();

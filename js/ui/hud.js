@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.6';
-import { renderTutorialHint } from '../core/tutorial.js?v=18.6';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.6';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.6';
-import { SFX } from '../core/audio.js?v=18.6';
-import { ICONS } from './icons.js?v=18.6';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.6';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.7';
+import { renderTutorialHint } from '../core/tutorial.js?v=18.7';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.7';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.7';
+import { SFX } from '../core/audio.js?v=18.7';
+import { ICONS } from './icons.js?v=18.7';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.7';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1268,12 +1268,12 @@ export function updateUI() {
       if (curIsTide) {
         el.btnBlindEject.classList.add('mode-armed');
         el.btnBlindEject.innerHTML = '<span>🔱 潮彈已上膛</span><span class="sl-sub">射己2★｜射敵-42</span>';
-      } else if ((state.embers || 0) >= 1) {
+      } else if ((state.embers || 0) >= 2) {
         el.btnBlindEject.classList.add('mode-ready');
-        el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">1餘燼→萬能潮彈</span>';
+        el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">2餘燼→萬能潮彈</span>';
       } else {
         el.btnBlindEject.classList.add('mode-locked');
-        el.btnBlindEject.innerHTML = '<span>🔒 深淵改膛</span><span class="sl-sub">需 1 顆餘燼</span>';
+        el.btnBlindEject.innerHTML = '<span>🔒 深淵改膛</span><span class="sl-sub">需 2 顆餘燼</span>';
       }
     } else {
       el.btnBlindEject.classList.add('hidden');
@@ -1334,14 +1334,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.6`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.7`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.6` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.7` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

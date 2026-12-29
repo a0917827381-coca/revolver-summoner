@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=18.6';
+} from '../stages.js?v=18.7';
 
 import {
   STORY_ORDER,
@@ -18,8 +18,8 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=18.6';
-import { CHAPTER_4_CONFIG } from './ch4.js?v=18.6';
+} from '../story.js?v=18.7';
+import { CHAPTER_4_CONFIG } from './ch4.js?v=18.7';
 
 export const CHAPTERS = {};
 
