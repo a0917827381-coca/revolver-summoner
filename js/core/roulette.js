@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.8';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.8';
-import { getChapter } from '../data/chapters/index.js?v=18.8';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.8';
-import { SFX } from './audio.js?v=18.8';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.8';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.8';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.8';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.9';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.9';
+import { getChapter } from '../data/chapters/index.js?v=18.9';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.9';
+import { SFX } from './audio.js?v=18.9';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.9';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.9';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.9';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -132,11 +132,11 @@ export function blindEjectTrigger() {
   spawnShock(W / 2, H * 0.52, '#fde047', 82);
   spawnFloat(
     W / 2,
-    H * 0.48,
-    `🔱 改膛成功！【${origLabel}】化為萬能潮汐神彈！`,
+    H * 0.56,
+    `🔱 ${origLabel} → 萬能潮彈`,
     wasLive ? '#fde047' : '#5eead4',
-    18,
-    { life: 2.8, vy: -14 }
+    16,
+    { life: 1.8, vy: -18 }
   );
 
   // 第四章 2★ 覺醒：烈焰銃手【雙膛共振】— 發動「深淵改膛」時偷射 Boss 12 傷
@@ -151,9 +151,11 @@ export function blindEjectTrigger() {
   }
 
   const { remLive, remBlanks } = getRemainingAmmo();
+  const isBoardFull = (state.myUnits || []).filter(u => u.hp > 0 && !u.phantom).length >= 4;
+  const selfDesc = isBoardFull ? '射己：滿場升星＋回血＋全盾' : '射己：必召 2★＋全隊 +15 盾';
   showStatusBanner(
     `🔱 深淵改膛：原【${origLabel}】化為萬能潮汐神彈！`,
-    `射己：必召 2★＋全隊 +15 盾 ｜ 射敵：必中 -42 破盾（剩餘 ${remBlanks}空 ${remLive}實）`,
+    `${selfDesc} ｜ 射敵：必中 -42 破盾（剩餘 ${remBlanks}空 ${remLive}實）`,
     'cyan',
     4200
   );
@@ -561,9 +563,10 @@ export function startRouletteRound() {
 
   const ammoLbl = chCfg.chambers.label;
   const shortAmmo = chCfg.chambers.shortLabel;
-  const firstWho = state.turn === 'mine' ? '你' : state.stageSpec.name;
+  const cleanBoss = (state.stageSpec?.name || '對手').replace(/^【[^】]+】/, '');
+  const firstWho = state.turn === 'mine' ? '你' : cleanBoss;
   setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstWho}】先手試膛！`);
-  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstWho}先手`, chCfg.chambers.floatColor || '#fde047', 16);
+  spawnFloat(W / 2, H * 0.44, `🔄 ${shortAmmo} · ${firstWho}先手`, chCfg.chambers.floatColor || '#fde047', 15);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }

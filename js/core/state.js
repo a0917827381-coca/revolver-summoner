@@ -507,7 +507,13 @@ export function spawnShieldBurst(x, y, shattered = false) {
 export function spawnFloat(x, y, text, color, size = 18, opts = null) {
   const vy = (opts && typeof opts.vy === 'number') ? opts.vy : -52;
   const life = (opts && typeof opts.life === 'number') ? opts.life : 1.05;
-  state.floats.push({ x, y, text, color, size, vy, life });
+  let adjY = y;
+  for (let tries = 0; tries < 4; tries++) {
+    const clash = state.floats.some(f => f.life > 0.35 && Math.abs(f.x - x) < 120 && Math.abs(f.y - adjY) < 26);
+    if (!clash) break;
+    adjY = adjY < 96 ? adjY + 26 : adjY - 26;
+  }
+  state.floats.push({ x, y: adjY, text, color, size, vy, life });
 }
 
 export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {

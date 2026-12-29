@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.8';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.8';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.8';
-import { SFX } from './audio.js?v=18.8';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.8';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=18.8';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.8';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.8';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.8';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.8';
-import { markTutStepDone } from './tutorial.js?v=18.8';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.9';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.9';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.9';
+import { SFX } from './audio.js?v=18.9';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.9';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=18.9';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.9';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.9';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.9';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.9';
+import { markTutStepDone } from './tutorial.js?v=18.9';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -78,7 +78,7 @@ export function setBattleCallbacks(onNextStage, onRestart, onOpenSanctum = null,
   onEnterChapterCb = onEnterChapter;
 }
 
-/** 統一敵方召喚師扣血（第 6 戰最終頭目於 50% 半血時強制鎖血並觸發二階段覺醒反制） */
+/** 統一敵方召喚師扣血（第 6 戰最終頭目於 50% 半血時強制鎖血並觸發各章專屬二階段覺醒反制） */
 function applyEnemyBossDamage(rawDmg) {
   const dmg = Math.max(0, Math.round(rawDmg || 0));
   if (dmg <= 0) return;
@@ -87,34 +87,84 @@ function applyEnemyBossDamage(rawDmg) {
     state.enemyHp = halfHp;
     state.bossPhase2Triggered = true;
     const { W, H } = viewport;
+    const ch = state.chapter || 1;
+    const shieldAdd = ch >= 4 ? 38 : (ch === 3 ? 32 : (ch === 2 ? 28 : 22));
+    const ragePct = ch >= 4 ? 30 : (ch === 3 ? 25 : (ch === 2 ? 20 : 15));
+
     SFX.bangLoud();
-    state.shake = Math.max(state.shake, 1.15);
-    state.bloodVignette = Math.max(state.bloodVignette, 0.36);
-    spawnShock(W / 2, H * 0.22, '#fbbf24', 210);
-    spawnBurst(W / 2, H * 0.22, '#f43f5e', 38);
-    spawnFloat(W / 2, H * 0.24, '👑 二階段覺醒！半血鎖血！', '#fde047', 19);
-    // 二階段反制：所有存活敵怪 +22 護盾，並讓我方最高星（或最高攻）單位陷入「💔 脆弱」
+    state.shake = Math.max(state.shake, 1.25);
+    state.bloodVignette = Math.max(state.bloodVignette, 0.42);
+    spawnShock(W / 2, H * 0.22, ch >= 4 ? '#2dd4bf' : '#fbbf24', 220);
+    spawnBurst(W / 2, H * 0.22, '#f43f5e', 42);
+
+    // 防揮空：若敵方場上不足 2 隻怪，強制急召 1 隻該章 2★ 護衛進場！
+    const livingEnemyCount = state.enemyUnits.filter(eu => eu.hp > 0).length;
+    if (livingEnemyCount < 2 && state.stageSpec?.roster?.length) {
+      const guardId = state.stageSpec.roster[Math.min(2, state.stageSpec.roster.length - 1)];
+      spawnMonster('enemy', guardId, 2, state.stageSpec.scale || 1, 0);
+    }
+
     state.enemyUnits.forEach(eu => {
       if (eu.hp > 0) {
-        eu.shield = (eu.shield || 0) + 22;
+        eu.shield = (eu.shield || 0) + shieldAdd;
         eu.powerFlash = 1.0;
-        spawnBurst(eu.homeX, eu.homeY, '#fbbf24', 12);
+        spawnBurst(eu.homeX, eu.homeY, ch >= 4 ? '#2dd4bf' : '#fbbf24', 14);
       }
     });
+
     const livingMine = state.myUnits.filter(u => u.hp > 0);
-    if (livingMine.length > 0) {
-      livingMine.sort((a, b) => (b.star || 1) - (a.star || 1) || b.atk - a.atk);
-      const topUnit = livingMine[0];
-      topUnit.vuln = true;
-      topUnit.hitFlash = 1.0;
-      spawnShock(topUnit.homeX, topUnit.homeY, '#f43f5e', 88);
-      spawnFloat(topUnit.homeX, topUnit.homeY - 46, '👑 頭目威壓 · 💔脆弱！', '#fda4af', 16);
+    let twistDesc = '';
+    if (ch === 2) {
+      // 第二章：永凍冰封我方最前排 1 回合
+      const front = livingMine[0];
+      if (front) {
+        front.frozen = true;
+        front.hitFlash = 1.0;
+        spawnShock(front.homeX, front.homeY, '#38bdf8', 92);
+        spawnFloat(front.homeX, front.homeY - 46, '❄️ 永凍冰封！', '#bae6fd', 16);
+      }
+      twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 冰封我方前排 · 敵攻 +${ragePct}%`;
+    } else if (ch === 3) {
+      // 第三章：抽乾 1 顆餘燼＋血月震盪全體 -14 HP（保留 1 HP）
+      if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
+      livingMine.forEach(u => {
+        u.hp = Math.max(1, u.hp - 14);
+        u.hitFlash = 1.0;
+        spawnBurst(u.homeX, u.homeY, '#f43f5e', 12);
+      });
+      twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 抽 1 餘燼＋全隊 -14 · 敵攻 +${ragePct}%`;
+    } else if (ch >= 4) {
+      // 第四章：震碎我方全體 50% 護盾＋主力脆弱
+      livingMine.forEach(u => {
+        if ((u.shield || 0) > 0) {
+          u.shield = Math.floor(u.shield * 0.5);
+          u.hitFlash = 1.0;
+          spawnShieldBurst(u.homeX, u.homeY, true);
+        }
+      });
+      if (livingMine.length > 0) {
+        const sorted = [...livingMine].sort((a, b) => (b.star || 1) - (a.star || 1) || b.atk - a.atk);
+        sorted[0].vuln = true;
+        spawnShock(sorted[0].homeX, sorted[0].homeY, '#2dd4bf', 92);
+      }
+      twistDesc = `急召 2★ 深海護衛 · 碎我方半數護盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
+    } else {
+      // 第一章：我方主力脆弱
+      if (livingMine.length > 0) {
+        const sorted = [...livingMine].sort((a, b) => (b.star || 1) - (a.star || 1) || b.atk - a.atk);
+        sorted[0].vuln = true;
+        sorted[0].hitFlash = 1.0;
+        spawnShock(sorted[0].homeX, sorted[0].homeY, '#f43f5e', 88);
+      }
+      twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 我方主力脆弱 · 敵攻 +${ragePct}%`;
     }
+
+    const cleanBoss = (state.stageSpec?.name || '最終頭目').replace(/^【[^】]+】/, '');
     showStatusBanner(
-      `👑 ${state.stageSpec?.name || '最終頭目'} · 二階段覺醒！`,
-      '半血掀桌反制 · 敵軍全體 +22 護盾 · 我方主力陷入脆弱',
+      `👑 ${cleanBoss} · 二階段狂暴覺醒！`,
+      twistDesc,
       'crimson',
-      2800
+      3400
     );
     return;
   }
@@ -881,6 +931,11 @@ function resolveMonsterStrike(u, anim) {
   if (anim.blockQte && anim.blockQte.active) { anim.blockQte.active = false; updateUI(); }
 
   let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
+  if (!isMine && state.stage === 6 && state.bossPhase2Triggered && !anim.isBetrayal) {
+    const ch = state.chapter || 1;
+    const rageMult = ch >= 4 ? 1.30 : (ch === 3 ? 1.25 : (ch === 2 ? 1.20 : 1.15));
+    dmg = Math.round(dmg * rageMult);
+  }
   if (anim.isSoulLink && anim.partnerUnit && anim.partnerUnit.hp > 0) {
     const pU = anim.partnerUnit;
     dmg = Math.round((u.atk + pU.atk) * 1.35);

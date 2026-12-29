@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=18.8') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=18.9') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -4424,11 +4424,11 @@ body {
 }
 .cc-mon-chip {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.94));
+  border: 1px solid rgba(251, 191, 36, 0.48);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -4437,7 +4437,9 @@ body {
 .cc-mon-chip img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 2px;
+  box-sizing: border-box;
+  object-fit: contain;
 }
 .cc-mon-star {
   position: absolute;

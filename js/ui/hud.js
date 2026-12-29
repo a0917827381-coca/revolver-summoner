@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.8';
-import { renderTutorialHint } from '../core/tutorial.js?v=18.8';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.8';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.8';
-import { SFX } from '../core/audio.js?v=18.8';
-import { ICONS } from './icons.js?v=18.8';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.8';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.9';
+import { renderTutorialHint } from '../core/tutorial.js?v=18.9';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.9';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.9';
+import { SFX } from '../core/audio.js?v=18.9';
+import { ICONS } from './icons.js?v=18.9';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.9';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1266,8 +1266,9 @@ export function updateUI() {
     if (showEject) {
       el.btnBlindEject.classList.remove('hidden', 'mode-ready', 'mode-locked', 'mode-armed');
       if (curIsTide) {
+        const fullNow = (state.myUnits || []).filter(u => u.hp > 0 && !u.phantom).length >= 4;
         el.btnBlindEject.classList.add('mode-armed');
-        el.btnBlindEject.innerHTML = '<span>🔱 潮彈已上膛</span><span class="sl-sub">射己2★｜射敵-42</span>';
+        el.btnBlindEject.innerHTML = `<span>🔱 潮彈已上膛</span><span class="sl-sub">${fullNow ? '射己升星｜射敵-42' : '射己2★｜射敵-42'}</span>`;
       } else if ((state.embers || 0) >= 2) {
         el.btnBlindEject.classList.add('mode-ready');
         el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">2餘燼→萬能潮彈</span>';
@@ -1282,7 +1283,7 @@ export function updateUI() {
 
   if (el.btnSoulLink) {
     const livingAllies = (state.myUnits || []).filter(u => u.hp > 0);
-    const showSoulLink = (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')
+    const showSoulLink = ((state.phase === 'ROULETTE' && state.turn === 'mine') || state.phase === 'PRE_BATTLE')
       && isSoulLinkUnlocked()
       && livingAllies.length >= 2
       && !state.shotSeq
@@ -1334,14 +1335,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.8`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.9`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.8` : '';
+    const imgSrc = def?.parts?.head || def?.sprite || '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">
@@ -1387,7 +1388,7 @@ export function showChapterClearScreen({
         <div class="cc-stat-card">
           <div class="cc-stat-lbl">指槍決鬥</div>
           <div class="cc-stat-val crimson">${state.stats?.allIns || 0} 次</div>
-          <div class="cc-stat-sub">勝場 ${state.stats?.wins || 6}/6</div>
+          <div class="cc-stat-sub">${(state.stats?.wins || 0) >= 6 ? '全勝 6/6 制霸' : '本章 6/6 制霸'}</div>
         </div>
       </div>
 
