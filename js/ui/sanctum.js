@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=18.3';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=18.3';
+} from '../core/state.js?v=18.4';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=18.4';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=18.3';
+} from '../data/chapters/index.js?v=18.4';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=18.3';
-import { SFX } from '../core/audio.js?v=18.3';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=18.3';
-import { ICONS } from './icons.js?v=18.3';
+} from '../data/evolution.js?v=18.4';
+import { SFX } from '../core/audio.js?v=18.4';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=18.4';
+import { ICONS } from './icons.js?v=18.4';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
@@ -480,9 +480,10 @@ function renderMonstersTab(container) {
     const lv = state.meta.monLevels[id] || 1;
     const needCh2 = CH2_ONLY_MONSTERS.has(id) && !state.meta.unlockedCh2;
     const needCh3 = CH3_ONLY_MONSTERS.has(id) && !state.meta.unlockedCh3;
+    const needCh4 = CH4_ONLY_MONSTERS.has(id) && !state.meta.unlockedCh4;
     const unlockCost = MONSTER_UNLOCK_COSTS[id] || 50;
     const upCost = getMonsterUpgradeCost(lv);
-    const canAfford = unlocked ? state.meta.souls >= upCost : (!needCh2 && !needCh3 && state.meta.souls >= unlockCost);
+    const canAfford = unlocked ? state.meta.souls >= upCost : (!needCh2 && !needCh3 && !needCh4 && state.meta.souls >= unlockCost);
     const mutCount = getEquippedMutationsForMonster(id).length;
 
     const card = document.createElement('button');
@@ -497,7 +498,7 @@ function renderMonstersTab(container) {
         <img src="${m.sprite}" alt="${m.name}" class="mt-art" />
       </div>
       <div class="mt-name">${m.name}</div>
-      <div class="mt-sub">${unlocked ? (mutCount > 0 ? `已裝 ${mutCount} 器官` : (m.isAoe ? '全場 AOE' : tm.badge)) : (needCh3 ? '第三章解鎖' : (needCh2 ? '第二章解鎖' : `${unlockCost} 鎮魂幣`))}</div>
+      <div class="mt-sub">${unlocked ? (mutCount > 0 ? `已裝 ${mutCount} 器官` : (m.isAoe ? '全場 AOE' : tm.badge)) : (needCh4 ? '第四章解鎖' : (needCh3 ? '第三章解鎖' : (needCh2 ? '第二章解鎖' : `${unlockCost} 鎮魂幣`)))}</div>
     `;
     card.onclick = () => {
       SFX.click();
@@ -672,9 +673,12 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
     `;
   }
 
-  // 極簡 3 段升星技能
+  // 極簡 3 段升星技能 ＋ 第四章 2★ 覺醒專屬被動
   if (skillsEl) {
     const skills = m.skills || [];
+    const awHtml = m.awakening
+      ? `<div class="md-aw-row"><span class="md-aw-badge">🌊 2★覺醒被動（解鎖第4章全章生效）</span><div class="md-sk-inline"><strong>【${m.awakening.name}】</strong> · ${m.awakening.desc.replace(/^第四章 2★ 覺醒：/, '')}</div></div>`
+      : '';
     skillsEl.innerHTML = skills.map((sk, idx) => `
       <div class="md-skill-row star-${idx + 1}">
         <span class="md-sk-stars">${'★'.repeat(idx + 1)}</span>
@@ -688,7 +692,10 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
     if (!unlocked) {
       const btnUnlock = document.createElement('button');
       btnUnlock.className = 'primary-btn md-btn-full';
-      if (needCh3) {
+      if (needCh4) {
+        btnUnlock.disabled = true;
+        btnUnlock.innerHTML = `${ICONS.lock}<span>通關第三章後解鎖</span>`;
+      } else if (needCh3) {
         btnUnlock.disabled = true;
         btnUnlock.innerHTML = `${ICONS.lock}<span>通關第二章後解鎖</span>`;
       } else if (needCh2) {

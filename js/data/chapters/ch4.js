@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖「盲退亮牌（消耗 1 餘燼）」＋全體 19 隻召喚獸「第四章限定 2★ 覺醒專屬被動」
 
-import { state, saveMeta } from '../../core/state.js?v=18.3';
+import { state, saveMeta } from '../../core/state.js?v=18.4';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
