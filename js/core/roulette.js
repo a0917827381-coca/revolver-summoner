@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.9';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.9';
-import { getChapter } from '../data/chapters/index.js?v=18.9';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.9';
-import { SFX } from './audio.js?v=18.9';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.9';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.9';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.9';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.10';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.10';
+import { getChapter } from '../data/chapters/index.js?v=18.10';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.10';
+import { SFX } from './audio.js?v=18.10';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.10';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.10';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.10';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;

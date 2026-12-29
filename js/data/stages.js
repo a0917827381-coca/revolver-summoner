@@ -274,7 +274,7 @@ export const STAGES_CH3 = [
     }
   },
   {
-    name: '齒輪處刑人・克羅諾斯',
+    name: '齒輪處刑人・莫德雷德',
     icon: '⚙️',
     avatarImg: 'assets/avatars/ch3_enemy_3.jpg',
     summonerSprite: 'assets/sprites/summoners/ch3_enemy_3.png',

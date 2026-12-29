@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=18.9';
+import { state, saveMeta } from '../core/state.js?v=18.10';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -614,24 +614,24 @@ export const STORY_SCENES_CH2 = {
         side: 'left',
         speaker: '冰棺列車長・克羅諾斯',
         portrait: P.c6,
-        text: '「齒輪停了……但海面下的鐘聲已經響起。你逃不出七座賭城的命運……」'
+        text: '「齒輪停了……但終點站的血月鐘聲已經響起。你逃不出七座賭城的命運……」'
       },
       {
         side: 'narrator',
-        text: '懸崖濃霧與碧綠雷光中，一座從漆黑深海緩緩升起的哥德大教堂賭城浮現眼前——〈第三卷：深海沉城・潮汐籌碼〉。'
+        text: '失控的列車衝破暴雪與終點鐵閘，濃霧盡頭一輪血色日蝕高懸天際，直插雲霄的哥德式巨塔正敲響喪鐘——〈第三卷：猩紅鐘樓・三彈終審〉。'
       }
     ],
     choices: [
       {
-        label: '「下一站，深海沉城。」',
+        label: '「下一站，猩紅鐘樓。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你在懸崖邊重新裝滿六發槍膛，凝視著海面升起的尖塔。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你在殘破車頭重新裝滿六發槍膛，直視血月之下那座敲響喪鐘的巨塔。）' }
         ]
       },
       {
-        label: '「先回培育室整裝，再戰深海。」',
+        label: '「先回培育室整裝，再登鐘樓。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你收起仍在發燙的左輪，海風夾雜著潮汐鐘聲在耳畔迴盪。）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（你收起仍在發燙的左輪，遠方傳來沉重的青銅鐘鳴，在暴雪中久久不散。）' }
         ]
       }
     ]
@@ -723,7 +723,7 @@ export const STORY_SCENES_CH3 = {
     beats: [
       {
         side: 'left',
-        speaker: '齒輪處刑人・克羅諾斯',
+        speaker: '齒輪處刑人・莫德雷德',
         portrait: 'assets/portraits/ch3_enemy_3.png',
         text: '「連三彈輪盤都斬不斷你的命線……前方是歌劇魅影與六翼審判者，別死在半路了！」'
       }
@@ -776,13 +776,25 @@ export const STORY_SCENES_CH3 = {
         side: 'left',
         speaker: '鐘樓大主教・索倫',
         portrait: 'assets/portraits/ch3_enemy_6.png',
-        text: '「三顆實彈竟全數偏向吾身……原來你才是這場鎮魂局真正的破局者……」'
+        text: '「三顆實彈竟全數偏向吾身……咳呵……別以為敲碎鐘樓就結束了。這裡不過是七座賭城的中繼審判所——真正的『最初賭桌』正在深海海溝底下等你，連你腰間那把左輪都是從那裡流出去的！」'
       },
       {
-        side: 'right',
-        speaker: '你',
-        portrait: P.playerCh3,
-        text: '（巨型青銅齒輪轟然停轉，血色日蝕裂開一道金光。你收起滾燙的左輪——所有被奪走的名字，終於重歸自由。）'
+        side: 'narrator',
+        text: '巨型青銅齒輪轟然停轉，血色日蝕應聲崩碎。遠方漆黑海面在碧綠雷光中劈開深淵峽谷，一座沉沒的哥德大聖堂正緩緩升起——〈第四卷：深海沉城・潮汐暗湧〉。'
+      }
+    ],
+    choices: [
+      {
+        label: '「那就潛進海底，把源頭一起掀翻。」',
+        reply: [
+          { side: 'right', speaker: '你', portrait: P.playerCh3, text: '（你拂去槍管上的血月灰燼，迎著夾帶海霧的碧綠雷光邁步前行。）' }
+        ]
+      },
+      {
+        label: '「先回培育室整裝，再探深海沉城。」',
+        reply: [
+          { side: 'right', speaker: '你', portrait: P.playerCh3, text: '（你低頭端詳手中仍在共鳴的左輪——這把槍的來歷，該去海底問個清楚了。）' }
+        ]
       }
     ]
   }

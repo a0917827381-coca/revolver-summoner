@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖「深淵改膛（萬能潮汐神彈）」＋全體 19 隻召喚獸「2★ 覺醒專屬被動（全章沿用）」
 
-import { state, saveMeta } from '../../core/state.js?v=18.9';
+import { state, saveMeta } from '../../core/state.js?v=18.10';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
@@ -166,7 +166,7 @@ export const STORY_SCENES_CH4 = {
         side: 'left',
         speaker: '溺光燈塔守・歐文',
         portrait: P.e1,
-        text: '「歡迎來到第一座賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 2 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
+        text: '「歡迎來到七座賭城的源頭——最初的賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 2 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
       },
       {
         side: 'right',
@@ -396,26 +396,24 @@ export const STORY_SCENES_CH4 = {
         side: 'left',
         speaker: '無臉真身・深淵荷官',
         portrait: P.e6,
-        text: '「原來……打破大枯竭的從來不是舊神，而是敢在絕境裡把槍口對準命運的人……這張賭桌，歸你了。」'
+        text: '「原來……打破大枯竭的從來不是舊神，而是敢在絕境裡把槍口對準命運的人……不過別鬆懈，賭徒——我只是看守『源頭』的荷官。七座賭城還剩三座在雲端之上運轉，而你剛才放出去的餘燼……正把『最高席』徹底喚醒了。」'
       },
       {
-        side: 'right',
-        speaker: '你',
-        portrait: P.player,
-        text: '（海浪分開，黎明照亮升出海面的哥德尖塔。你收起滾燙的左輪——深海沉城的傳說，此刻由你寫下終章。）'
+        side: 'narrator',
+        text: '金色極光直貫蒼穹，雲層深處竟浮現三道交錯的巨型黃金輪盤虛影。一張燃著蒼白火焰的邀請函隨海風飄落到你腳邊——那裡刻著七座賭城從未對凡人公開的最終席位。'
       }
     ],
     choices: [
       {
-        label: '「粉碎深淵核心，讓魔力回歸世間。」',
+        label: '「粉碎深淵核心，順著極光直上雲端。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（金青光雨灑落海面，遠方七座賭城的黑煙同時消散。）' }
+          { side: 'right', speaker: '你', portrait: P.player, text: '（你捏住燃燒的蒼白邀請函，左輪槍膛發出前所未有的低鳴——剩下的三座賭城，一併清算。）' }
         ]
       },
       {
-        label: '「坐上深海主桌，成為新時代的執槍者。」',
+        label: '「坐上深海主桌，整軍迎戰最高席。」',
         reply: [
-          { side: 'right', speaker: '你', portrait: P.player, text: '（你轉動泛著金光的六膛左輪——從今往後，規矩由你來定。）' }
+          { side: 'right', speaker: '你', portrait: P.player, text: '（你轉動泛著金光的六膛左輪，抬頭望向雲層裂縫中的黃金輪盤——真正的終局，才剛要發牌。）' }
         ]
       }
     ]

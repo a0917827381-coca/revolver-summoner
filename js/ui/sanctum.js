@@ -13,14 +13,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=18.9';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=18.9';
+} from '../core/state.js?v=18.10';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=18.10';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=18.9';
+} from '../data/chapters/index.js?v=18.10';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,10 +29,10 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=18.9';
-import { SFX } from '../core/audio.js?v=18.9';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=18.9';
-import { ICONS } from './icons.js?v=18.9';
+} from '../data/evolution.js?v=18.10';
+import { SFX } from '../core/audio.js?v=18.10';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=18.10';
+import { ICONS } from './icons.js?v=18.10';
 
 let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
