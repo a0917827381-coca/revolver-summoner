@@ -250,7 +250,7 @@ export function isCh4AwakeningActive() {
   return Boolean(isChapterUnlocked(4) || state.chapter >= 4);
 }
 
-/** 打通第四章（解鎖第五章）後永久解鎖第四神位「✦ 舊神降臨（守衡者協戰）」，前四章亦可沿用 */
+/** 打通第四章（解鎖第五章）後永久解鎖第四神位「🌟 舊神降臨（守衡者協戰）」，前四章亦可沿用 */
 export function isOldGodUnlocked() {
   return Boolean(isChapterUnlocked(5) || state.chapter >= 5);
 }

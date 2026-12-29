@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.1';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.1';
-import { SFX } from './audio.js?v=19.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.1';
-import { markTutStepDone } from './tutorial.js?v=19.1';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.2';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.2';
+import { SFX } from './audio.js?v=19.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.2';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.2';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.2';
+import { markTutStepDone } from './tutorial.js?v=19.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -145,7 +145,7 @@ function applyEnemyBossDamage(rawDmg) {
       });
       if (!state.oldGod?.active) {
         state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
-        spawnFloat(W / 2, H * 0.74, '✦ 守衡者共鳴！神性印記 +2', '#fef08a', 15);
+        spawnFloat(W / 2, H * 0.74, '🌟 守衡者共鳴！神性印記 +2', '#fef08a', 15);
       }
       twistDesc = `急召 2★ 護衛 · 抽 1 餘燼＋碎半盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
     } else if (ch === 4) {
@@ -468,10 +468,11 @@ export function beginBattle() {
   state.soulLinkDrag = null;
   if (state.soulLink) state.soulLink.triggered = false;
 
-  // ✦ 第五章第四神位【守衡者・衡平天罰】：開戰瞬間從主角身後轟出金青極光審判！
+  // 🌟 第五章第四神位【守衡者・衡平天罰】：開戰瞬間從主角身後轟出金青極光審判！
   if (state.oldGod?.active) {
     const { W, H } = viewport;
     state.oldGod.attackFlash = 1.0;
+    state.hitstop = Math.max(state.hitstop || 0, 0.14);
     SFX.cast();
     spawnShock(W / 2, H * 0.78, '#fef08a', 140);
     if (state.altarAffix?.id === 'ember_ascension') {
@@ -480,7 +481,7 @@ export function beginBattle() {
     const livingEnemies = state.enemyUnits.filter(eu => eu.hp > 0);
     if (livingEnemies.length > 0) {
       livingEnemies.forEach(eu => {
-        spawnBeam(W / 2, H * 0.76, eu.homeX, eu.homeY, '#fef08a', '#5eead4');
+        spawnBeam(W * 0.22, H * 0.79, eu.homeX, eu.homeY, '#fef08a', '#5eead4', 16, 0.56, 'laser');
         spawnBurst(eu.homeX, eu.homeY, '#fef08a', 18);
         let remDmg = 26;
         if ((eu.shield || 0) > 0) {
@@ -490,16 +491,16 @@ export function beginBattle() {
         }
         eu.hp = Math.max(0, eu.hp - remDmg);
         eu.hitFlash = 1.0;
-        spawnFloat(eu.homeX, eu.homeY - 40, `✦ -26`, '#fef08a', 16);
+        spawnFloat(eu.homeX, eu.homeY - 40, `🌟 -26`, '#fef08a', 16);
       });
       state.enemyUnits = state.enemyUnits.filter(eu => eu.hp > 0);
-      spawnFloat(W / 2, H * 0.44, '✦ 守衡者・衡平天罰！全敵 -26', '#fef08a', 16);
+      spawnFloat(W / 2, H * 0.44, '🌟 守衡者・衡平天罰！全敵 -26', '#fef08a', 16);
     } else {
-      spawnBeam(W / 2, H * 0.76, W / 2, H * 0.20, '#fef08a', '#5eead4');
+      spawnBeam(W * 0.22, H * 0.79, W / 2, H * 0.20, '#fef08a', '#5eead4', 18, 0.58, 'laser');
       spawnBurst(W / 2, H * 0.22, '#fef08a', 26);
       applyEnemyBossDamage(38);
       triggerSummonerAnim('enemy', 'hit', 1.0);
-      spawnFloat(W / 2, H * 0.26, '✦ 守衡者直擊 -38 HP！', '#fef08a', 17);
+      spawnFloat(W / 2, H * 0.26, '🌟 守衡者直擊 -38 HP！', '#fef08a', 17);
     }
   }
 
@@ -565,6 +566,7 @@ export function beginBattle() {
 
   state.battleQueue = q;
   state.activeAnim = null;
+  state.battleTurnGap = state.oldGod?.active ? 0.45 : 0.18;
   setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
   updateUI();
 }
@@ -648,8 +650,9 @@ export function stepBattle(dt) {
     const busyBlocking = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
     if (state.weakpointCooldown <= 0 && enemyAlive.length > 0 && !busyBlocking) {
       const pickEnemy = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
-      state.battleWeakpoint = { unit: pickEnemy, life: 1.85, maxLife: 1.85 };
-      state.weakpointCooldown = 1.85;
+      state.battleWeakpoint = { unit: pickEnemy, life: 2.65, maxLife: 2.65 };
+      state.weakpointCooldown = 2.15;
+      state.hitstop = Math.max(state.hitstop || 0, 0.16);
       SFX.hammerCock();
       updateUI();
     }
@@ -667,6 +670,10 @@ export function stepBattle(dt) {
   });
 
   if (!state.activeAnim) {
+    if ((state.battleTurnGap || 0) > 0) {
+      state.battleTurnGap = Math.max(0, state.battleTurnGap - dt);
+      return;
+    }
     let nextItem = null;
     while (state.battleQueue.length > 0 && !nextItem) {
       const cand = state.battleQueue.shift();
@@ -743,8 +750,8 @@ export function stepBattle(dt) {
     const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
     const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
     const windupDur = isAoe
-      ? (isEnemyStrike ? 0.56 : 0.50)
-      : (isEnemyStrike ? 0.44 : (isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.38 : 0.32)));
+      ? (isEnemyStrike ? 1.12 : 0.52)
+      : (isEnemyStrike ? 0.95 : (isEcho || isFrenzy ? 0.26 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.40 : 0.34)));
     state.activeAnim = {
       unit: next,
       isEcho,

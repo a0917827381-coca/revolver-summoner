@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.1';
-import { MONSTERS, starMult } from '../data/monsters.js?v=19.1';
-import { getChapter } from '../data/chapters/index.js?v=19.1';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.1';
-import { SFX } from './audio.js?v=19.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.1';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.1';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.2';
+import { MONSTERS, starMult } from '../data/monsters.js?v=19.2';
+import { getChapter } from '../data/chapters/index.js?v=19.2';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.2';
+import { SFX } from './audio.js?v=19.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.2';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.2';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -98,7 +98,7 @@ export function canShootEnemy() {
 
 /** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 2 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
 
-/** 第五章第四神位「✦ 舊神降臨（守衡者協戰）」充能輔助 */
+/** 第五章第四神位「🌟 舊神降臨（守衡者協戰）」充能輔助 */
 export function addOldGodCharge(n = 1) {
   if (!isOldGodUnlocked()) return;
   if (state.oldGod?.active) return;
@@ -107,7 +107,7 @@ export function addOldGodCharge(n = 1) {
   if (prev < 4 && state.oldGodCharge >= 4) {
     const { W, H } = viewport;
     spawnShock(W / 2, H * 0.78, '#fef08a', 110);
-    spawnFloat(W / 2, H * 0.76, '✦ 神性印記全滿！可召喚守衡者！', '#fef08a', 15, { life: 1.8, vy: -18 });
+    spawnFloat(W / 2, H * 0.76, '🌟 神性印記全滿！可召喚守衡者！', '#fef08a', 15, { life: 1.8, vy: -18 });
   }
 }
 
@@ -169,9 +169,9 @@ export function summonOldGodTrigger() {
   // 進場神威 3：神眼洞察當前槍膛彈種
   const curSlot = state.chambers?.[state.chamberIdx];
   const peekLabel = curSlot === 'tide' ? '萬能潮汐神彈' : (curSlot === 'live' ? '實彈' : (curSlot === 'blank' ? '空彈' : '待裝填'));
-  spawnFloat(W / 2, H * 0.68, `✦ 守衡者降臨！下發：【${peekLabel}】`, '#fef08a', 16, { life: 2.0, vy: -18 });
+  spawnFloat(W / 2, H * 0.68, `🌟 守衡者降臨！下發：【${peekLabel}】`, '#fef08a', 16, { life: 2.0, vy: -18 });
   showStatusBanner(
-    `✦ 第四神位・守衡者降臨！（協戰 3 回合）`,
+    `🌟 守衡者降臨 · 協戰 3 回合！`,
     `洞察下發：【${peekLabel}】 ｜ ${brokenCount > 0 ? '震碎敵方全盾・' : ''}全隊 +18 盾・每戰天罰轟炸・代受半數反噬`,
     'gold',
     4200
@@ -601,7 +601,7 @@ export function startRouletteRound() {
       state.oldGod.turnsLeft -= 1;
       if (state.oldGod.turnsLeft <= 0) {
         state.oldGod = null;
-        spawnFloat(viewport.W / 2, viewport.H * 0.76, '✦ 守衡者回歸左輪', '#99f6e4', 14);
+        spawnFloat(viewport.W / 2, viewport.H * 0.76, '🌟 守衡者回歸左輪', '#99f6e4', 14);
       }
     }
   }
@@ -780,7 +780,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
       const savedOg = Math.round(finalDmg * 0.5);
       finalDmg = Math.max(1, finalDmg - savedOg);
       spawnShock(W / 2, H * 0.80, '#fef08a', 130);
-      spawnFloat(W / 2, H * 0.73, `✦ 守衡者代受 -${savedOg} 反噬！`, '#fef08a', 15);
+      spawnFloat(W / 2, H * 0.73, `🌟 守衡者代受 -${savedOg} 反噬！`, '#fef08a', 15);
     }
     state.playerHp = Math.max(0, state.playerHp - finalDmg);
     if (state.playerHp > 0) addOldGodCharge(1);

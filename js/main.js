@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.1';
-import { getChapter } from './data/chapters/index.js?v=19.1';
-import { drawRandomCommands } from './data/commands.js?v=19.1';
-import { getBossBanter } from './data/bossDialogue.js?v=19.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.1';
-import { ICONS } from './ui/icons.js?v=19.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.2';
+import { getChapter } from './data/chapters/index.js?v=19.2';
+import { drawRandomCommands } from './data/commands.js?v=19.2';
+import { getBossBanter } from './data/bossDialogue.js?v=19.2';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.2';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.2';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.2';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.2';
+import { ICONS } from './ui/icons.js?v=19.2';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=19.1';
+} from './ui/hud.js?v=19.2';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=19.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=19.1';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.1';
+} from './core/roulette.js?v=19.2';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=19.2';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.2';
 
 let animId = null;
 let lastTs = 0;
@@ -621,11 +621,11 @@ if (el.btnOldGod) {
   el.btnOldGod.addEventListener('click', e => {
     e.stopPropagation();
     if (state.oldGod?.active) {
-      setLog(`✦ 第四神位【守衡者】協戰中（剩餘 ${state.oldGod.turnsLeft} 回合）：每戰開局轟炸全敵＋每回代受半數實彈反噬！`);
+      setLog(`🌟 第四神位【守衡者】協戰中（剩餘 ${state.oldGod.turnsLeft} 回合）：每戰開局轟炸全敵＋每回代受半數實彈反噬！`);
       return;
     }
     if (!summonOldGodTrigger()) {
-      setLog(`✦ 舊神印記 ${state.oldGodCharge || 0}/4：開空彈、發動深淵改膛或承受反噬皆可累積，集滿 4 點即可於我方輪盤回合召喚守衡者！`);
+      setLog(`🌟 舊神印記 ${state.oldGodCharge || 0}/4：開空彈、發動深淵改膛或承受反噬皆可累積，集滿 4 點即可於我方輪盤回合召喚守衡者！`);
     }
   });
 }

@@ -4817,8 +4817,8 @@ body {
 .soul-link-fab {
   position: absolute;
   left: 10px;
-  bottom: 72px;
-  top: auto;
+  top: 10px;
+  bottom: auto;
   transform: none;
   z-index: 26;
   display: inline-flex;
@@ -5737,6 +5737,14 @@ body {
 /* ===== v19.0 Chapter 5 (Pale Cloud Citadel) & Old God 4th-Slot Companion FAB ===== */
 .home-launch-btn.ch-5 { background: linear-gradient(135deg, #b45309, #0f766e); }
 .ch-pill.ch-5, .ch-card.ch-5 { border-color: rgba(254, 240, 138, 0.65); }
+.home-ch-card.ch-5 {
+  border-color: rgba(254, 240, 138, 0.36);
+}
+.home-ch-card.ch-5.active {
+  border-color: #fde047 !important;
+  background: linear-gradient(135deg, rgba(161, 98, 7, 0.38), rgba(15, 118, 110, 0.38)) !important;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.45), inset 0 0 10px rgba(94, 234, 212, 0.25) !important;
+}
 .old-god-fab {
   position: absolute;
   right: 10px;

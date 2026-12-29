@@ -1,7 +1,7 @@
 // 第五章〈蒼白雲城・最高席終局〉熱插拔章節模組（v19.0）
-// 特色：3 空 3 實＋空槍額外充能＋解鎖第四神位「✦ 舊神降臨（守衡者協戰，全章永久沿用）」＋雙重真結局
+// 特色：3 空 3 實＋空槍額外充能＋解鎖第四神位「🌟 舊神降臨（守衡者協戰，全章永久沿用）」＋雙重真結局
 
-import { state, saveMeta } from '../../core/state.js?v=19.1';
+import { state, saveMeta } from '../../core/state.js?v=19.2';
 
 const P = {
   player: 'assets/portraits/player_ch5.png',
@@ -15,7 +15,7 @@ const P = {
 
 const fx = {
   ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死餘燼 +1'; },
-  charge2: () => { state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2); return '神性印記 +2 ✦'; },
+  charge2: () => { state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2); return '神性印記 +2 🌟'; },
   heal18: () => { state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18); return '回復 +18 HP'; },
   souls25: () => { state.meta.souls += 25; saveMeta(); return '鎮魂幣 +25 🕯️'; }
 };
@@ -117,7 +117,7 @@ export const CH5_AFFIXES = [
   {
     id: 'divine_echo',
     name: '守衡共鳴',
-    icon: '✦',
+    icon: '🌟',
     desc: '本戰開局直接獲得 +2 神性印記，更快喚醒「舊神降臨」協戰！'
   },
   {
@@ -150,21 +150,17 @@ export const CH5_EVENTS = [
     portrait: P.e1,
     beats: [
       {
-        side: 'narrator',
-        text: '鎖鏈橋盡頭立著一座傾倒的巨大黃金天秤，左盤堆滿閃耀的鎮魂幣，右盤則跳動著一縷純白神性火種。'
-      },
-      {
         side: 'left',
         speaker: '黃金大公的殘影',
         portrait: P.e1,
-        text: '「貪婪者取金，弑神者取火……凡人，你要把哪一邊放進口袋？」'
+        text: '「鎖鏈橋盡頭這座黃金天秤，左盤堆滿閃耀的鎮魂幣，右盤跳動著一縷純白神性火種……凡人，你要把哪一邊放進口袋？」'
       }
     ],
     choices: [
       {
         label: '汲取純白神性火種',
-        sub: '✨ 下戰開局 +2 神性印記 · +1 餘燼',
-        tone: 'gold',
+        gain: '+2 神性印記 · +1 餘燼',
+        cost: '無代價',
         execute: () => {
           state.embers = Math.min(3, (state.embers || 0) + 1);
           state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
@@ -173,8 +169,8 @@ export const CH5_EVENTS = [
       },
       {
         label: '橫掃左盤的黃金鎮魂幣',
-        sub: '✨ +38 🕯️ 鎮魂幣 · 回復 +14 HP',
-        tone: 'safe',
+        gain: '+38 🕯️ · +14 HP',
+        cost: '無代價',
         execute: () => {
           state.meta.souls += 38;
           saveMeta();
@@ -189,19 +185,21 @@ export const CH5_EVENTS = [
     tag: '雲端遭遇 · 灰燼鍛造所',
     title: '無主的神鐵鐵砧',
     bg: 'assets/bg/arena_ch5_bg.jpg',
-    speaker: '鍛造熔爐迴響',
+    speaker: '灰燼鍛造王的殘火',
     portrait: P.e2,
     beats: [
       {
-        side: 'narrator',
-        text: '第六賭城熄滅的熔爐中，仍留著最後一塊滾燙的「星殞神鐵」，能直接替你的隊伍鍛造護甲或磨利槍管。'
+        side: 'left',
+        speaker: '灰燼鍛造王的殘火',
+        portrait: P.e2,
+        text: '「第六賭城熄滅的熔爐中，仍留著最後一塊滾燙的『星殞神鐵』——拿去重鑄護甲，還是直接熔進你那把反骨左輪？」'
       }
     ],
     choices: [
       {
         label: '以神鐵重鑄全隊護甲',
-        sub: '✨ 回復 +24 HP · 下戰全員開局 +18 盾',
-        tone: 'safe',
+        gain: '+24 HP · 下戰全員 +18 盾',
+        cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 24);
           state.nextStageBuff = 'start_shield';
@@ -210,8 +208,8 @@ export const CH5_EVENTS = [
       },
       {
         label: '將神鐵熔入左輪槍膛',
-        sub: '✨ 餘燼回滿（3/3） · 扣除 12 HP 承載熱度',
-        tone: 'risk',
+        gain: '餘燼回滿 (3/3)',
+        cost: '損失 12 HP',
         execute: () => {
           state.playerHp = Math.max(15, state.playerHp - 12);
           state.embers = 3;
@@ -229,15 +227,17 @@ export const CH5_EVENTS = [
     portrait: P.e3,
     beats: [
       {
-        side: 'narrator',
-        text: '破碎的星象儀周圍飄著兩張散發金光的命運星牌——一張刻著「守衡天秤」，一張刻著「黎明聖杯」。'
+        side: 'left',
+        speaker: '盲眼星占師的星靈',
+        portrait: P.e3,
+        text: '「破碎的星象儀旁飄著兩張命運星牌——『守衡天秤』能瞬間喚醒槍中舊神，『黎明聖杯』則能撫平凡人的傷口。」'
       }
     ],
     choices: [
       {
         label: '翻開「守衡天秤」星牌',
-        sub: '✨ 下戰開局神性印記全滿（4/4，開場即可召喚舊神！）',
-        tone: 'gold',
+        gain: '神性印記直接全滿 (4/4)',
+        cost: '無代價',
         execute: () => {
           state.oldGodCharge = 4;
           return '星光傾注左輪！下一戰開局神性印記直接全滿（4/4），第一回合就能發動【舊神降臨】！';
@@ -245,8 +245,8 @@ export const CH5_EVENTS = [
       },
       {
         label: '翻開「黎明聖杯」星牌',
-        sub: '✨ 回復 +35 HP · +15 🕯️ 鎮魂幣',
-        tone: 'safe',
+        gain: '+35 HP · +15 🕯️',
+        cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 35);
           state.meta.souls += 15;
@@ -261,19 +261,21 @@ export const CH5_EVENTS = [
     tag: '雲端遭遇 · 最高席前廳',
     title: '燃燒的姓名殘頁',
     bg: 'assets/bg/arena_ch5_bg.jpg',
-    speaker: '無名契主的低語',
+    speaker: '無名契主的殘頁低語',
     portrait: P.e5,
     beats: [
       {
-        side: 'narrator',
-        text: '幾張從黑曜名簿脫落的殘頁正燃著蒼白火焰，裡面封印著數百名曾挑戰賭城的凡人最後的祝福。'
+        side: 'left',
+        speaker: '無名契主的殘頁低語',
+        portrait: P.e5,
+        text: '「幾張從黑曜名簿脫落的殘頁正燃著蒼白火焰，裡面封印著數百名曾挑戰賭城的凡人最後的祝福……」'
       }
     ],
     choices: [
       {
         label: '釋放殘頁中的凡人姓名',
-        sub: '✨ 回復 +20 HP · +1 餘燼 · +1 神性印記',
-        tone: 'safe',
+        gain: '+20 HP · +1 餘燼 · +1 印記',
+        cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 20);
           state.embers = Math.min(3, (state.embers || 0) + 1);
@@ -283,8 +285,8 @@ export const CH5_EVENTS = [
       },
       {
         label: '吸收殘頁中的誓約之力',
-        sub: '✨ +30 🕯️ 鎮魂幣 · +2 神性印記',
-        tone: 'gold',
+        gain: '+30 🕯️ · +2 神性印記',
+        cost: '無代價',
         execute: () => {
           state.meta.souls += 30;
           saveMeta();
@@ -335,7 +337,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「正想試試喚醒槍裡那位舊神。」',
-        rewardTag: '+2 神性印記 ✦',
+        rewardTag: '+2 神性印記 🌟',
         effect: fx.charge2,
         reply: [
           { side: 'left', speaker: '黃金大公・邁達斯', portrait: P.e1, text: '「狂妄的凡人！那就先讓我秤秤你的份量！」' }
@@ -405,7 +407,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「走吧，去聽聽最後的真相。」',
-        rewardTag: '+2 神性印記 ✦',
+        rewardTag: '+2 神性印記 🌟',
         effect: fx.charge2,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（左輪與頭頂星海共振，第七座賭城的拱門在你眼前緩緩敞開。）' }
@@ -444,7 +446,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「凡人又如何？我和祂一起掀翻最高席！」',
-        rewardTag: '+2 神性印記 ✦',
+        rewardTag: '+2 神性印記 🌟',
         effect: fx.charge2,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（守衡者的金青羽翼在你身後閃過一瞬，七座賭城的鎖鏈全數震碎——前方只剩最高席聖殿！）' }
@@ -518,7 +520,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「不廢話——守衡者，陪我開這最後一局！」',
-        rewardTag: '+2 神性印記 ✦',
+        rewardTag: '+2 神性印記 🌟',
         effect: fx.charge2,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（六膛轉輪發出清脆金屬咬合聲，極光在你身後展開璀璨雙翼。）' }

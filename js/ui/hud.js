@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.1';
-import { renderTutorialHint } from '../core/tutorial.js?v=19.1';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.1';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.1';
-import { SFX } from '../core/audio.js?v=19.1';
-import { ICONS } from './icons.js?v=19.1';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.2';
+import { renderTutorialHint } from '../core/tutorial.js?v=19.2';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.2';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.2';
+import { SFX } from '../core/audio.js?v=19.2';
+import { ICONS } from './icons.js?v=19.2';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.2';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1291,13 +1291,13 @@ export function updateUI() {
       el.btnOldGod.classList.remove('hidden', 'mode-ready', 'mode-locked', 'mode-active');
       if (state.oldGod?.active) {
         el.btnOldGod.classList.add('mode-active');
-        el.btnOldGod.innerHTML = `<span>✦ 守衡者協戰</span><span class="sl-sub">剩餘 ${state.oldGod.turnsLeft} 回合</span>`;
+        el.btnOldGod.innerHTML = `<span>🌟 守衡者協戰</span><span class="sl-sub">剩餘 ${state.oldGod.turnsLeft} 回合</span>`;
       } else if ((state.oldGodCharge || 0) >= 4 && state.phase === 'ROULETTE' && state.turn === 'mine') {
         el.btnOldGod.classList.add('mode-ready');
-        el.btnOldGod.innerHTML = '<span>✦ 舊神降臨</span><span class="sl-sub">召喚守衡者(3回)</span>';
+        el.btnOldGod.innerHTML = '<span>🌟 舊神降臨</span><span class="sl-sub">召喚守衡者(3回)</span>';
       } else {
         el.btnOldGod.classList.add('mode-locked');
-        el.btnOldGod.innerHTML = `<span>✦ 舊神印記</span><span class="sl-sub">${state.oldGodCharge || 0} / 4 充能</span>`;
+        el.btnOldGod.innerHTML = `<span>🌟 舊神印記</span><span class="sl-sub">${state.oldGodCharge || 0} / 4 充能</span>`;
       }
     } else {
       el.btnOldGod.classList.add('hidden');
@@ -1358,7 +1358,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.1`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.2`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };

@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.1';
-import { starStr } from '../data/monsters.js?v=19.1';
-import { MUTATIONS } from '../data/evolution.js?v=19.1';
-import { SFX } from '../core/audio.js?v=19.1';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.1';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.1';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.2';
+import { starStr } from '../data/monsters.js?v=19.2';
+import { MUTATIONS } from '../data/evolution.js?v=19.2';
+import { SFX } from '../core/audio.js?v=19.2';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.2';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.2';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.1';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.2';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.1';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.2';
 }
 
 let canvasEl = null;
@@ -88,8 +88,8 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.345);
-  placeRow(state.myUnits, H * 0.595);
+  placeRow(state.enemyUnits, H * 0.320);
+  placeRow(state.myUnits, H * 0.535);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
@@ -1164,11 +1164,11 @@ function drawOldGodCompanion(W, H, now) {
 
   const hover = Math.sin(now * 2.6) * 4.5;
   const enterY = (state.oldGod.enterAnim || 0) * 28;
-  const drawH = Math.max(114, Math.min(156, H * 0.33));
+  const drawH = Math.max(96, Math.min(126, H * 0.25));
   const drawW = drawH;
-  const cx = W * 0.5;
-  // Positioned right behind the player summoner (zero overlap with 3 monsters at H*0.595 or left/right FABs)
-  const cy = H - drawH * 0.56 - 16 + hover - enterY;
+  // Independent lower-left divine seat (side-by-side with player summoner at W*0.5, zero overlap with monster HP bars or right FABs)
+  const cx = W * 0.22;
+  const cy = H * 0.81 + hover - enterY;
 
   ctx.save();
   // Rotating sacred pale-gold & cyan halo behind Old God
