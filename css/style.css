@@ -6011,3 +6011,26 @@ body {
   0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(249, 115, 22, 0.88), 0 0 0 2.5px rgba(253, 224, 71, 0.65); }
   50% { transform: scale(1.12); box-shadow: 0 0 34px rgba(239, 68, 68, 1), 0 0 0 5.5px rgba(253, 224, 71, 0.98); }
 }
+
+/* ===== v19.4 Touch-Action Fix & Mini Ember Orb Surge Polish ===== */
+.dock-center-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dock-side-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ember-mini-group {
+  gap: 7px;
+}
+.mini-ember-orb.ember-surge {
+  animation: miniEmberSurgePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+@keyframes miniEmberSurgePop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); box-shadow: 0 0 20px rgba(254, 240, 138, 1); }
+  100% { transform: scale(1); }
+}

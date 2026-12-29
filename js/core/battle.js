@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.3';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.3';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.3';
-import { SFX } from './audio.js?v=19.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.3';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.3';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.3';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.3';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.3';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.3';
-import { markTutStepDone } from './tutorial.js?v=19.3';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.4';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.4';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.4';
+import { SFX } from './audio.js?v=19.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.4';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.4';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.4';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.4';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.4';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.4';
+import { markTutStepDone } from './tutorial.js?v=19.4';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -519,7 +519,7 @@ export function beginBattle() {
 
   state.battleQueue = q;
   state.activeAnim = null;
-  state.battleTurnGap = state.oldGod?.active ? 0.45 : 0.18;
+  state.battleTurnGap = state.oldGod?.active ? 0.55 : 0.45;
   setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
   updateUI();
 }

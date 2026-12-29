@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.3';
-import { getChapter } from './data/chapters/index.js?v=19.3';
-import { drawRandomCommands } from './data/commands.js?v=19.3';
-import { getBossBanter } from './data/bossDialogue.js?v=19.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.3';
-import { ICONS } from './ui/icons.js?v=19.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.4';
+import { getChapter } from './data/chapters/index.js?v=19.4';
+import { drawRandomCommands } from './data/commands.js?v=19.4';
+import { getBossBanter } from './data/bossDialogue.js?v=19.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.4';
+import { ICONS } from './ui/icons.js?v=19.4';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=19.3';
+} from './ui/hud.js?v=19.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=19.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.3';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.3';
+} from './core/roulette.js?v=19.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.4';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.4';
 
 let animId = null;
 let lastTs = 0;
@@ -300,6 +300,16 @@ function loop(ts) {
         updateUI();
       }
     }
+  } else if (
+    state.phase === 'BATTLE' &&
+    state.activeAnim?.blockQte?.active &&
+    (state.activeAnim.stage === 'windup' || state.activeAnim.stage === 'lunge' || state.activeAnim.stage === 'cast')
+  ) {
+    // 敵方出招可格擋／破綻彈反期間自動觸發 0.5x 格擋子彈時間，大幅拉長反應窗口
+    dt = rawDt * 0.5;
+  } else if (state.phase === 'BATTLE') {
+    // 一般交鋒維持 0.78x 舒適節奏，怪少的關卡也能從容拉出狙擊
+    dt = rawDt * 0.78;
   }
 
   if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 1.4);
@@ -460,8 +470,8 @@ el.btnCenterTrigger.addEventListener('pointerdown', e => {
     targetType: null,
     targetUnit: null,
     lastLockKey: null,
-    timer: 5.5,
-    maxTimer: 5.5
+    timer: 11.0,
+    maxTimer: 11.0
   };
   SFX.snipeEnter();
   updateSnipePointer(e.clientX, e.clientY);

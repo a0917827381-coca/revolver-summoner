@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.3';
-import { renderTutorialHint } from '../core/tutorial.js?v=19.3';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.3';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.3';
-import { SFX } from '../core/audio.js?v=19.3';
-import { ICONS } from './icons.js?v=19.3';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.4';
+import { renderTutorialHint } from '../core/tutorial.js?v=19.4';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.4';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.4';
+import { SFX } from '../core/audio.js?v=19.4';
+import { ICONS } from './icons.js?v=19.4';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.4';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1402,7 +1402,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.3`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.4`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
