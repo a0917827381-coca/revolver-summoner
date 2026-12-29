@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=18.4';
+} from '../stages.js?v=18.5';
 
 import {
   STORY_ORDER,
@@ -18,8 +18,8 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=18.4';
-import { CHAPTER_4_CONFIG } from './ch4.js?v=18.4';
+} from '../story.js?v=18.5';
+import { CHAPTER_4_CONFIG } from './ch4.js?v=18.5';
 
 export const CHAPTERS = {};
 
@@ -323,7 +323,7 @@ registerChapter({
     bg: 'assets/ui/clear_ch3.jpg',
     theme: 'ch3',
     unlockTitle: '新章節與系統永久解鎖',
-    unlockDesc: '解鎖第四章《深海沉城》 · 開放「盲退亮牌」與第四章 2★ 覺醒被動！',
+    unlockDesc: '解鎖第四章《深海沉城》 · 開放「深淵改膛（萬能潮汐神彈）」與 2★ 覺醒被動！',
     replayLabel: '再戰猩紅鐘樓'
   },
   preloadAssets: [

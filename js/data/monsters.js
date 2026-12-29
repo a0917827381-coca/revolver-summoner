@@ -108,7 +108,7 @@ export const MONSTERS = {
     rigStyle: 'ranger',
     sprite: 'assets/chibi/archer.png',
     parts: makeChibiParts('archer'),
-    awakening: { name: '雙膛共振', desc: '第四章 2★ 覺醒：使用「盲退亮牌」退掉實彈時，立刻偷射 Boss 12 傷' },
+    awakening: { name: '雙膛共振', desc: '第四章 2★ 覺醒：發動「深淵改膛」時，立刻偷射 Boss 12 傷' },
     skills: [
       { name: '雙槍連射', desc: '連發火彈並穿透敵方召喚師 8 傷' },
       { name: '燃燒彈幕', desc: '命中炸開波及相鄰敵怪＋穿透 12 傷' },
@@ -189,7 +189,7 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/titan.png',
     parts: makeChibiParts('titan'),
-    awakening: { name: '天雷充能', desc: '第四章 2★ 覺醒：施放大招後立刻回復 +1 顆餘燼（供盲退或禁術）' },
+    awakening: { name: '天雷充能', desc: '第四章 2★ 覺醒：施放大招後立刻回復 +1 顆餘燼（供改膛或禁術）' },
     skills: [
       { name: '雷鳴橫掃', desc: '【全體】鎖鏈閃電貫穿敵全場＋自身 +14 護盾' },
       { name: '天罰落雷', desc: '【全體】敵軍頭頂劈下金紫天雷柱＋敵全體降攻 15%' },
@@ -242,7 +242,7 @@ export const MONSTERS = {
     rigStyle: 'dragon',
     sprite: 'assets/chibi/leviathan.png',
     parts: makeChibiParts('leviathan'),
-    awakening: { name: '深海高壓', desc: '第四章 2★ 覺醒：本輪每消耗 1 顆子彈（含盲退），大招傷害額外 +12%' },
+    awakening: { name: '深海高壓', desc: '第四章 2★ 覺醒：本輪每擊發 1 顆子彈（含潮汐神彈），大招傷害額外 +12%' },
     skills: [
       { name: '暗潮巨浪', desc: '【全體】深海巨浪橫掃敵全場＋削弱敵全體護盾' },
       { name: '深淵漩渦吞噬', desc: '【全體】漩渦撕裂敵全場＋穿透 Boss 16 傷' },

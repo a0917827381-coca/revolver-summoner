@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=18.4') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=18.5') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -5675,4 +5675,40 @@ body {
   padding: 9px 12px;
   font-size: 13px;
   line-height: 1.35;
+}
+
+/* ===== v18.5 Abyssal Chamber Forge (Tide Bullet) Visual Styles ===== */
+.blind-eject-fab.mode-armed {
+  border-color: rgba(254, 240, 138, 0.92);
+  background: linear-gradient(155deg, rgba(13, 148, 136, 0.96), rgba(6, 78, 59, 0.96));
+  color: #fef08a;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.72), inset 0 0 10px rgba(254, 240, 138, 0.25);
+  animation: tidePulse 1.3s ease-in-out infinite;
+}
+.blind-eject-fab.mode-armed .sl-sub {
+  color: #ccfbf1;
+}
+@keyframes tidePulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(45, 212, 191, 0.55), 0 4px 14px rgba(0, 0, 0, 0.5); }
+  50% { box-shadow: 0 0 24px rgba(94, 234, 212, 0.92), 0 0 10px rgba(254, 240, 138, 0.55); }
+}
+.dock-center-btn.mode-tide,
+.dock-center.mode-tide {
+  background: radial-gradient(circle at 35% 28%, #2dd4bf 0%, #0f766e 56%, #042f2e 100%) !important;
+  border-color: #fef08a !important;
+  color: #f0fdfa !important;
+  box-shadow: 0 0 24px rgba(45, 212, 191, 0.78), inset 0 0 14px rgba(254, 240, 138, 0.35) !important;
+  animation: tidePulse 1.3s ease-in-out infinite;
+}
+.dock-side-btn.mode-tide-ready,
+.allin-round.mode-tide-ready {
+  border-color: #5eead4 !important;
+  background: linear-gradient(155deg, rgba(13, 148, 136, 0.94), rgba(15, 23, 42, 0.94)) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.68) !important;
+}
+.ch-dot.tide-dot {
+  background: #2dd4bf !important;
+  border-color: #fef08a !important;
+  box-shadow: 0 0 10px #2dd4bf, 0 0 4px #fef08a !important;
 }

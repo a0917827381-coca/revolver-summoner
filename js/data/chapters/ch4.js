@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
-// 特色：3 空 3 實＋空槍額外充能＋解鎖「盲退亮牌（消耗 1 餘燼）」＋全體 19 隻召喚獸「第四章限定 2★ 覺醒專屬被動」
+// 特色：3 空 3 實＋空槍額外充能＋解鎖「深淵改膛（萬能潮汐神彈）」＋全體 19 隻召喚獸「2★ 覺醒專屬被動（全章沿用）」
 
-import { state, saveMeta } from '../../core/state.js?v=18.4';
+import { state, saveMeta } from '../../core/state.js?v=18.5';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
@@ -29,7 +29,7 @@ export const STAGES_CH4 = [
     aiGreed: 0.48,
     roster: ['abyss_anchor', 'archer', 'titan'],
     quotes: {
-      intro: '「海蝕棧橋的提燈亮了……既然活著穿過猩紅鐘樓，就先試試深海的『盲退亮牌』吧！」',
+      intro: '「海蝕棧橋的提燈亮了……既然活著穿過猩紅鐘樓，就先試試深海的『深淵改膛』吧！」',
       onPlayerTier3: '「好狠的算牌……你連海溝裡的暗流都看透了嗎？！」',
       onPlayerBang: '「潮水會替你收屍，旅人。」',
       onSelfBang: '「咳……提燈裡的幽火竟被你打滅了！」'
@@ -90,7 +90,7 @@ export const STAGES_CH4 = [
     roster: ['abyss_anchor', 'abyss_jelly', 'leviathan'],
     quotes: {
       intro: '「大聖堂已沉入海淵千年。凡觸碰源頭者，皆須受潮汐三叉戟審判！」',
-      onPlayerTier3: '「連盲退與 2★ 覺醒都駕馭得如此純熟……你果然是荷官等待之人！」',
+      onPlayerTier3: '「連潮汐神彈與 2★ 覺醒都駕馭得如此純熟……你果然是荷官等待之人！」',
       onPlayerBang: '「潮汐已定，罪人伏法。」',
       onSelfBang: '「不可能……潮汐時鐘竟然倒轉了？！」'
     }
@@ -117,7 +117,7 @@ export const CH4_AFFIXES = [
     id: 'abyss_tide',
     name: '漲潮高壓',
     icon: '🌊',
-    desc: '本戰開局直接獲得 +1 顆餘燼，方便發動「盲退亮牌」'
+    desc: '本戰開局直接獲得 +1 顆餘燼，可直接發動「深淵改膛」裝填萬能潮彈'
   },
   {
     id: 'phosphor_surge',
@@ -166,7 +166,7 @@ export const STORY_SCENES_CH4 = {
         side: 'left',
         speaker: '溺光燈塔守・歐文',
         portrait: P.e1,
-        text: '「歡迎來到第一座賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒深淵專屬被動——而你也能消耗 1 顆餘燼『盲退亮牌』！」'
+        text: '「歡迎來到第一座賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 1 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
       },
       {
         side: 'right',
@@ -177,8 +177,8 @@ export const STORY_SCENES_CH4 = {
     ],
     choices: [
       {
-        label: '「正想試試這招『盲退亮牌』。」',
-        rewardTag: '+1 餘燼（可直接盲退）',
+        label: '「正想試試這招『深淵改膛』。」',
+        rewardTag: '+1 餘燼（可直接改膛）',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '溺光燈塔守・歐文', portrait: P.e1, text: '「呵……好膽色！就讓我看看你怎麼在三顆實彈裡算穿海潮！」' }
@@ -429,7 +429,7 @@ export const CHAPTER_4_CONFIG = {
   title: '第四章 · 深海沉城',
   iconKey: 'ch4',
   themeClass: 'chapter-4',
-  perk: '盲退亮牌・2★覺醒被動',
+  perk: '深淵改膛・2★覺醒被動',
   lockHint: '通關第三章第 6 戰開啟',
   chambers: {
     total: 6,
@@ -476,7 +476,7 @@ export const CHAPTER_4_CONFIG = {
     bg: 'assets/ui/clear_ch4.jpg',
     theme: 'ch4',
     unlockTitle: '第四章制霸榮譽印記',
-    unlockDesc: '已徹底征服深海沉城與 2★ 覺醒系統，「盲退亮牌」可於所有章節自由沿用！',
+    unlockDesc: '已徹底征服深海沉城與 2★ 覺醒系統，「深淵改膛」與覺醒被動可於所有章節自由沿用！',
     replayLabel: '再戰深海沉城'
   },
   preloadAssets: [

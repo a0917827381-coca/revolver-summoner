@@ -228,7 +228,7 @@ export function isSoulLinkReady() {
   return isSoulLinkUnlocked() && (state.myRoundBlanks || 0) >= 1;
 }
 
-/** 打通第三章（解鎖第四章）後永久解鎖「盲退亮牌（消耗 1 餘燼）」 */
+/** 打通第三章（解鎖第四章）後永久解鎖「深淵改膛（消耗 1 餘燼改裝萬能潮汐神彈）」 */
 export function isBlindEjectUnlocked() {
   return Boolean(isChapterUnlocked(4) || state.chapter >= 4);
 }

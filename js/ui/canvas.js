@@ -1,16 +1,16 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=18.4';
-import { starStr } from '../data/monsters.js?v=18.4';
-import { MUTATIONS } from '../data/evolution.js?v=18.4';
-import { SFX } from '../core/audio.js?v=18.4';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=18.4';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=18.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=18.5';
+import { starStr } from '../data/monsters.js?v=18.5';
+import { MUTATIONS } from '../data/evolution.js?v=18.5';
+import { SFX } from '../core/audio.js?v=18.5';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=18.5';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=18.5';
 
 let summonCircleImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=18.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=18.5';
 }
 
 let canvasEl = null;
@@ -437,11 +437,26 @@ function drawCylinder(cx, cy, R) {
   ctx.closePath();
   ctx.fill();
 
+  const isCurTide = state.chambers && state.chambers[state.chamberIdx] === 'tide';
+  if (isCurTide) {
+    const tidePulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+    ctx.save();
+    ctx.strokeStyle = `rgba(45, 212, 191, ${0.42 + tidePulse * 0.45})`;
+    ctx.lineWidth = 3 + tidePulse * 2;
+    ctx.shadowColor = '#2dd4bf';
+    ctx.shadowBlur = 14 + tidePulse * 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 3.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   const orbit = R * 0.57, hr = R * 0.24;
   for (let i = 0; i < 6; i++) {
     const ang = -Math.PI / 2 + (i * Math.PI / 3) - state.cylAngle;
     const hx = Math.cos(ang) * orbit, hy = Math.sin(ang) * orbit;
     const fired = i < state.chamberIdx, isNext = i === state.chamberIdx;
+    const isTide = !fired && state.chambers && state.chambers[i] === 'tide';
     ctx.beginPath();
     ctx.arc(hx, hy, hr, 0, Math.PI * 2);
     if (fired) {
@@ -450,6 +465,27 @@ function drawCylinder(cx, cy, R) {
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    } else if (isTide) {
+      const tp = 0.5 + 0.5 * Math.sin(performance.now() / 190);
+      const tg = ctx.createRadialGradient(hx - 2, hy - 2, 1, hx, hy, hr);
+      tg.addColorStop(0, '#ccfbf1');
+      tg.addColorStop(0.5, '#2dd4bf');
+      tg.addColorStop(1, '#0f766e');
+      ctx.save();
+      ctx.shadowColor = '#2dd4bf';
+      ctx.shadowBlur = 10 + tp * 8;
+      ctx.fillStyle = tg;
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.font = `900 ${Math.round(hr * 1.05)}px sans-serif`;
+      ctx.fillStyle = '#042f2e';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔱', hx, hy + 0.5);
+      ctx.restore();
     } else {
       ctx.fillStyle = isNext ? '#475569' : '#2a3345';
       ctx.fill();
@@ -490,11 +526,17 @@ function drawShotCinematic() {
   ctx.fillStyle = `rgba(2, 4, 9, ${darkAlpha})`;
   ctx.fillRect(0, 0, W, H);
 
+  const isTideShot = seq.bullet === 'tide';
   if (isMine && t < 1.30) {
     const beat = Math.pow(Math.abs(Math.sin(t * 5.2)), 4) * 0.34;
     const vg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * 0.7);
-    vg.addColorStop(0, 'rgba(185, 28, 28, 0)');
-    vg.addColorStop(1, `rgba(185, 28, 28, ${beat})`);
+    if (isTideShot) {
+      vg.addColorStop(0, 'rgba(20, 184, 166, 0)');
+      vg.addColorStop(1, `rgba(45, 212, 191, ${0.14 + beat})`);
+    } else {
+      vg.addColorStop(0, 'rgba(185, 28, 28, 0)');
+      vg.addColorStop(1, `rgba(185, 28, 28, ${beat})`);
+    }
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
   }
@@ -517,7 +559,7 @@ function drawShotCinematic() {
     const lockR = Math.max(26, 68 - Math.min(1, t / 0.85) * 38);
     ctx.save();
     ctx.translate(cx, H * 0.21);
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.88)';
+    ctx.strokeStyle = isTideShot ? 'rgba(45, 212, 191, 0.96)' : 'rgba(244, 63, 94, 0.88)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, lockR, 0, Math.PI * 2);
@@ -550,17 +592,18 @@ function drawShotCinematic() {
     const a = -Math.PI / 2 + (i * Math.PI / 3) - state.cylAngle;
     const hx = Math.cos(a) * 39;
     const hy = Math.sin(a) * 39;
-    ctx.fillStyle = i < state.chamberIdx ? '#050810' : '#293548';
-    ctx.strokeStyle = i === state.chamberIdx ? '#f59e0b' : '#475569';
-    ctx.lineWidth = 2;
+    const slotIsTide = i >= state.chamberIdx && state.chambers && state.chambers[i] === 'tide';
+    ctx.fillStyle = i < state.chamberIdx ? '#050810' : (slotIsTide ? '#14b8a6' : '#293548');
+    ctx.strokeStyle = slotIsTide ? '#fef08a' : (i === state.chamberIdx ? '#f59e0b' : '#475569');
+    ctx.lineWidth = slotIsTide ? 2.6 : 2;
     ctx.beginPath();
     ctx.arc(hx, hy, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     if (i >= state.chamberIdx) {
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+      ctx.fillStyle = slotIsTide ? 'rgba(204, 251, 241, 0.85)' : 'rgba(203, 213, 225, 0.35)';
       ctx.beginPath();
-      ctx.arc(hx - 3, hy - 3, 4.5, 0, Math.PI * 2);
+      ctx.arc(hx - 3, hy - 3, slotIsTide ? 5.2 : 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -626,9 +669,33 @@ function drawShotCinematic() {
     ctx.stroke();
   }
 
-  if (t >= 1.30 && t < 1.65) {
-    const fp = 1 - (t - 1.30) / 0.35;
-    if (seq.bullet === 'blank') {
+  const muzzleT = seq.resolveT || (seq.isBurstShot ? 0.82 : 1.30);
+  if (t >= muzzleT && t < muzzleT + 0.42) {
+    const fp = 1 - (t - muzzleT) / 0.42;
+    if (seq.bullet === 'tide') {
+      ctx.save();
+      ctx.strokeStyle = `rgba(94, 234, 212, ${fp})`;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26 + (1 - fp) * 86, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(254, 240, 138, ${fp * 0.9})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14 + (1 - fp) * 56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(45, 212, 191, ${fp * 0.92})`;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8 + (1 - fp) * 0.4;
+        const r = (i % 2 === 0 ? 132 : 46) * fp;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (seq.bullet === 'blank') {
       ctx.strokeStyle = `rgba(110, 231, 183, ${fp})`;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -709,10 +776,10 @@ function drawShotCinematic() {
     ctx.restore();
   }
 
-  if (t >= resolveT && seq.bullet === 'live') {
-    const crackA = Math.max(0, 1 - (t - 1.30) / 0.95);
+  if (t >= resolveT && (seq.bullet === 'live' || seq.bullet === 'tide')) {
+    const crackA = Math.max(0, 1 - (t - resolveT) / 0.85);
     ctx.save();
-    ctx.strokeStyle = `rgba(255, 255, 255, ${crackA * 0.75})`;
+    ctx.strokeStyle = isTideShot ? `rgba(94, 234, 212, ${crackA * 0.85})` : `rgba(255, 255, 255, ${crackA * 0.75})`;
     ctx.lineWidth = 2;
     const rays = [0.2, 0.9, 1.7, 2.4, 3.2, 4.1, 5.0, 5.8];
     rays.forEach((ang, idx) => {
@@ -733,21 +800,28 @@ function drawShotCinematic() {
   ctx.shadowBlur = 10;
   if (t < 0.85) {
     ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = isAimEnemy ? '#fda4af' : '#e2e8f0';
-    const aimTxt = isAimEnemy
-      ? '🎯 調轉槍口，鎖定對手開火……'
-      : (isMine ? '對準自身契約印記……空彈召怪／實彈反噬' : `${state.stageSpec?.name || '對手'}對準自身轉膛試運……`);
+    ctx.fillStyle = isTideShot ? '#5eead4' : (isAimEnemy ? '#fda4af' : '#e2e8f0');
+    const aimTxt = isTideShot
+      ? (isAimEnemy ? '🔱 潮汐神彈上膛！鎖定對手必中貫穿……' : '🔱 潮汐神彈上膛！深淵契約必召 2★……')
+      : (isAimEnemy
+        ? '🎯 調轉槍口，鎖定對手開火……'
+        : (isMine ? '對準自身契約印記……空彈召怪／實彈反噬' : `${state.stageSpec?.name || '對手'}對準自身轉膛試運……`));
     ctx.fillText(aimTxt, cx, 36);
   } else if (t < resolveT) {
     ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = isAimEnemy ? '#fca5a5' : '#fde047';
-    const pullTxt = isAimEnemy
-      ? '「喀啦……」扣下對敵扳機！'
-      : (isMine ? '「喀啦……」屏息，扣下扳機' : '「喀啦……」對手扣下扳機');
+    ctx.fillStyle = isTideShot ? '#2dd4bf' : (isAimEnemy ? '#fca5a5' : '#fde047');
+    const pullTxt = isTideShot
+      ? '「嗡鳴……」釋放萬能潮汐神彈！'
+      : (isAimEnemy
+        ? '「喀啦……」扣下對敵扳機！'
+        : (isMine ? '「喀啦……」屏息，扣下扳機' : '「喀啦……」對手扣下扳機'));
     ctx.fillText(pullTxt, cx, 38);
   } else {
     ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    if (isAimEnemy) {
+    if (isTideShot) {
+      ctx.fillStyle = '#5eead4';
+      ctx.fillText(isAimEnemy ? '🔱 潮彈貫穿！！破盾 -42 HP！' : '🔱 潮彈召靈！！2★降臨＋全盾！', cx, H - 86);
+    } else if (isAimEnemy) {
       ctx.fillStyle = seq.bullet === 'live' ? '#f87171' : '#94a3b8';
       ctx.fillText(seq.bullet === 'live' ? '🎯 砰！！貫穿敵方！' : '💨 咔噠……空彈失手！', cx, H - 86);
     } else {
@@ -1176,12 +1250,20 @@ export function drawCanvas() {
   // 敵方召喚師立於敵陣後方主位（戰場景深後排）
   drawSummonerDuelist('enemy', W, H, now, chCfg);
 
-  // 高實彈率（>= 50%）壓迫紅光脈動
+  // 高實彈率（>= 50%）壓迫紅光脈動；若當前槍膛已改膛為萬能潮彈則切換為柔和碧青微光
   if (state.phase === 'ROULETTE' && !state.shotSeq) {
+    const curIsTide = state.chambers && state.chambers[state.chamberIdx] === 'tide';
     const rem = 6 - state.chamberIdx;
     const remLive = state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length;
     const liveProb = rem > 0 ? remLive / rem : 0;
-    if (liveProb >= 0.5) {
+    if (curIsTide) {
+      const pulse = 0.10 + Math.abs(Math.sin(performance.now() / 360)) * 0.14;
+      const aura = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
+      aura.addColorStop(0, 'rgba(20, 184, 166, 0)');
+      aura.addColorStop(1, `rgba(45, 212, 191, ${pulse})`);
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
+    } else if (liveProb >= 0.5) {
       const pulse = 0.18 + Math.abs(Math.sin(performance.now() / 320)) * 0.24;
       const danger = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
       danger.addColorStop(0, 'rgba(220, 38, 38, 0)');

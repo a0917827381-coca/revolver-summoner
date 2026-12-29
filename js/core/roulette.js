@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.4';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.4';
-import { getChapter } from '../data/chapters/index.js?v=18.4';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.4';
-import { SFX } from './audio.js?v=18.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.4';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.4';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.5';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.5';
+import { getChapter } from '../data/chapters/index.js?v=18.5';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.5';
+import { SFX } from './audio.js?v=18.5';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.5';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.5';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.5';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -68,11 +68,11 @@ function applyShakenDebuff(units) {
 
 export function getRemainingAmmo() {
   const remTotal = Math.max(0, 6 - state.chamberIdx);
-  const remLive = state.chambers
-    ? state.chambers.slice(state.chamberIdx).filter(c => c === 'live').length
-    : 0;
-  const remBlanks = Math.max(0, remTotal - remLive);
-  return { remTotal, remLive, remBlanks };
+  const slice = state.chambers ? state.chambers.slice(state.chamberIdx) : [];
+  const remLive = slice.filter(c => c === 'live').length;
+  const remTide = slice.filter(c => c === 'tide').length;
+  const remBlanks = Math.max(0, remTotal - remLive - remTide);
+  return { remTotal, remLive, remBlanks, remTide };
 }
 
 /** 方案 D：依「當下實彈率」與「本輪連開次數」取較高者決定空彈召喚階級（0=先鋒, 1=菁英, 2=王牌） */
@@ -96,14 +96,16 @@ export function canShootEnemy() {
 }
 
 
-/** 第四章「盲退亮牌」：消耗 1 顆餘燼，盲目退掉當前這發子彈並亮牌（不換回合） */
+/** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 1 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
 export function canBlindEject() {
   if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
   if (!isBlindEjectUnlocked()) return false;
   if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
   if ((state.embers || 0) < 1) return false;
   const { remTotal } = getRemainingAmmo();
-  return remTotal > 0;
+  if (remTotal <= 0) return false;
+  if (state.chambers && state.chambers[state.chamberIdx] === 'tide') return false;
+  return true;
 }
 
 export function blindEjectTrigger() {
@@ -112,26 +114,32 @@ export function blindEjectTrigger() {
   if (typeof document !== 'undefined' && document.activeElement?.blur) document.activeElement.blur();
   hideEnemyBubble();
   const { W, H } = viewport;
-  const bullet = state.chambers[state.chamberIdx];
-  state.embers = Math.max(0, (state.embers || 0) - 1);
-  state.chamberIdx += 1;
-  state.cylTargetAngle += Math.PI / 3;
-  SFX.hammerCock();
-  triggerSummonerAnim('mine', 'cast', 0.8);
+  const origBullet = state.chambers[state.chamberIdx];
+  const wasLive = origBullet === 'live';
+  const origLabel = wasLive ? '實彈' : '空彈';
 
-  const isLive = bullet === 'live';
-  spawnBurst(W / 2, H * 0.52, isLive ? '#ef4444' : '#2dd4bf', 28);
-  spawnShock(W / 2, H * 0.52, isLive ? '#f87171' : '#5eead4', 110);
+  state.embers = Math.max(0, (state.embers || 0) - 1);
+  state.chambers[state.chamberIdx] = 'tide';
+  SFX.hammerCock();
+  SFX.cast();
+  triggerSummonerAnim('mine', 'cast', 0.9);
+
+  state.flashColor = '#2dd4bf';
+  state.flashAlpha = 0.22;
+  spawnBurst(W / 2, H * 0.52, '#2dd4bf', 34);
+  spawnBurst(W / 2, H * 0.52, '#fde047', 16);
+  spawnShock(W / 2, H * 0.52, '#5eead4', 135);
+  spawnShock(W / 2, H * 0.52, '#fde047', 82);
   spawnFloat(
     W / 2,
-    H * 0.48,
-    isLive ? '⏏️ 盲退亮牌：【實彈】已彈出！' : '⏏️ 盲退亮牌：【空彈】已彈出！',
-    isLive ? '#fca5a5' : '#5eead4',
-    18
+    H * 0.46,
+    `🔱 改膛成功！原【${origLabel}】→ 萬能潮彈`,
+    '#5eead4',
+    17
   );
 
-  // 第四章 2★ 覺醒：烈焰銃手【雙膛共振】— 盲退掉實彈時偷射 Boss 12 傷
-  if (isLive && isCh4AwakeningActive()) {
+  // 第四章 2★ 覺醒：烈焰銃手【雙膛共振】— 發動「深淵改膛」時偷射 Boss 12 傷
+  if (isCh4AwakeningActive()) {
     const awakenedArcher = state.myUnits.find(u => u.hp > 0 && u.monId === 'archer' && (u.star || 1) >= 2);
     if (awakenedArcher) {
       state.enemyHp = Math.max(0, state.enemyHp - 12);
@@ -141,36 +149,14 @@ export function blindEjectTrigger() {
     }
   }
 
-  const { remTotal, remLive, remBlanks } = getRemainingAmmo();
-  if (remTotal <= 0) {
-    // 退完最後一發自動裝填新彈倉，保持玩家回合
-    const chCfg = getChapter(state.chapter);
-    const total = chCfg.chambers?.total || 6;
-    const liveCount = chCfg.chambers?.live || 1;
-    const arr = Array(total).fill('blank');
-    for (let i = 0; i < liveCount; i++) arr[i] = 'live';
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    state.chambers = arr;
-    state.chamberIdx = 0;
-    SFX.reload();
-    showStatusBanner(
-      isLive ? '⏏️ 盲退亮出【實彈】· 重新裝彈！' : '⏏️ 盲退亮出【空彈】· 重新裝彈！',
-      `消耗 1 餘燼清空彈倉，已重新裝入 ${chCfg.chambers?.shortLabel || '新彈倉'} · 仍由你行動`,
-      isLive ? 'gold' : 'cyan',
-      2200
-    );
-  } else {
-    showStatusBanner(
-      isLive ? '⏏️ 盲退亮牌：【實彈】彈出！' : '⏏️ 盲退亮牌：【空彈】彈出！',
-      `消耗 1 餘燼 · 剩餘 ${remBlanks} 空 ${remLive} 實 · 仍由你行動`,
-      isLive ? 'gold' : 'cyan',
-      2100
-    );
-  }
-  setLog(`⏏️ 消耗 1 餘燼盲退亮牌：彈出【${isLive ? '實彈' : '空彈'}】，繼續由你決定下一槍！`);
+  const { remLive, remBlanks } = getRemainingAmmo();
+  showStatusBanner(
+    `🔱 深淵改膛：原【${origLabel}】化為潮汐神彈！`,
+    `射己：必召 2★＋全盾 ｜ 射敵：必中 -42 破盾（其餘 ${remBlanks}空${remLive}實）`,
+    'cyan',
+    2600
+  );
+  setLog(`🔱 消耗 1 餘燼改膛！原【${origLabel}】化為萬能潮汐神彈：射己必召2★＋全隊+15盾，射敵必中-42破盾（皆保留回合）！`, 3400);
   updateUI();
   if (state.enemyHp <= 0 && onCheckStageEndCb) onCheckStageEndCb();
   return true;
@@ -215,7 +201,69 @@ function resolveShootEnemy(bullet) {
   state.chamberIdx += 1;
   state.cylTargetAngle += Math.PI / 3;
 
-  if (bullet === 'live') {
+  if (bullet === 'tide') {
+    SFX.bangLoud();
+    SFX.cast();
+    state.shake = 1.35;
+    state.flashColor = '#2dd4bf';
+    state.flashAlpha = 0.32;
+    const dmg = 42;
+    state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    triggerSummonerAnim('mine', 'shoot', 1.15);
+    triggerSummonerAnim('enemy', 'hit', 1.25);
+    let brokenShield = 0;
+    state.enemyUnits.forEach(u => {
+      if (u.shield > 0) {
+        brokenShield += u.shield;
+        u.shield = 0;
+        u.hitFlash = 1;
+        spawnBurst(u.homeX, u.homeY, '#2dd4bf', 16);
+      }
+    });
+    // 第四章 2★ 覺醒：影狼刺客【暗影追獵】
+    if (isCh4AwakeningActive()) {
+      const awWolf = state.myUnits.find(u => u.hp > 0 && u.monId === 'wolf' && (u.star || 1) >= 2);
+      if (awWolf) {
+        const foes = state.enemyUnits.filter(e => e.hp > 0);
+        const bonusDmg = Math.max(10, Math.round(awWolf.atk * 0.85));
+        if (foes.length > 0) {
+          const low = foes.reduce((b, c) => (c.hp < b.hp ? c : b), foes[0]);
+          low.hp = Math.max(0, low.hp - bonusDmg);
+          low.hitFlash = 1;
+          spawnBurst(low.homeX, low.homeY, '#60a5fa', 18);
+          spawnFloat(low.homeX, low.homeY - 42, `🐺 暗影追獵 -${bonusDmg}`, '#93c5fd', 15);
+        } else {
+          state.enemyHp = Math.max(0, state.enemyHp - bonusDmg);
+          spawnFloat(W / 2, H * 0.22, `🐺 暗影追獵 -${bonusDmg}`, '#93c5fd', 15);
+        }
+      }
+    }
+    let boilerHeal = 0;
+    if (state.altarAffix?.id === 'boiler_overdrive') {
+      const prevHp = state.playerHp;
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
+      boilerHeal = state.playerHp - prevHp;
+    }
+    spawnBurst(W / 2, H * 0.24, '#2dd4bf', 56);
+    spawnBurst(W / 2, H * 0.24, '#fde047', 26);
+    spawnShock(W / 2, H * 0.24, '#2dd4bf', 195);
+    spawnShock(W / 2, H * 0.24, '#ccfbf1', 120);
+    spawnFloat(W / 2, H * 0.26, `🔱 潮彈貫穿！敵方 -${dmg} HP`, '#5eead4', 20);
+    spawnFloat(
+      W / 2,
+      H * 0.68,
+      boilerHeal > 0 ? `🔱 保留回合！鍋爐回血 +${boilerHeal}` : '🔱 潮彈必中破盾 · 保留回合！',
+      '#5eead4',
+      16
+    );
+    showStatusBanner(
+      '🔱 潮汐神彈貫穿敵陣！',
+      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ' · 全敵破盾'}${boilerHeal > 0 ? ` · 鍋爐 +${boilerHeal} HP` : ''} · 保留回合`,
+      'cyan',
+      2400
+    );
+    setLog(`🔱 轟！！萬能潮汐神彈貫穿對手 -${dmg} HP${brokenShield > 0 ? '並擊碎全敵護盾' : ''}，繼續由你行動！`);
+  } else if (bullet === 'live') {
     SFX.bangLoud();
     state.shake = 1.25;
     state.bloodVignette = 0.42;
@@ -841,10 +889,10 @@ export function stepShotSequence(dt) {
   const isAimEnemy = seq.target === 'enemy';
   const resolveT = seq.resolveT || (isEnemyShot ? 0.68 : (fast ? 0.82 : 1.30));
   const endT = isAimEnemy
-    ? (seq.bullet === 'live' ? 1.85 : 1.55)
+    ? ((seq.bullet === 'live' || seq.bullet === 'tide') ? 1.85 : 1.55)
     : (seq.bullet === 'live'
       ? (resolveT + 1.35)
-      : (resolveT + (isEnemyShot ? 0.38 : 0.65)));
+      : (resolveT + (seq.bullet === 'tide' ? 0.85 : (isEnemyShot ? 0.38 : 0.65))));
 
   if (seq.t >= (isEnemyShot ? 0.12 : 0.25) && seq.t < resolveT - (isEnemyShot ? 0.16 : 0.35)) {
     const targetTicks = Math.floor((seq.t - (isEnemyShot ? 0.12 : 0.25)) / 0.07) + 1;
@@ -896,12 +944,12 @@ export function stepShotSequence(dt) {
         setLog(remLive > 1
           ? `🔥 剩餘 ${remLive} 膛全是必中實彈！雙方陣容定案，準備開戰！`
           : '🔥 彈巢清空！雙方陣容定案，準備開戰！');
-        state.nextFirstTurn = bullet === 'live' ? 'mine' : 'enemy';
+        state.nextFirstTurn = (bullet === 'live' || bullet === 'tide') ? 'mine' : 'enemy';
         if (onBeginBattleCb) onBeginBattleCb();
         return;
       }
-      if (bullet === 'live') {
-        // 射敵命中實彈 → 保留玩家回合！
+      if (bullet === 'live' || bullet === 'tide') {
+        // 射敵命中實彈或潮汐神彈 → 保留玩家回合！
         state.turn = 'mine';
         updateUI();
         return;
@@ -964,7 +1012,112 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
   state.chamberIdx += 1;
   state.cylTargetAngle += Math.PI / 3;
 
-  if (bullet === 'blank') {
+  if (bullet === 'tide') {
+    SFX.dryClick();
+    SFX.upgrade();
+    state.flashColor = '#2dd4bf';
+    state.flashAlpha = 0.30;
+    spawnShock(W / 2, H / 2, '#2dd4bf', 150);
+    spawnShock(W / 2, H / 2, '#fde047', 92);
+    spawnBurst(W / 2, H / 2, '#5eead4', 32);
+
+    if (shooter === 'mine') {
+      state.stats.blanks += 1;
+      state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      if (isCh4AwakeningActive()) {
+        state.myUnits.forEach(u => {
+          if (u.hp > 0 && u.monId === 'clockwork_knight' && (u.star || 1) >= 2) {
+            u.shield = (u.shield || 0) + 6;
+            spawnFloat(u.homeX, u.homeY - 46, '⚙️ 發條蓄能 +6盾', '#fde68a', 14);
+          }
+        });
+      }
+      const tierIdx = getNextBlankSummonTierIdx(liveProbBefore, state.myShotsThisTurn);
+      const isFirstBlank = state.myShotsThisTurn === 0;
+      state.myShotsThisTurn += 1;
+
+      if (affix === 'abyss_echo' && isFirstBlank) {
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 8);
+      }
+      if (affix === 'belfry_toll' && isFirstBlank) {
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 12);
+      }
+
+      const entry = state.roster[tierIdx];
+      const def = MONSTERS[entry.id];
+      const livingMy = state.myUnits.filter(u => u.hp > 0 && !u.phantom);
+      const hasSame = livingMy.some(u => u.monId === entry.id);
+      let bannerDetail = '';
+      let summonedUnit = null;
+
+      if (livingMy.length >= 4 && !hasSame) {
+        const weakest = [...livingMy].sort((a, b) => (a.star || 1) - (b.star || 1) || a.hp - b.hp)[0];
+        upgradeUnitStar(weakest, 1);
+        summonedUnit = weakest;
+        const prevHp = state.playerHp;
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 22);
+        const healed = state.playerHp - prevHp;
+        spawnFloat(W * 0.25, H * 0.85, `🔱 潮汐湧生 +${healed} HP`, '#5eead4', 16);
+        bannerDetail = `滿場升階【${weakest.name} ★${weakest.star}】· 玩家 +${healed} HP · 全隊 +15 護盾`;
+        setLog(`🔱 潮汐神彈召靈！滿場強化【${weakest.name} ★${weakest.star}】、回復 +${healed} HP 並賜予全隊 +15 護盾！`);
+      } else {
+        const chShieldBonus = getChapter(state.chapter).mechanics.shieldTierBonus || 0;
+        let bonusShield = (chShieldBonus > 0 && tierIdx >= 1) ? chShieldBonus : 0;
+        if (affix === 'iron_oath' && tierIdx === 1) bonusShield += 14;
+        if (affix === 'ice_mirror_car' && isFirstBlank) bonusShield += 16;
+        if (affix === 'belfry_toll' && isFirstBlank) bonusShield += 12;
+        const targetStar = Math.max(2, (entry.star || 1) + ((affix === 'brink_grace' || affix === 'blood_eclipse') && liveProbBefore >= 0.5 ? 1 : 0));
+        const res = spawnMonster('mine', entry.id, targetStar, 1, bonusShield, entry.mutations || [], { ritualTag: '🔱 潮汐神彈・必召2★' });
+        summonedUnit = res.unit;
+        if (affix === 'clockwork_accel' && tierIdx >= 1 && res.unit) {
+          res.unit.atk = Math.round(res.unit.atk * 1.2);
+        }
+        bannerDetail = res.action === 'upgrade'
+          ? `【${res.unit.name}】直衝 ★${res.unit.star} · 全隊 +15 護盾 · 保留回合`
+          : `必召 2★【${def.icon} ${res.unit.name}】· 全隊 +15 護盾 · 保留回合`;
+        setLog(`🔱 潮汐神彈召靈！喚出 2★【${def.icon} ${res.unit.name}】並賜予全隊 +15 護盾，繼續由你行動！`);
+      }
+
+      state.myUnits.forEach(u => {
+        if (u.hp > 0) {
+          u.shield = (u.shield || 0) + 15;
+          spawnBurst(u.homeX, u.homeY, '#2dd4bf', 12);
+          spawnFloat(u.homeX, u.homeY - 56, '🔱 +15 潮盾', '#5eead4', 13);
+        }
+      });
+
+      if (state.shotSeq?.qte?.hit && summonedUnit) {
+        const fervorAdd = Math.max(3, Math.round(summonedUnit.atk * 0.30));
+        summonedUnit.atk += fervorAdd;
+        summonedUnit.fervor = true;
+        summonedUnit.powerFlash = 1.0;
+        spawnBurst(summonedUnit.homeX, summonedUnit.homeY, '#fbbf24', 22);
+        spawnFloat(summonedUnit.homeX, summonedUnit.homeY - 72, `🔥 壓槍狂熱 +${fervorAdd}攻！`, '#fde047', 16);
+      }
+
+      if (getChapter(state.chapter).mechanics.thermalSystem && state.myShotsThisTurn >= 2 && state.thermalState !== 'overheat') {
+        state.thermalState = 'overheat';
+        state.myUnits.forEach(u => {
+          u.frostbite = false;
+          if (!u.overheated) {
+            u.overheated = true;
+            u.atk = Math.round(u.atk * 1.25);
+          }
+        });
+      }
+      if (state.myShotsThisTurn >= 3 && state.myShotsThisTurn <= 5) {
+        applyConsecutiveBlankReward('mine', state.myShotsThisTurn);
+      }
+
+      showStatusBanner('🔱 潮汐神彈召靈！', bannerDetail, 'cyan', 2300);
+    } else {
+      const tierIdx = Math.min(2, state.enemyShotsThisTurn);
+      state.enemyShotsThisTurn += 1;
+      const monId = state.stageSpec.roster[tierIdx];
+      const res = spawnMonster('enemy', monId, 1, state.stageSpec.scale || 1, 10);
+      setLog(`🔱 對手擊發潮汐彈，召出【${res.unit.name}】！`);
+    }
+  } else if (bullet === 'blank') {
     SFX.dryClick();
     SFX.blank();
     state.flashColor = '#6ee7b7';

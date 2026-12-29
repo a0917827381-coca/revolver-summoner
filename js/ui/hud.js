@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.4';
-import { renderTutorialHint } from '../core/tutorial.js?v=18.4';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.4';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.4';
-import { SFX } from '../core/audio.js?v=18.4';
-import { ICONS } from './icons.js?v=18.4';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.4';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.5';
+import { renderTutorialHint } from '../core/tutorial.js?v=18.5';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.5';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.5';
+import { SFX } from '../core/audio.js?v=18.5';
+import { ICONS } from './icons.js?v=18.5';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.5';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1017,10 +1017,16 @@ export function updateUI() {
   }
 
   const remTotal = Math.max(0, 6 - state.chamberIdx);
-  const remLive = state.chambers.slice(state.chamberIdx).filter(x => x === 'live').length;
+  const remSlice = state.chambers ? state.chambers.slice(state.chamberIdx) : [];
+  const remLive = remSlice.filter(x => x === 'live').length;
+  const remTide = remSlice.filter(x => x === 'tide').length;
+  const remBlank = Math.max(0, remTotal - remLive - remTide);
+  const curIsTide = Boolean(state.chambers && state.chambers[state.chamberIdx] === 'tide');
   const pct = remTotal > 0 ? Math.round((remLive / remTotal) * 100) : 0;
   el.oddsPill.classList.toggle('hidden', state.phase !== 'ROULETTE');
-  el.ammoTxt.textContent = `💥 實彈 ${remLive} ｜ ⚪ 空彈 ${remTotal - remLive}`;
+  el.ammoTxt.textContent = remTide > 0
+    ? `🔱 潮彈 ${remTide} ｜ 💥 實 ${remLive} ｜ ⚪ 空 ${remBlank}`
+    : `💥 實彈 ${remLive} ｜ ⚪ 空彈 ${remBlank}`;
   el.pctTxt.textContent = `實彈率 ${pct}%`;
   el.pctTxt.className = `hidden pct ${pct >= 50 ? 'high' : pct >= 25 ? 'mid' : 'low'}`;
 
@@ -1117,17 +1123,19 @@ export function updateUI() {
     el.logBar.classList.add('hidden');
   }
   const newbieFirstShotLock = (state.chapter === 1 && state.stage === 1 && state.roundNum === 1 && state.myShotsThisTurn === 0 && !state.meta?.guidedSanctum);
-  el.btnAllIn.classList.remove('mode-weakpoint-ready');
+  el.btnAllIn.classList.remove('mode-weakpoint-ready', 'mode-tide-ready');
   el.btnAllIn.disabled = !canShootFoe || newbieFirstShotLock;
-  el.btnAllIn.classList.toggle('active', shootFoeHot);
-  el.btnAllIn.classList.toggle('ready-hot', shootFoeHot);
+  const tideShootReady = canShootFoe && curIsTide && !newbieFirstShotLock;
+  el.btnAllIn.classList.toggle('active', shootFoeHot || tideShootReady);
+  el.btnAllIn.classList.toggle('ready-hot', shootFoeHot && !tideShootReady);
+  el.btnAllIn.classList.toggle('mode-tide-ready', tideShootReady);
   if (el.allInTxt) {
-    el.allInTxt.textContent = '射敵';
+    el.allInTxt.textContent = tideShootReady ? '必中-42' : '射敵';
   }
 
   const cBtn = el.btnCenterTrigger;
   const rBtn = el.btnRightAction;
-  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe', 'mode-passive', 'mode-enemy-fast');
+  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe', 'mode-passive', 'mode-enemy-fast', 'mode-tide');
   rBtn.classList.remove('mode-keep', 'mode-block-ready');
 
   if (state.phase === 'FINISHING') {
@@ -1207,6 +1215,11 @@ export function updateUI() {
       cBtn.classList.add('mode-passive');
       el.centerMain.textContent = '對手回合';
       el.centerSub.textContent = '等待出槍…';
+    } else if (curIsTide && canAct) {
+      cBtn.classList.add('mode-tide');
+      el.centerMain.textContent = '🔱 潮彈召靈';
+      const livingMyCount = (state.myUnits || []).filter(u => u.hp > 0).length;
+      el.centerSub.textContent = livingMyCount >= 4 ? '升星+1 · 全盾+15' : '必召2★ · 全盾+15';
     } else {
       if (state.isTripleBurst) cBtn.classList.add('mode-allin');
       else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
@@ -1234,8 +1247,10 @@ export function updateUI() {
     const hideDots = state.phase !== 'ROULETTE';
     chDots.forEach((dot, idx) => {
       const fired = idx < state.chamberIdx;
+      const isTideDot = !fired && state.chambers && state.chambers[idx] === 'tide' && state.phase === 'ROULETTE';
       dot.classList.toggle('fired', fired);
-      dot.classList.toggle('live-hot', !fired && pct >= 50 && state.phase === 'ROULETTE');
+      dot.classList.toggle('tide-dot', isTideDot);
+      dot.classList.toggle('live-hot', !fired && !isTideDot && pct >= 50 && state.phase === 'ROULETTE');
       dot.classList.toggle('hidden-dot', hideDots);
     });
   }
@@ -1249,13 +1264,16 @@ export function updateUI() {
       && !state.shotSeq
       && !state.busy;
     if (showEject) {
-      el.btnBlindEject.classList.remove('hidden', 'mode-ready', 'mode-locked');
-      if ((state.embers || 0) >= 1) {
+      el.btnBlindEject.classList.remove('hidden', 'mode-ready', 'mode-locked', 'mode-armed');
+      if (curIsTide) {
+        el.btnBlindEject.classList.add('mode-armed');
+        el.btnBlindEject.innerHTML = '<span>🔱 潮彈已上膛</span><span class="sl-sub">射己2★｜射敵-42</span>';
+      } else if ((state.embers || 0) >= 1) {
         el.btnBlindEject.classList.add('mode-ready');
-        el.btnBlindEject.innerHTML = '<span>⏏️ 盲退亮牌</span><span class="sl-sub">消耗 1 餘燼</span>';
+        el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">1餘燼→萬能潮彈</span>';
       } else {
         el.btnBlindEject.classList.add('mode-locked');
-        el.btnBlindEject.innerHTML = '<span>🔒 盲退亮牌</span><span class="sl-sub">需 1 顆餘燼</span>';
+        el.btnBlindEject.innerHTML = '<span>🔒 深淵改膛</span><span class="sl-sub">需 1 顆餘燼</span>';
       }
     } else {
       el.btnBlindEject.classList.add('hidden');
@@ -1316,14 +1334,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.4`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.5`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.4` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.5` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">
