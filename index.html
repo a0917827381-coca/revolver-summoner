@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=19.2" />
+  <link rel="manifest" href="manifest.json?v=19.3" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=19.2" />
+  <link rel="stylesheet" href="css/style.css?v=19.3" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -226,14 +226,15 @@
             <span class="hp-banner-val player" id="playerHpTxt">100 / 100</span>
           </div>
         </div>
-        <div class="ember-group v8">
-          <span class="ember-label">餘燼</span>
-          <div class="ember-dots" id="emberDots">
-            <span class="ember-dot"></span>
-            <span class="ember-dot"></span>
-            <span class="ember-dot"></span>
+        <div class="ember-group v8 ember-mini-group" id="emberMiniWrap" title="灰燼能量（滿 3/3 可於備戰期施放古神禁術；戰鬥中往上拖中鈕消耗 1 格狙擊）">
+          <div class="mini-ember-orb" id="miniEmberOrb" data-level="0">
+            <span class="orb-lava"></span>
+            <span class="orb-wave"></span>
+            <span class="orb-sparks"></span>
+            <span class="orb-gloss"></span>
+            <span class="ember-status" id="emberStatus">0/3</span>
           </div>
-          <span class="ember-status" id="emberStatus">0/3</span>
+          <span class="ember-label">灰燼</span>
         </div>
         <button class="roster-pill-btn" id="btnPeekRoster" type="button" title="查看我的出戰怪獸與異變器官">編隊</button>
         <div class="hidden" id="avPlayer"></div>
@@ -243,7 +244,13 @@
       <div class="revolver-dock" id="revolverDock">
         <div class="tut-arrow hidden" id="tutArrow"><span class="tut-arrow-lbl">點這裡</span><span class="tut-arrow-tri">▼</span></div>
         <!-- Left Round Auxiliary Button: Shoot Enemy -->
-        <button class="dock-side-btn allin-round" id="btnAllIn" title="射敵（指槍決鬥）：實彈重創敵方 -32 HP、破盾、餘燼 +1 並保留回合；空彈失手強制交槍且敵方免費召怪">
+        <button class="dock-side-btn allin-round" id="btnAllIn" title="輪盤期：射敵（指槍決鬥）；備戰／戰鬥期：灰燼集氣球">
+          <span class="orb-bg" id="allInOrbBg" aria-hidden="true">
+            <span class="orb-lava"></span>
+            <span class="orb-wave"></span>
+            <span class="orb-sparks"></span>
+            <span class="orb-gloss"></span>
+          </span>
           <span class="ds-ico" id="allInIco"></span>
           <span class="ds-txt" id="allInTxt">射敵</span>
         </button>
@@ -364,7 +371,7 @@
       <div class="rules-quickstart">
         <div class="rq-step"><span class="rq-num">1</span><div><strong>魂膛試運（對己賭空彈）：</strong>按中央鈕扣扳機，空彈免費召怪（實彈率越高召越強）；覺得危險就按右鈕<strong>交槍</strong>給對手賭。</div></div>
         <div class="rq-step"><span class="rq-num">2</span><div><strong>對敵開槍（射敵）：</strong>覺得這發是實彈就按左鈕<strong>射敵</strong>（-32 HP 破盾並保留回合）；打到空彈會強制交槍且敵方免費召怪。</div></div>
-        <div class="rq-step"><span class="rq-num">3</span><div><strong>開戰互動（左補槍／右格擋）：</strong>紅圈亮按<strong>左鈕或敵怪</strong>處決破盾；藍圈亮按<strong>右鈕或我方</strong>彈反減傷 75%。餘燼滿 3 格可放<strong>古神禁術</strong>。</div></div>
+        <div class="rq-step"><span class="rq-num">3</span><div><strong>開戰互動（右格擋／破綻彈反）：</strong>敵怪蓄力時按<strong>右鈕或下半場</strong>格擋減傷；帶<strong>⚡破綻</strong>的敵怪攻擊時格擋，<strong>減傷 75% 並將減免傷害直接反傷＋灰燼 +1</strong>！左鈕灰燼球滿 3 格可放<strong>古神禁術</strong>。</div></div>
       </div>
       <details class="rules-details">
         <summary>展開完整進階機制（實彈懲罰、章節機制、養成）</summary>
@@ -383,6 +390,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=19.2"></script>
+  <script type="module" src="js/main.js?v=19.3"></script>
 </body>
 </html>

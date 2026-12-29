@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.2';
-import { getChapter } from './data/chapters/index.js?v=19.2';
-import { drawRandomCommands } from './data/commands.js?v=19.2';
-import { getBossBanter } from './data/bossDialogue.js?v=19.2';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.2';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.2';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.2';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.2';
-import { ICONS } from './ui/icons.js?v=19.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.3';
+import { getChapter } from './data/chapters/index.js?v=19.3';
+import { drawRandomCommands } from './data/commands.js?v=19.3';
+import { getBossBanter } from './data/bossDialogue.js?v=19.3';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.3';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.3';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.3';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.3';
+import { ICONS } from './ui/icons.js?v=19.3';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=19.2';
+} from './ui/hud.js?v=19.3';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=19.2';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=19.2';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.2';
+} from './core/roulette.js?v=19.3';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.3';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.3';
 
 let animId = null;
 let lastTs = 0;
@@ -536,8 +536,23 @@ el.btnRightAction.addEventListener('click', () => {
 });
 
 el.btnAllIn.addEventListener('click', () => {
+  if (state.phase === 'PRE_BATTLE') {
+    if (state.embers >= 3) {
+      SFX.click();
+      openEldritchCommandPicker();
+    } else {
+      SFX.click();
+      setLog(`🔥 灰燼集氣 ${state.embers}/3：滿 3 格可發動古神禁術，戰鬥中破綻彈反可快速充能！`);
+    }
+    return;
+  }
   if (state.phase === 'BATTLE') {
-    triggerWeakpointShot();
+    SFX.click();
+    if (state.embers >= 3) {
+      setLog('🔥 灰燼球已滿載 3/3！下回合備戰期可發動古神禁術，或往上拖中鈕發動狙擊！');
+    } else {
+      setLog(`🔥 灰燼集氣 ${state.embers}/3：抓準破綻敵怪攻擊時按右鈕彈反可 +1 灰燼並直接反傷！`);
+    }
     return;
   }
   if (performance.now() < (state.triggerGuardUntil || 0)) return;
@@ -847,7 +862,6 @@ function bootGame() {
   setCanvasQteHandlers({
     onHeartbeatQte: triggerHeartbeatQte,
     onBattleBlock: triggerBattleBlock,
-    onWeakpointShot: triggerWeakpointShot
   });
   setBattleStarter(enterPreBattleOrFight);
 setStageEndChecker(checkStageEnd);

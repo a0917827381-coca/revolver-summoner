@@ -1,6 +1,6 @@
 // Boss 戰中動態嗆聲系統：12 位頭目（第一章 6 位＋第二章 6 位）依即時戰況說出專屬短台詞
 
-import { getChapter } from './chapters/index.js?v=19.2';
+import { getChapter } from './chapters/index.js?v=19.3';
 
 const CH1_BANTER = [
   // 0: 鐵膽牛仔・阿傑

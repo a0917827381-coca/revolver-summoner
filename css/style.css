@@ -127,9 +127,9 @@ body {
 /* Enemy Taunt Speech Bubble */
 .speech-bubble {
   position: absolute;
-  left: 14px;
+  left: 98px;
   top: calc(100% + 6px);
-  max-width: calc(100% - 28px);
+  max-width: calc(100% - 112px);
   background: rgba(12, 16, 28, 0.96);
   border: 1.5px solid var(--bronze-hi);
   color: #fef3c7;
@@ -385,7 +385,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   overflow: hidden;
 }
 .big-btn::before, .big-btn::after {
-  content: "✦";
+  content: "🌟";
   position: absolute;
   top: 4px;
   font-size: 8px;
@@ -5797,4 +5797,217 @@ body {
 @keyframes oldGodPulse {
   0%, 100% { box-shadow: 0 0 14px rgba(254, 240, 138, 0.65), 0 4px 14px rgba(0, 0, 0, 0.5); }
   50% { box-shadow: 0 0 26px rgba(94, 234, 212, 0.88), 0 0 16px rgba(254, 240, 138, 0.85); }
+}
+
+/* ===== v19.3 3D Molten Ember Orb (Mini HUD + Large Dock Left) & Weakpoint Counter Block ===== */
+.ember-mini-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.mini-ember-orb {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(251, 146, 60, 0.65);
+  background: radial-gradient(circle at 35% 28%, #261419, #09060b 78%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 8px rgba(249, 115, 22, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.mini-ember-orb .ember-status {
+  position: relative;
+  z-index: 4;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fef3c7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.9);
+  letter-spacing: -0.3px;
+}
+.mini-ember-orb .ember-status.full {
+  color: #fef08a;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.95), 0 1px 3px #000;
+}
+
+/* Shared 3D Molten Lava Layers */
+.mini-ember-orb .orb-lava,
+.dock-side-btn.mode-ember-orb .orb-lava {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  z-index: 1;
+  background: linear-gradient(180deg, #fde047 0%, #f97316 32%, #dc2626 74%, #7f1d1d 100%);
+  box-shadow: 0 -4px 12px rgba(251, 146, 60, 0.85);
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mini-ember-orb[data-level="0"] .orb-lava,
+.dock-side-btn.mode-ember-orb[data-level="0"] .orb-lava { height: 6%; opacity: 0.35; }
+.mini-ember-orb[data-level="1"] .orb-lava,
+.dock-side-btn.mode-ember-orb[data-level="1"] .orb-lava { height: 36%; }
+.mini-ember-orb[data-level="2"] .orb-lava,
+.dock-side-btn.mode-ember-orb[data-level="2"] .orb-lava { height: 68%; }
+.mini-ember-orb[data-level="3"] .orb-lava,
+.dock-side-btn.mode-ember-orb[data-level="3"] .orb-lava { height: 100%; }
+
+.mini-ember-orb .orb-wave,
+.dock-side-btn.mode-ember-orb .orb-wave {
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  bottom: -180%;
+  z-index: 1;
+  border-radius: 42%;
+  background: radial-gradient(circle at 50% 20%, rgba(254, 240, 138, 0.45), rgba(249, 115, 22, 0.25) 60%, transparent 100%);
+  animation: emberWaveSpin 4.2s linear infinite;
+  pointer-events: none;
+  transition: bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+.mini-ember-orb[data-level="0"] .orb-wave,
+.dock-side-btn.mode-ember-orb[data-level="0"] .orb-wave { bottom: -194%; opacity: 0.18; }
+.mini-ember-orb[data-level="1"] .orb-wave,
+.dock-side-btn.mode-ember-orb[data-level="1"] .orb-wave { bottom: -164%; opacity: 0.85; }
+.mini-ember-orb[data-level="2"] .orb-wave,
+.dock-side-btn.mode-ember-orb[data-level="2"] .orb-wave { bottom: -132%; opacity: 0.95; }
+.mini-ember-orb[data-level="3"] .orb-wave,
+.dock-side-btn.mode-ember-orb[data-level="3"] .orb-wave { bottom: -102%; opacity: 1; }
+
+.mini-ember-orb .orb-sparks,
+.dock-side-btn.mode-ember-orb .orb-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image:
+    radial-gradient(circle at 28% 72%, rgba(254, 240, 138, 0.95) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 68% 58%, rgba(253, 186, 116, 0.9) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 50% 82%, rgba(255, 255, 255, 0.85) 0 1.1px, transparent 1.7px);
+  opacity: 0;
+  animation: emberSparksRise 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.mini-ember-orb[data-level="1"] .orb-sparks,
+.mini-ember-orb[data-level="2"] .orb-sparks,
+.mini-ember-orb[data-level="3"] .orb-sparks,
+.dock-side-btn.mode-ember-orb[data-level="1"] .orb-sparks,
+.dock-side-btn.mode-ember-orb[data-level="2"] .orb-sparks,
+.dock-side-btn.mode-ember-orb[data-level="3"] .orb-sparks {
+  opacity: 0.9;
+}
+
+.mini-ember-orb .orb-gloss,
+.dock-side-btn.mode-ember-orb .orb-gloss {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 56% 32% at 36% 20%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 65%, transparent 100%),
+    radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.52) 100%);
+  pointer-events: none;
+}
+
+.mini-ember-orb.ember-full {
+  border-color: #fde047;
+  box-shadow: inset 0 0 8px rgba(254, 240, 138, 0.5), 0 0 14px rgba(249, 115, 22, 0.95), 0 0 4px rgba(253, 224, 71, 0.9);
+  animation: emberOrbBurn 1.35s ease-in-out infinite;
+}
+
+/* Large Dock Left Button Ember Orb Mode (PRE_BATTLE & BATTLE) */
+.dock-side-btn {
+  position: relative;
+  overflow: hidden;
+}
+.dock-side-btn .orb-bg {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dock-side-btn.mode-ember-orb .orb-bg {
+  display: block;
+}
+.dock-side-btn.mode-ember-orb {
+  border: 2px solid rgba(251, 146, 60, 0.72);
+  background: radial-gradient(circle at 35% 28%, #2a1219, #09060d 82%);
+  color: #fef3c7;
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    0 5px 16px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(249, 115, 22, 0.35);
+}
+.dock-side-btn.mode-ember-orb:disabled {
+  opacity: 0.92;
+  cursor: default;
+}
+.dock-side-btn.mode-ember-orb .ds-ico,
+.dock-side-btn.mode-ember-orb .ds-txt {
+  position: relative;
+  z-index: 4;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96), 0 0 8px rgba(0, 0, 0, 0.85);
+}
+.dock-side-btn.mode-ember-orb .ds-ico {
+  font-size: 15px;
+}
+.dock-side-btn.mode-ember-orb .ds-txt {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fef9c3;
+}
+.dock-side-btn.mode-ember-orb.ember-full {
+  border-color: #fde047;
+  box-shadow:
+    inset 0 0 12px rgba(254, 240, 138, 0.45),
+    0 0 22px rgba(249, 115, 22, 0.95),
+    0 0 0 2.5px rgba(253, 224, 71, 0.75);
+  animation: emberOrbBurn 1.3s ease-in-out infinite;
+}
+.mini-ember-orb.ember-surge,
+.dock-side-btn.mode-ember-orb.ember-surge {
+  animation: emberSurgePop 0.62s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Right Button Fiery Red-Gold Weakpoint Counter State */
+.dock-side-btn.mode-block-ready.mode-counter-ready {
+  border-color: #fde047;
+  background: radial-gradient(circle at 35% 30%, #b91c1c, #450a0a 78%);
+  color: #fef08a;
+  box-shadow: 0 0 26px rgba(249, 115, 22, 0.95), 0 0 0 3.5px rgba(253, 224, 71, 0.85);
+  animation: counterRingPulse 0.55s ease-in-out infinite;
+}
+.dock-side-btn.mode-block-ready.mode-counter-ready .ds-txt {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+@keyframes emberWaveSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes emberSparksRise {
+  0% { transform: translateY(5px); opacity: 0.35; }
+  50% { transform: translateY(-4px); opacity: 0.95; }
+  100% { transform: translateY(-9px); opacity: 0.25; }
+}
+@keyframes emberOrbBurn {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.06); filter: brightness(1.18); }
+}
+@keyframes emberSurgePop {
+  0% { transform: scale(1); box-shadow: 0 0 12px rgba(251, 191, 36, 0.5); }
+  38% { transform: scale(1.22); box-shadow: 0 0 34px rgba(254, 240, 138, 1), 0 0 0 5px rgba(249, 115, 22, 0.85); }
+  100% { transform: scale(1); }
+}
+@keyframes counterRingPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(249, 115, 22, 0.88), 0 0 0 2.5px rgba(253, 224, 71, 0.65); }
+  50% { transform: scale(1.12); box-shadow: 0 0 34px rgba(239, 68, 68, 1), 0 0 0 5.5px rgba(253, 224, 71, 0.98); }
 }

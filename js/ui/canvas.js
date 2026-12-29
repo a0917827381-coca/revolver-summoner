@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.2';
-import { starStr } from '../data/monsters.js?v=19.2';
-import { MUTATIONS } from '../data/evolution.js?v=19.2';
-import { SFX } from '../core/audio.js?v=19.2';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.2';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.2';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.3';
+import { starStr } from '../data/monsters.js?v=19.3';
+import { MUTATIONS } from '../data/evolution.js?v=19.3';
+import { SFX } from '../core/audio.js?v=19.3';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.3';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.3';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.2';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.3';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.2';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.3';
 }
 
 let canvasEl = null;
@@ -92,13 +92,13 @@ export function layoutUnits() {
   placeRow(state.myUnits, H * 0.535);
 }
 
-let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null, onWeakpointShot: null };
+let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null };
 
 export function setCanvasQteHandlers(handlers) {
   qteHandlers = { ...qteHandlers, ...handlers };
 }
 
-/** 畫布互動點擊：開槍心跳壓槍 QTE、戰中破綻補槍／瞬間格擋、戰前換位／集火 */
+/** 畫布互動點擊：開槍心跳壓槍 QTE、戰中格擋／破綻彈反、戰前換位／集火 */
 export function handleCanvasTap(clientX, clientY) {
   if (!canvasEl || state.snipe?.active || state.phase === 'FINISHING') return null;
   const rect = canvasEl.getBoundingClientRect();
@@ -112,7 +112,7 @@ export function handleCanvasTap(clientX, clientY) {
     return null;
   }
 
-  // B. 戰中主動互動：🛡️ 瞬間格擋 ＆ 🎯 破綻補槍
+  // B. 戰中主動互動：🛡️ 瞬間格擋 ＆ ⚡ 破綻彈反
   if (state.phase === 'BATTLE') {
     const a = state.activeAnim;
     if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
@@ -126,13 +126,7 @@ export function handleCanvasTap(clientX, clientY) {
         return null;
       }
     }
-    const wp = state.battleWeakpoint;
-    if (wp && wp.unit && wp.unit.hp > 0) {
-      if (Math.hypot(x - wp.unit.x, y - wp.unit.y) <= 84 && qteHandlers.onWeakpointShot) {
-        qteHandlers.onWeakpointShot();
-        return null;
-      }
-    }
+
     return null;
   }
 
@@ -1521,51 +1515,43 @@ export function drawCanvas() {
   ctx.restore();
 }
 
-/** 戰中主動互動視覺提示：🎯 破綻補槍紅圈 ＆ 🛡️ 瞬間格擋藍金盾環 */
+/** 戰中主動互動視覺提示：⚡ 破綻印記 ＆ 🛡️ 格擋／破綻彈反環 */
 function drawBattleActiveQte(W, H, now) {
-  // 1. 🎯 破綻補槍（敵方怪獸身上閃爍紅色瞄準環）
+  const a = state.activeAnim;
+  // 1. ⚡ 破綻印記（標記即將出手的敵方怪獸；其攻擊我方時格擋將直接反傷！）
   const wp = state.battleWeakpoint;
   if (wp && wp.unit && wp.unit.hp > 0) {
     const u = wp.unit;
-    const ratio = Math.max(0, Math.min(1, wp.life / wp.maxLife));
-    const pulse = 1 + Math.sin(now * 16) * 0.09;
-    const r = 46 * pulse;
+    const isAttackingNow = Boolean(a && a.unit === u && a.blockQte && a.blockQte.active);
+    const pulse = 1 + Math.sin(now * (isAttackingNow ? 18 : 8)) * (isAttackingNow ? 0.11 : 0.06);
+    const r = (isAttackingNow ? 46 : 40) * pulse;
     ctx.save();
     ctx.translate(u.x, u.y);
     const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, r + 16);
-    glow.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
+    glow.addColorStop(0, isAttackingNow ? 'rgba(249, 115, 22, 0.42)' : 'rgba(239, 68, 68, 0.24)');
     glow.addColorStop(0.65, 'rgba(251, 191, 36, 0.16)');
     glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, 0, r + 16, 0, Math.PI * 2);
     ctx.fill();
-    // 外圍收縮瞄準環，讓破綻一眼就看得到
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r + ratio * 24, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
 
-    // 倒數紅金弧
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 4.5;
-    ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 14;
+    // 旋轉紅金破綻符文環
+    ctx.strokeStyle = isAttackingNow ? '#fde047' : 'rgba(251, 146, 60, 0.85)';
+    ctx.lineWidth = isAttackingNow ? 3.5 : 2.4;
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = isAttackingNow ? 18 : 10;
+    ctx.setLineDash([10, 6]);
     ctx.beginPath();
-    ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.arc(0, 0, r, now * 2.6, now * 2.6 + Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 十字準星
+    // 四角裂痕標記
     ctx.shadowBlur = 0;
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 2;
-    [[-r - 8, 0, -r + 6, 0], [r - 6, 0, r + 8, 0], [0, -r - 8, 0, -r + 6], [0, r - 6, 0, r + 8]].forEach(([x1, y1, x2, y2]) => {
+    [[-r - 6, 0, -r + 5, 0], [r - 5, 0, r + 6, 0], [0, -r - 6, 0, -r + 5], [0, r - 5, 0, r + 6]].forEach(([x1, y1, x2, y2]) => {
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
@@ -1574,16 +1560,16 @@ function drawBattleActiveQte(W, H, now) {
 
     ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = isAttackingNow ? '#fef08a' : '#fdba74';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 6;
-    ctx.fillText('🎯 補槍', 0, r + 18);
+    ctx.fillText(isAttackingNow ? '⚡ 破綻出招!' : '⚡ 破綻', 0, r + 16);
     ctx.restore();
   }
 
-  // 2. 🛡️ 瞬間格擋（敵方出招前，我方受擊點亮起高顯眼雙層收縮發光格擋環＋周圍邊緣光暈）
-  const a = state.activeAnim;
+  // 2. 🛡️ 格擋／破綻彈反（敵方出招前，我方受擊點亮起高顯眼雙層收縮環；破綻敵怪改為熾烈紅金！）
   if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
+    const isCounter = !!a.blockQte.isWeakpointCounter;
     const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
     const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
     const stageProg = Math.max(0, Math.min(1, 1 - (a.timer || 0) / Math.max(0.01, a.dur || 0.4)));
@@ -1592,12 +1578,12 @@ function drawBattleActiveQte(W, H, now) {
     const r = (a.isAoe ? 58 : 48) * pulse;
     const shrinkR = r + (1 - totalProg) * 58;
 
-    // 柔和青藍邊緣警示光暈（讓餘光立刻察覺可格擋）
+    // 柔和邊緣警示光暈（破綻彈反＝紅金、一般格擋＝青藍）
     ctx.save();
-    const edgeA = 0.16 + Math.abs(Math.sin(now * 10)) * 0.14;
+    const edgeA = 0.17 + Math.abs(Math.sin(now * 10)) * 0.15;
     const edgeGrad = ctx.createRadialGradient(W / 2, H * 0.65, Math.min(W, H) * 0.25, W / 2, H * 0.65, Math.max(W, H) * 0.72);
-    edgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    edgeGrad.addColorStop(1, `rgba(56, 189, 248, ${edgeA})`);
+    edgeGrad.addColorStop(0, isCounter ? 'rgba(249, 115, 22, 0)' : 'rgba(56, 189, 248, 0)');
+    edgeGrad.addColorStop(1, isCounter ? `rgba(249, 115, 22, ${edgeA})` : `rgba(56, 189, 248, ${edgeA})`);
     ctx.fillStyle = edgeGrad;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
@@ -1607,28 +1593,36 @@ function drawBattleActiveQte(W, H, now) {
 
     // 內圈發光護盾氣場填充
     const fillGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, r * 1.15);
-    fillGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
-    fillGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
-    fillGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    if (isCounter) {
+      fillGrad.addColorStop(0, 'rgba(253, 224, 71, 0.38)');
+      fillGrad.addColorStop(0.65, 'rgba(249, 115, 22, 0.20)');
+      fillGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else {
+      fillGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
+      fillGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
+      fillGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    }
     ctx.fillStyle = fillGrad;
     ctx.beginPath();
     ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // 外圈收縮倒數光環（逼近核心時轉為亮金色！）
+    // 外圈收縮倒數光環
     const nearHit = totalProg >= 0.55;
-    ctx.strokeStyle = nearHit ? 'rgba(253, 224, 71, 0.96)' : 'rgba(186, 230, 253, 0.85)';
+    ctx.strokeStyle = isCounter
+      ? (nearHit ? 'rgba(254, 240, 138, 0.98)' : 'rgba(251, 146, 60, 0.90)')
+      : (nearHit ? 'rgba(253, 224, 71, 0.96)' : 'rgba(186, 230, 253, 0.85)');
     ctx.lineWidth = nearHit ? 4.5 : 3;
-    ctx.shadowColor = nearHit ? '#fbbf24' : '#38bdf8';
+    ctx.shadowColor = isCounter ? '#f97316' : (nearHit ? '#fbbf24' : '#38bdf8');
     ctx.shadowBlur = nearHit ? 22 : 14;
     ctx.beginPath();
     ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 核心主發光格擋環（高對比青白亮環）
-    ctx.strokeStyle = nearHit ? '#fef08a' : '#38bdf8';
+    // 核心主發光環
+    ctx.strokeStyle = isCounter ? (nearHit ? '#fef08a' : '#f97316') : (nearHit ? '#fef08a' : '#38bdf8');
     ctx.lineWidth = 5.5;
-    ctx.shadowColor = nearHit ? '#f59e0b' : '#38bdf8';
+    ctx.shadowColor = isCounter ? '#ef4444' : (nearHit ? '#f59e0b' : '#38bdf8');
     ctx.shadowBlur = 22;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -1636,7 +1630,7 @@ function drawBattleActiveQte(W, H, now) {
 
     // 旋轉虛線符文環
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(254, 249, 195, 0.9)';
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.92)';
     ctx.lineWidth = 2.2;
     ctx.setLineDash([8, 5]);
     ctx.beginPath();
@@ -1646,11 +1640,11 @@ function drawBattleActiveQte(W, H, now) {
 
     ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#bae6fd';
+    ctx.fillStyle = isCounter ? '#fde047' : '#bae6fd';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 6;
     const blockLabelY = (by + r + 24 <= H - 16) ? (r + 18) : (-r - 12);
-    ctx.fillText('🛡️ 點擊格擋', 0, blockLabelY);
+    ctx.fillText(isCounter ? '⚡ 點擊破綻彈反' : '🛡️ 點擊格擋', 0, blockLabelY);
     ctx.restore();
   }
 }

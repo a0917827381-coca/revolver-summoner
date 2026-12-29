@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.2';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.2';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.2';
-import { SFX } from './audio.js?v=19.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.2';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.2';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.2';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.2';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.2';
-import { markTutStepDone } from './tutorial.js?v=19.2';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.3';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.3';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.3';
+import { SFX } from './audio.js?v=19.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.3';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.3';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.3';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.3';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.3';
+import { markTutStepDone } from './tutorial.js?v=19.3';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -192,93 +192,46 @@ export function triggerBattleBlock() {
   if (state.phase !== 'BATTLE' || !a || !a.blockQte || !a.blockQte.active) return false;
   if (a.stage !== 'windup' && a.stage !== 'lunge' && a.stage !== 'cast') return false;
   const { W, H } = viewport;
+  const isCounter = !!a.blockQte.isWeakpointCounter;
   a.blockQte.active = false;
   a.blockQte.blocked = true;
-  state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
+  state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 550);
 
   const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.homeX : W / 2);
   const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.homeY : H - 64);
 
-  // 逆轉級完美彈反：減傷 75% ＋ 反震敵方出招怪 ＋ 受擊友軍 +15 護盾 ＋ 玩家餘燼 +1
-  state.embers = Math.min(3, (state.embers || 0) + 1);
-  if (a.isAoe) {
-    state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 15; });
-  } else if (a.targetUnit && a.targetUnit.hp > 0) {
-    a.targetUnit.shield = (a.targetUnit.shield || 0) + 15;
+  if (isCounter) {
+    // 🔥 破綻彈反：減傷 75%，減免的傷害在命中瞬間 100% 直接反傷給破綻敵怪 ＋ 友軍 +15 護盾 ＋ 灰燼 +1
+    state.embers = Math.min(3, (state.embers || 0) + 1);
+    if (a.isAoe) {
+      state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 15; });
+    } else if (a.targetUnit && a.targetUnit.hp > 0) {
+      a.targetUnit.shield = (a.targetUnit.shield || 0) + 15;
+    }
+    SFX.upgrade();
+    SFX.crit();
+    state.hitstop = Math.max(state.hitstop || 0, 0.08);
+    state.shake = Math.max(state.shake, 0.48);
+    spawnShieldBurst(bx, by, true);
+    spawnShock(bx, by, '#fbbf24', 132);
+    spawnBurst(bx, by, '#f97316', 32);
+    spawnFloat(bx, by - 60, `⚡ 破綻彈反！減傷75%反傷 · 灰燼+1`, '#fde047', 17);
+  } else {
+    // 🛡️ 一般完美格擋：減傷 60% ＋ 受擊友軍 +12 護盾
+    if (a.isAoe) {
+      state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 12; });
+    } else if (a.targetUnit && a.targetUnit.hp > 0) {
+      a.targetUnit.shield = (a.targetUnit.shield || 0) + 12;
+    }
+    SFX.upgrade();
+    state.shake = Math.max(state.shake, 0.34);
+    spawnShieldBurst(bx, by, true);
+    spawnShock(bx, by, '#38bdf8', 112);
+    spawnBurst(bx, by, '#bae6fd', 24);
+    spawnFloat(bx, by - 58, `🛡️ 精準格擋！減傷60% · +12盾`, '#7dd3fc', 16);
   }
 
-  let parryDmg = 0;
-  if (a.unit && a.unit.hp > 0) {
-    parryDmg = Math.max(18, Math.round((a.unit.atk || 20) * 0.55));
-    a.unit.hp = Math.max(0, a.unit.hp - parryDmg);
-    a.unit.hitFlash = 1;
-    a.unit.recoilY = -22;
-    spawnBeam(bx, by, a.unit.x, a.unit.y, '#38bdf8', '#fef08a', 14, 0.30, 'laser');
-    spawnShock(a.unit.x, a.unit.y, '#38bdf8', 96);
-    spawnBurst(a.unit.x, a.unit.y, '#fde047', 24);
-    spawnFloat(a.unit.homeX, a.unit.homeY - 46, `⚡ 彈反真傷 -${parryDmg}`, '#fde047', 18);
-  }
-
-  SFX.upgrade();
-  SFX.crit();
-  state.shake = Math.max(state.shake, 0.45);
-  spawnShieldBurst(bx, by, true);
-  spawnShock(bx, by, '#38bdf8', 124);
-  spawnBurst(bx, by, '#bae6fd', 28);
   markTutStepDone('ch1_battle_qte');
-  spawnFloat(bx, by - 58, `🛡️ 完美彈反！減傷75% · +15盾 · 餘燼+1`, '#7dd3fc', 17);
-  cleanupDead();
-  updateUI();
-  checkStageEnd();
-  return true;
-}
-
-export function triggerWeakpointShot() {
-  const wp = state.battleWeakpoint;
-  if (state.phase !== 'BATTLE' || !wp || !wp.unit || wp.unit.hp <= 0) return false;
-  const { W, H } = viewport;
-  const target = wp.unit;
-  state.battleWeakpoint = null;
-  state.weakpointCooldown = 1.55;
-  state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
-  markTutStepDone('ch1_battle_qte');
-
-  // 逆轉級破綻處決：擊碎全盾＋高額真傷（殘血 ≤30% 直接斬殺）＋貫穿 Boss -14 ＋ 餘燼 +1 ＋ 打斷蓄力
-  const brokeShield = target.shield > 0;
-  target.shield = 0;
-  const isExecute = target.hp <= Math.max(1, target.maxHp * 0.30);
-  const critDmg = isExecute
-    ? target.hp
-    : (32 + (state.stage || 1) * 6 + (state.chapter || 1) * 10);
-
-  target.hp = Math.max(0, target.hp - critDmg);
-  target.hitFlash = 1;
-  target.recoilY = -28;
-
-  // 貫穿 Boss 本體 -14 HP ＋ 充能餘燼 +1
-  const bossSplash = 14;
-  applyEnemyBossDamage(bossSplash);
-  state.embers = Math.min(3, (state.embers || 0) + 1);
-
-  // 若正好在蓄力出招，直接震退打斷！
-  let interrupted = false;
-  if (state.activeAnim && state.activeAnim.unit === target && state.activeAnim.stage === 'windup') {
-    state.activeAnim = null;
-    interrupted = true;
-  }
-
-  SFX.bangLoud();
-  state.shake = Math.max(state.shake, 0.58);
-  spawnBeam(W / 2, H - 38, target.x, target.y, '#ef4444', '#fef08a', 18, 0.34, 'laser');
-  spawnShock(target.x, target.y, '#fbbf24', 112);
-  spawnBurst(target.x, target.y, '#ef4444', 32);
-  spawnShock(W / 2, 34, '#ef4444', 76);
-  spawnFloat(W / 2, 44, `🎯 貫穿 Boss -${bossSplash} · 餘燼+1`, '#fca5a5', 16);
-
-  const label = isExecute
-    ? `💀 破綻處決！斬殺 -${critDmg}`
-    : `🎯 破綻真傷 -${critDmg}${brokeShield ? '（破盾）' : ''}${interrupted ? ' · 打斷!' : ''}`;
-  spawnFloat(target.homeX, target.homeY - 64, label, '#fde047', 19);
   cleanupDead();
   updateUI();
   checkStageEnd();
@@ -637,23 +590,18 @@ export function stepBattle(dt) {
     return;
   }
 
-  // 🎯 戰中主動互動：破綻補槍倒數與生成（1.85s 窗口＋鎖定音效＋同步亮起左鈕）
+  // ⚡ 破綻印記：自動鎖定下一隻即將出手的敵方怪獸，待其攻擊我方時觸發「破綻彈反」
   if (state.battleWeakpoint) {
-    state.battleWeakpoint.life -= dt;
-    if (state.battleWeakpoint.life <= 0 || !state.battleWeakpoint.unit || state.battleWeakpoint.unit.hp <= 0) {
+    if (!state.battleWeakpoint.unit || state.battleWeakpoint.unit.hp <= 0) {
       state.battleWeakpoint = null;
       updateUI();
     }
-  } else {
-    state.weakpointCooldown = Math.max(0, (state.weakpointCooldown || 0) - dt);
-    const enemyAlive = state.enemyUnits.filter(e => e.hp > 0);
-    const busyBlocking = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
-    if (state.weakpointCooldown <= 0 && enemyAlive.length > 0 && !busyBlocking) {
-      const pickEnemy = enemyAlive[Math.floor(Math.random() * enemyAlive.length)];
-      state.battleWeakpoint = { unit: pickEnemy, life: 2.65, maxLife: 2.65 };
-      state.weakpointCooldown = 2.15;
-      state.hitstop = Math.max(state.hitstop || 0, 0.16);
-      SFX.hammerCock();
+  } else if (!state.activeAnim) {
+    const upcomingEnemy = (state.battleQueue || []).find(
+      item => item && item.unit && item.unit.side === 'enemy' && item.unit.hp > 0 && !item.unit.frozen && !item.unit.injuredStun
+    );
+    if (upcomingEnemy) {
+      state.battleWeakpoint = { unit: upcomingEnemy.unit, markedAt: performance.now() };
       updateUI();
     }
   }
@@ -773,7 +721,14 @@ export function stepBattle(dt) {
       ty: isAoe && !isRanged ? (targetUnit ? oppLaneY - dirY * 32 : meleeStopY) : (isRanged ? targetY : meleeStopY),
       hitX: isAoe ? W / 2 : targetX,
       hitY: isAoe ? (targetUnit ? oppLaneY : targetY) : targetY,
-      blockQte: isEnemyStrike ? { active: true, blocked: false, missed: false } : null
+      blockQte: isEnemyStrike
+        ? {
+            active: true,
+            blocked: false,
+            missed: false,
+            isWeakpointCounter: Boolean(state.battleWeakpoint && state.battleWeakpoint.unit === next)
+          }
+        : null
     };
     if (isEnemyStrike) updateUI();
     if (isAoe) {
@@ -1233,8 +1188,27 @@ function resolveMonsterStrike(u, anim) {
     if (star >= 3) dmg = Math.round(dmg * 1.35);
     else if (star === 1) dmg = Math.round(dmg * 1.15);
   }
-  if (anim.blockQte?.blocked) {
-    dmg = Math.max(1, Math.round(dmg * 0.25));
+  if (anim.blockQte) {
+    const isCounter = !!anim.blockQte.isWeakpointCounter;
+    if (anim.blockQte.blocked) {
+      const rawDmg = dmg;
+      dmg = Math.max(1, Math.round(rawDmg * (isCounter ? 0.25 : 0.40)));
+      const reducedDmg = Math.max(1, rawDmg - dmg);
+      if (isCounter && u && u.hp > 0) {
+        // 🔥 破綻彈反：將減免掉的傷害直接 100% 反傷給攻擊的破綻敵怪！
+        u.hp = Math.max(0, u.hp - reducedDmg);
+        u.hitFlash = 1;
+        u.recoilY = -26;
+        SFX.bangLoud();
+        spawnBeam(anim.hitX, anim.hitY, u.x, u.y, '#f97316', '#fef08a', 18, 0.34, 'laser');
+        spawnShock(u.x, u.y, '#fbbf24', 118);
+        spawnBurst(u.x, u.y, '#ef4444', 32);
+        spawnFloat(u.homeX, u.homeY - 58, `🔥 破綻反傷 -${reducedDmg}`, '#fde047', 19);
+      }
+    }
+    if (isCounter && state.battleWeakpoint && state.battleWeakpoint.unit === u) {
+      state.battleWeakpoint = null;
+    }
   }
 
   // ===== 觸發專屬帥氣終極全場特效（隕石雨／審判天雷／血月十字斬／天隕冰槍／永夜血雨／賢者核彈／星環／十字裁決） =====

@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=19.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=19.3';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -53,7 +53,7 @@ export function getActiveTutorialTip() {
   const ch = state.chapter || 1;
   if (isChapterTutSkipped(ch)) return null;
 
-  // 第一章・第 1 戰：核心循環（扣扳機 → 交槍／續槍 → 戰鬥左補槍右格擋 → 滿餘燼放禁術）
+  // 第一章・第 1 戰：核心循環（扣扳機 → 交槍／續槍 → 戰鬥右格擋破綻彈反 → 滿餘燼放禁術）
   if (ch === 1) {
     if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.shotSeq && !state.busy) {
       if (state.myShotsThisTurn === 0 && !doneSet.has('ch1_shot1')) {
@@ -96,22 +96,22 @@ export function getActiveTutorialTip() {
     }
     if (state.phase === 'BATTLE' && !doneSet.has('ch1_battle_qte')) {
       markTutStepDone('ch1_shot2');
-      const hasWeak = !!(state.battleWeakpoint && state.battleWeakpoint.unit && state.battleWeakpoint.unit.hp > 0);
       const hasBlock = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
-      if (hasWeak) {
+      const isCounter = !!(hasBlock && state.activeAnim.blockQte.isWeakpointCounter);
+      if (isCounter) {
         return {
           id: 'ch1_battle_qte',
           badge: '新手引導 3/3',
-          text: '敵怪冒紅圈！快按【左下補槍】或直接點敵怪破盾處決',
-          targetBtn: 'left',
-          arrowLabel: '快點補槍！'
+          text: '破綻敵怪出招了！快按【右下破綻彈反】減傷 75% 並直接反傷！',
+          targetBtn: 'right',
+          arrowLabel: '破綻彈反！'
         };
       }
       if (hasBlock) {
         return {
           id: 'ch1_battle_qte',
           badge: '新手引導 3/3',
-          text: '藍金格擋圈出現！快按【右下格擋】或點下半場彈反減傷 75%',
+          text: '格擋圈出現！快按【右下格擋】或點下半場減傷護盾',
           targetBtn: 'right',
           arrowLabel: '快點格擋！'
         };
@@ -119,7 +119,7 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch1_battle_qte',
         badge: '新手引導 3/3',
-        text: '戰鬥中留意發光提示：紅圈按【左鈕補槍】，藍圈按【右鈕格擋】'
+        text: '戰鬥中留意敵怪蓄力：按【右鈕格擋】減傷；帶「⚡破綻」的怪出招時格擋直接反傷＋集灰燼！'
       };
     }
     return null;
