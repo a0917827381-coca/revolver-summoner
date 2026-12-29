@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.5';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.5';
-import { getChapter } from '../data/chapters/index.js?v=18.5';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.5';
-import { SFX } from './audio.js?v=18.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.5';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.5';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.6';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.6';
+import { getChapter } from '../data/chapters/index.js?v=18.6';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.6';
+import { SFX } from './audio.js?v=18.6';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.6';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.6';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.6';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -132,10 +132,11 @@ export function blindEjectTrigger() {
   spawnShock(W / 2, H * 0.52, '#fde047', 82);
   spawnFloat(
     W / 2,
-    H * 0.46,
-    `🔱 改膛成功！原【${origLabel}】→ 萬能潮彈`,
-    '#5eead4',
-    17
+    H * 0.48,
+    `🔱 改膛成功！【${origLabel}】化為萬能潮汐神彈！`,
+    wasLive ? '#fde047' : '#5eead4',
+    18,
+    { life: 2.8, vy: -14 }
   );
 
   // 第四章 2★ 覺醒：烈焰銃手【雙膛共振】— 發動「深淵改膛」時偷射 Boss 12 傷
@@ -151,12 +152,11 @@ export function blindEjectTrigger() {
 
   const { remLive, remBlanks } = getRemainingAmmo();
   showStatusBanner(
-    `🔱 深淵改膛：原【${origLabel}】化為潮汐神彈！`,
-    `射己：必召 2★＋全盾 ｜ 射敵：必中 -42 破盾（其餘 ${remBlanks}空${remLive}實）`,
+    `🔱 深淵改膛：原【${origLabel}】化為萬能潮汐神彈！`,
+    `射己：必召 2★＋全隊 +15 盾 ｜ 射敵：必中 -42 破盾（剩餘 ${remBlanks}空 ${remLive}實）`,
     'cyan',
-    2600
+    4200
   );
-  setLog(`🔱 消耗 1 餘燼改膛！原【${origLabel}】化為萬能潮汐神彈：射己必召2★＋全隊+15盾，射敵必中-42破盾（皆保留回合）！`, 3400);
   updateUI();
   if (state.enemyHp <= 0 && onCheckStageEndCb) onCheckStageEndCb();
   return true;
@@ -260,9 +260,8 @@ function resolveShootEnemy(bullet) {
       '🔱 潮汐神彈貫穿敵陣！',
       `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ' · 全敵破盾'}${boilerHeal > 0 ? ` · 鍋爐 +${boilerHeal} HP` : ''} · 保留回合`,
       'cyan',
-      2400
+      2800
     );
-    setLog(`🔱 轟！！萬能潮汐神彈貫穿對手 -${dmg} HP${brokenShield > 0 ? '並擊碎全敵護盾' : ''}，繼續由你行動！`);
   } else if (bullet === 'live') {
     SFX.bangLoud();
     state.shake = 1.25;
@@ -1059,7 +1058,6 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         const healed = state.playerHp - prevHp;
         spawnFloat(W * 0.25, H * 0.85, `🔱 潮汐湧生 +${healed} HP`, '#5eead4', 16);
         bannerDetail = `滿場升階【${weakest.name} ★${weakest.star}】· 玩家 +${healed} HP · 全隊 +15 護盾`;
-        setLog(`🔱 潮汐神彈召靈！滿場強化【${weakest.name} ★${weakest.star}】、回復 +${healed} HP 並賜予全隊 +15 護盾！`);
       } else {
         const chShieldBonus = getChapter(state.chapter).mechanics.shieldTierBonus || 0;
         let bonusShield = (chShieldBonus > 0 && tierIdx >= 1) ? chShieldBonus : 0;
@@ -1075,7 +1073,6 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         bannerDetail = res.action === 'upgrade'
           ? `【${res.unit.name}】直衝 ★${res.unit.star} · 全隊 +15 護盾 · 保留回合`
           : `必召 2★【${def.icon} ${res.unit.name}】· 全隊 +15 護盾 · 保留回合`;
-        setLog(`🔱 潮汐神彈召靈！喚出 2★【${def.icon} ${res.unit.name}】並賜予全隊 +15 護盾，繼續由你行動！`);
       }
 
       state.myUnits.forEach(u => {
@@ -1109,7 +1106,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         applyConsecutiveBlankReward('mine', state.myShotsThisTurn);
       }
 
-      showStatusBanner('🔱 潮汐神彈召靈！', bannerDetail, 'cyan', 2300);
+      showStatusBanner('🔱 潮汐神彈召靈！', bannerDetail, 'cyan', 2800);
     } else {
       const tierIdx = Math.min(2, state.enemyShotsThisTurn);
       state.enemyShotsThisTurn += 1;

@@ -1,10 +1,10 @@
 // 戰間「選單對話式・2 選 1 詭異賭局事件」（v8.4）
 // 與主線共用同一套 AVG 半身立繪對話舞台，讓 NPC 對戲與風險抉擇無縫融合
 
-import { state, saveMeta } from '../core/state.js?v=18.5';
-import { MONSTERS } from './monsters.js?v=18.5';
-import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=18.5';
-import { getChapter } from './chapters/index.js?v=18.5';
+import { state, saveMeta } from '../core/state.js?v=18.6';
+import { MONSTERS } from './monsters.js?v=18.6';
+import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=18.6';
+import { getChapter } from './chapters/index.js?v=18.6';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -12,7 +12,11 @@ const P = {
   gambler: 'assets/portraits/npc_gambler.png',
   rift: 'assets/portraits/npc_rift.png',
   frozen: 'assets/portraits/npc_frozen.png',
-  stoker: 'assets/portraits/npc_stoker.png'
+  stoker: 'assets/portraits/npc_stoker.png',
+  ch4_e1: 'assets/portraits/ch4_enemy_1.png',
+  ch4_e2: 'assets/portraits/ch4_enemy_2.png',
+  ch4_e4: 'assets/portraits/ch4_enemy_4.png',
+  ch4_e6: 'assets/portraits/ch4_enemy_6.png'
 };
 
 function grantRandomMutationOrStar(rosterIdx, preferCh2 = false) {
@@ -370,6 +374,174 @@ export const CH2_EVENTS = [
   }
 ];
 
+
+export const CH4_EVENTS = [
+  {
+    id: 'ch4_sunken_beacon',
+    tag: '深海棧橋 · 沉船潮匣',
+    title: '溺光燈塔的走私潮匣',
+    bg: 'assets/bg/story_ch4_abyss.jpg',
+    speaker: '殘存燈塔守',
+    portrait: P.ch4_e1,
+    beats: [
+      {
+        side: 'left',
+        speaker: '殘存燈塔守',
+        portrait: P.ch4_e1,
+        text: '「海溝裡的沉船保險匣被潮汐沖上來了……裡面全是深海沉城抽乾的鎮魂幣，只是鎖孔滲著黑血。」'
+      }
+    ],
+    choices: [
+      {
+        label: '強撬潮蝕保險匣',
+        gain: '+35 🕯️',
+        cost: '下戰敵方多 1 血靈',
+        execute: () => {
+          state.meta.souls += 35;
+          saveMeta();
+          state.nextStagePenalty = 'enemy_ghost';
+          return '你撬開沉船匣帶走 +35 🕯️ 鎮魂幣，但一縷深淵溺靈悄然纏上你的槍影……';
+        }
+      },
+      {
+        label: '汲取燈塔提燈餘火',
+        gain: '+22 HP · +1 餘燼',
+        cost: '無代價',
+        execute: () => {
+          state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 22);
+          state.embers = Math.min(3, state.embers + 1);
+          return '幽青燈火融入槍膛：回復 +22 HP，並獲得 +1 顆餘燼（可供深淵改膛）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'ch4_coral_graft',
+    tag: '沉城展廳 · 禁忌嫁接',
+    title: '珊瑚收藏家的活體標本',
+    bg: 'assets/bg/arena_ch4_bg.jpg',
+    speaker: '珊瑚收藏家',
+    portrait: P.ch4_e2,
+    beats: [
+      {
+        side: 'left',
+        speaker: '珊瑚收藏家',
+        portrait: P.ch4_e2,
+        text: '「這枚剛從海溝剝下的深淵器官還在發光呢。願意割出一點鮮血的話，我就替你的先鋒完成嫁接。」'
+      }
+    ],
+    choices: [
+      {
+        label: '以鮮血換取深海異變',
+        gain: '第 1 槍獲 1 異變',
+        cost: '-18 HP',
+        canPick: () => state.playerHp > 18,
+        execute: () => {
+          state.playerHp = Math.max(1, state.playerHp - 18);
+          const msg = grantRandomMutationOrStar(0, false);
+          return `碧綠海霧纏住先鋒（-18 HP）——${msg}`;
+        }
+      },
+      {
+        label: '順走展櫃裡的深海珍珠幣',
+        gain: '+20 🕯️',
+        cost: '無代價',
+        execute: () => {
+          state.meta.souls += 20;
+          saveMeta();
+          return '你冷笑著收走展櫃旁的 +20 🕯️ 鎮魂幣，轉身踏入下層海域。';
+        }
+      }
+    ]
+  },
+  {
+    id: 'ch4_siren_spring',
+    tag: '深淵聖殿 · 碧綠潮泉',
+    title: '共振低鳴的海底潮泉',
+    bg: 'assets/bg/story_ch4_abyss.jpg',
+    speaker: '深淵歌姬殘音',
+    portrait: P.ch4_e4,
+    beats: [
+      {
+        side: 'left',
+        speaker: '深淵歌姬殘音',
+        portrait: P.ch4_e4,
+        text: '「把左輪浸入潮泉吧……獻出一絲命源，三顆餘燼將立刻燃至滿載，任你揮霍深淵改膛。」'
+      }
+    ],
+    choices: [
+      {
+        label: '浸入左輪汲取滿載潮能',
+        gain: '餘燼全滿 3/3',
+        cost: '最大血量 -10',
+        canPick: () => state.playerMaxHp > 40,
+        execute: () => {
+          state.playerMaxHp = Math.max(30, state.playerMaxHp - 10);
+          state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
+          state.embers = 3;
+          return '左輪槍管浮現碧綠潮紋！最大血量 -10，餘燼直接滿載 3/3！';
+        }
+      },
+      {
+        label: '傾聽潮聲穩固心智',
+        gain: '最大血量 +14 並回血',
+        cost: '無代價',
+        execute: () => {
+          state.playerMaxHp += 14;
+          state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 14);
+          return '低吟聲化為溫潤海流，你的體魄更為堅韌（最大血量 +14、回血 +14）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'ch4_abyss_wager',
+    tag: '海溝祭壇 · 深淵暗賭',
+    title: '無臉荷官的沉淵骨骰',
+    bg: 'assets/bg/arena_ch4_bg.jpg',
+    speaker: '深淵荷官',
+    portrait: P.ch4_e6,
+    beats: [
+      {
+        side: 'left',
+        speaker: '深淵荷官',
+        portrait: P.ch4_e6,
+        text: '「離王座只剩幾步了，召喚師。要不要擲一次深淵骨骰，賭一把隊伍直接升星——還是保守蓄盾？」'
+      }
+    ],
+    choices: [
+      {
+        label: '擲出深淵骨骰',
+        gain: '65% 最弱怪 +1★',
+        cost: '35% -15 HP（附 +30 🕯️）',
+        execute: () => {
+          if (Math.random() < 0.65) {
+            let weakIdx = 0;
+            state.roster.forEach((r, i) => { if (r.star < state.roster[weakIdx].star) weakIdx = i; });
+            state.roster[weakIdx].star += 1;
+            const def = MONSTERS[state.roster[weakIdx].id];
+            return `骨骰停在三叉戟紋！【${def.name}】沐浴潮光直接升階至 ${state.roster[weakIdx].star}★！`;
+          }
+          state.playerHp = Math.max(1, state.playerHp - 15);
+          state.meta.souls += 30;
+          saveMeta();
+          return '海壓反噬震傷了你（-15 HP），但祭壇吐出了 +30 🕯️ 鎮魂幣作為賭注！';
+        }
+      },
+      {
+        label: '穩妥休整並凝聚潮盾',
+        gain: '+18 HP · 下戰全隊 +18 盾',
+        cost: '無代價',
+        execute: () => {
+          state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18);
+          state.nextStageBuff = 'start_shield';
+          return '你收斂殺意整理彈倉：回復 +18 HP，下一戰我方登場怪獸開局自帶 +18 護盾！';
+        }
+      }
+    ]
+  }
+];
+
 /** 判斷目前通關的關卡是否觸發「戰間 2 選 1 詭異賭局事件」（第 2、4 戰，及無盡每 3 戰） */
 export function shouldTriggerEvent(stageNum) {
   if (stageNum === 2 || stageNum === 4) return true;
@@ -380,7 +552,9 @@ export function shouldTriggerEvent(stageNum) {
 /** 抽取本局尚未遇過的章節專屬事件 */
 export function drawNarrativeEvent(chapter = 1, seenIds = []) {
   const chEvents = getChapter(chapter)?.events;
-  const pool = (Array.isArray(chEvents) && chEvents.length > 0) ? chEvents : (chapter === 2 ? CH2_EVENTS : CH1_EVENTS);
+  const pool = (Array.isArray(chEvents) && chEvents.length > 0)
+    ? chEvents
+    : (chapter === 4 ? CH4_EVENTS : (chapter === 2 ? CH2_EVENTS : CH1_EVENTS));
   const fresh = pool.filter(e => !seenIds.includes(e.id));
   const src = fresh.length > 0 ? fresh : pool;
   return src[Math.floor(Math.random() * src.length)];

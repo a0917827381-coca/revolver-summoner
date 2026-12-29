@@ -504,8 +504,10 @@ export function spawnShieldBurst(x, y, shattered = false) {
   });
 }
 
-export function spawnFloat(x, y, text, color, size = 18) {
-  state.floats.push({ x, y, text, color, size, vy: -52, life: 1.05 });
+export function spawnFloat(x, y, text, color, size = 18, opts = null) {
+  const vy = (opts && typeof opts.vy === 'number') ? opts.vy : -52;
+  const life = (opts && typeof opts.life === 'number') ? opts.life : 1.05;
+  state.floats.push({ x, y, text, color, size, vy, life });
 }
 
 export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {
