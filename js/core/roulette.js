@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.10';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.10';
-import { getChapter } from '../data/chapters/index.js?v=18.10';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.10';
-import { SFX } from './audio.js?v=18.10';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.10';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.10';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.10';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=19.1';
+import { getChapter } from '../data/chapters/index.js?v=19.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.1';
+import { SFX } from './audio.js?v=19.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -97,6 +97,89 @@ export function canShootEnemy() {
 
 
 /** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 2 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
+
+/** 第五章第四神位「✦ 舊神降臨（守衡者協戰）」充能輔助 */
+export function addOldGodCharge(n = 1) {
+  if (!isOldGodUnlocked()) return;
+  if (state.oldGod?.active) return;
+  const prev = state.oldGodCharge || 0;
+  state.oldGodCharge = Math.min(4, prev + n);
+  if (prev < 4 && state.oldGodCharge >= 4) {
+    const { W, H } = viewport;
+    spawnShock(W / 2, H * 0.78, '#fef08a', 110);
+    spawnFloat(W / 2, H * 0.76, '✦ 神性印記全滿！可召喚守衡者！', '#fef08a', 15, { life: 1.8, vy: -18 });
+  }
+}
+
+export function canSummonOldGod() {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
+  if (!isOldGodUnlocked()) return false;
+  if (state.oldGod?.active) return false;
+  if (state.busy || state.shotSeq || state.isTripleBurst || state.tripleBurstLeft > 0 || state.pendingCounterShot) return false;
+  return (state.oldGodCharge || 0) >= 4;
+}
+
+export function summonOldGodTrigger() {
+  if (!canSummonOldGod()) return false;
+  if (performance.now() < (state.triggerGuardUntil || 0)) return false;
+  if (typeof document !== 'undefined' && document.activeElement?.blur) document.activeElement.blur();
+  hideEnemyBubble();
+  const { W, H } = viewport;
+
+  state.oldGodCharge = 0;
+  state.oldGod = {
+    active: true,
+    turnsLeft: 3,
+    shieldUsedThisRound: false,
+    attackFlash: 0.65,
+    enterAnim: 1.0
+  };
+
+  SFX.cast();
+  SFX.hammerCock();
+  triggerSummonerAnim('mine', 'cast', 1.15);
+  state.flashColor = '#fef08a';
+  state.flashAlpha = 0.28;
+  state.shake = Math.max(state.shake, 0.7);
+  spawnShock(W / 2, H * 0.80, '#fef08a', 180);
+  spawnShock(W / 2, H * 0.80, '#5eead4', 120);
+  spawnBurst(W / 2, H * 0.76, '#fef08a', 36);
+  spawnBurst(W / 2, H * 0.76, '#5eead4', 28);
+
+  // 進場神威 1：震碎敵方全體護盾
+  let brokenCount = 0;
+  state.enemyUnits.forEach(eu => {
+    if (eu.hp > 0 && (eu.shield || 0) > 0) {
+      eu.shield = 0;
+      eu.hitFlash = 0.9;
+      brokenCount++;
+      spawnBurst(eu.homeX, eu.homeY, '#fef08a', 16);
+    }
+  });
+
+  // 進場神威 2：我方全體 +18 神盾
+  state.myUnits.forEach(u => {
+    if (u.hp > 0) {
+      u.shield = (u.shield || 0) + 18;
+      u.powerFlash = 1.0;
+      spawnShock(u.homeX, u.homeY, '#fef08a', 58);
+    }
+  });
+
+  // 進場神威 3：神眼洞察當前槍膛彈種
+  const curSlot = state.chambers?.[state.chamberIdx];
+  const peekLabel = curSlot === 'tide' ? '萬能潮汐神彈' : (curSlot === 'live' ? '實彈' : (curSlot === 'blank' ? '空彈' : '待裝填'));
+  spawnFloat(W / 2, H * 0.68, `✦ 守衡者降臨！下發：【${peekLabel}】`, '#fef08a', 16, { life: 2.0, vy: -18 });
+  showStatusBanner(
+    `✦ 第四神位・守衡者降臨！（協戰 3 回合）`,
+    `洞察下發：【${peekLabel}】 ｜ ${brokenCount > 0 ? '震碎敵方全盾・' : ''}全隊 +18 盾・每戰天罰轟炸・代受半數反噬`,
+    'gold',
+    4200
+  );
+  updateUI();
+  return true;
+}
+
 export function canBlindEject() {
   if (state.phase !== 'ROULETTE' || state.turn !== 'mine') return false;
   if (!isBlindEjectUnlocked()) return false;
@@ -119,6 +202,7 @@ export function blindEjectTrigger() {
   const origLabel = wasLive ? '實彈' : '空彈';
 
   state.embers = Math.max(0, (state.embers || 0) - 2);
+  addOldGodCharge(1);
   state.chambers[state.chamberIdx] = 'tide';
   SFX.hammerCock();
   SFX.cast();
@@ -511,6 +595,16 @@ export function startRouletteRound() {
   state.soulLink = null;
   state.soulLinkDrag = null;
   state.myRoundBlanks = 0;
+  if (state.oldGod?.active) {
+    state.oldGod.shieldUsedThisRound = false;
+    if ((state.roundNum || 1) > 1) {
+      state.oldGod.turnsLeft -= 1;
+      if (state.oldGod.turnsLeft <= 0) {
+        state.oldGod = null;
+        spawnFloat(viewport.W / 2, viewport.H * 0.76, '✦ 守衡者回歸左輪', '#99f6e4', 14);
+      }
+    }
+  }
   const chCfg = getChapter(state.chapter);
   const totalSlots = chCfg.chambers.total || 6;
   const liveCount = Math.max(1, Math.min(totalSlots - 1, chCfg.chambers.live || 1));
@@ -680,7 +774,16 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
         spawnFloat(awGolem.homeX, awGolem.homeY - 48, `⚔️ 鐵壁先鋒 -${saved} 傷`, '#fde047', 15);
       }
     }
+    if (state.oldGod?.active && !state.oldGod.shieldUsedThisRound) {
+      state.oldGod.shieldUsedThisRound = true;
+      state.oldGod.attackFlash = 0.8;
+      const savedOg = Math.round(finalDmg * 0.5);
+      finalDmg = Math.max(1, finalDmg - savedOg);
+      spawnShock(W / 2, H * 0.80, '#fef08a', 130);
+      spawnFloat(W / 2, H * 0.73, `✦ 守衡者代受 -${savedOg} 反噬！`, '#fef08a', 15);
+    }
     state.playerHp = Math.max(0, state.playerHp - finalDmg);
+    if (state.playerHp > 0) addOldGodCharge(1);
     triggerSummonerAnim('mine', 'hit', 1.3);
     state.nextFirstTurn = 'enemy';
 
@@ -1026,6 +1129,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      addOldGodCharge(1);
       if (isCh4AwakeningActive()) {
         state.myUnits.forEach(u => {
           if (u.hp > 0 && u.monId === 'clockwork_knight' && (u.star || 1) >= 2) {
@@ -1136,6 +1240,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      addOldGodCharge(1);
     // 第四章 2★ 覺醒：齒輪聖騎【發條蓄能】— 我方開出空彈自身護盾 +6
     if (isCh4AwakeningActive()) {
       state.myUnits.forEach(u => {

@@ -75,6 +75,12 @@ export const ICONS = {
     <path d="M3.8 15.5L5.2 14.2L6.6 15.6M17.4 15.6L18.8 14.2L20.2 15.5" stroke="#99f6e4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
 
+  ch5: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.2" stroke="#fde047" stroke-width="1.6" stroke-dasharray="3 2.2"/>
+    <path d="M12 3.2L14.2 8.8L20 12L14.2 15.2L12 20.8L9.8 15.2L4 12L9.8 8.8L12 3.2Z" fill="rgba(254,240,138,0.22)" stroke="#5eead4" stroke-width="1.7" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="2.2" fill="#fef08a"/>
+  </svg>`,
+
   soundOn: `<svg class="g-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M4.5 9.5H8.2L13.2 5.2V18.8L8.2 14.5H4.5V9.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M16.2 8.8C17.4 10 17.4 14 16.2 15.2" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/>

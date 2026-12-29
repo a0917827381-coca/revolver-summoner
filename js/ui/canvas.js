@@ -1,16 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=18.10';
-import { starStr } from '../data/monsters.js?v=18.10';
-import { MUTATIONS } from '../data/evolution.js?v=18.10';
-import { SFX } from '../core/audio.js?v=18.10';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=18.10';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=18.10';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.1';
+import { starStr } from '../data/monsters.js?v=19.1';
+import { MUTATIONS } from '../data/evolution.js?v=19.1';
+import { SFX } from '../core/audio.js?v=19.1';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.1';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.1';
 
 let summonCircleImg = null;
+let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=18.10';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.1';
+  oldGodImg = new Image();
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.1';
 }
 
 let canvasEl = null;
@@ -1154,6 +1157,53 @@ function drawCoverImage(img, W, H) {
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
 }
 
+function drawOldGodCompanion(W, H, now) {
+  if (!state.oldGod?.active) return;
+  if (state.oldGod.enterAnim > 0) state.oldGod.enterAnim = Math.max(0, state.oldGod.enterAnim - 0.04);
+  if (state.oldGod.attackFlash > 0) state.oldGod.attackFlash = Math.max(0, state.oldGod.attackFlash - 0.045);
+
+  const hover = Math.sin(now * 2.6) * 4.5;
+  const enterY = (state.oldGod.enterAnim || 0) * 28;
+  const drawH = Math.max(114, Math.min(156, H * 0.33));
+  const drawW = drawH;
+  const cx = W * 0.5;
+  // Positioned right behind the player summoner (zero overlap with 3 monsters at H*0.595 or left/right FABs)
+  const cy = H - drawH * 0.56 - 16 + hover - enterY;
+
+  ctx.save();
+  // Rotating sacred pale-gold & cyan halo behind Old God
+  ctx.translate(cx, cy - drawH * 0.10);
+  const haloR = drawH * 0.42;
+  const aura = ctx.createRadialGradient(0, 0, haloR * 0.15, 0, 0, haloR * 1.35);
+  aura.addColorStop(0, `rgba(254, 240, 138, ${0.34 + (state.oldGod.attackFlash || 0) * 0.3})`);
+  aura.addColorStop(0.55, 'rgba(94, 234, 212, 0.18)');
+  aura.addColorStop(1, 'rgba(94, 234, 212, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, haloR * 1.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.rotate(now * 0.45);
+  ctx.strokeStyle = 'rgba(254, 240, 138, 0.52)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Draw the majestic Arbiter sprite behind player summoner
+  if (oldGodImg && oldGodImg.complete && oldGodImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.90 + (state.oldGod.attackFlash || 0) * 0.1;
+    ctx.shadowColor = (state.oldGod.attackFlash || 0) > 0.1 ? '#fef08a' : 'rgba(94, 234, 212, 0.55)';
+    ctx.shadowBlur = 16 + (state.oldGod.attackFlash || 0) * 18;
+    ctx.drawImage(oldGodImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    ctx.restore();
+  }
+}
+
 function drawSummonerDuelist(side, W, H, now, chCfg) {
   const isMine = side === 'mine';
   const spriteUrl = isMine
@@ -1213,7 +1263,17 @@ export function drawCanvas() {
 
   // 依章節氛圍主題繪製飄浮餘燼火星或斜向暴風雪粒子
   ambientEmbers.forEach(e => {
-    if (chCfg.ambientTheme === 'snow') {
+    if (chCfg.ambientTheme === 'aurora') {
+      const y = ((e.ry - now * (e.vy * 1.15)) % 1 + 1) % 1;
+      const x = ((e.rx + Math.sin(now * 1.1 + e.phase) * 0.04) % 1 + 1) % 1;
+      const a = 0.28 + Math.sin(now * 2.8 + e.phase) * 0.22;
+      ctx.fillStyle = (e.phase > 3.14)
+        ? `rgba(94, 234, 212, ${Math.max(0.08, a)})`
+        : `rgba(254, 240, 138, ${Math.max(0.08, a)})`;
+      ctx.beginPath();
+      ctx.arc(x * W, y * H, e.size * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (chCfg.ambientTheme === 'snow') {
       const y = ((e.ry + now * (e.vy * 2.2)) % 1 + 1) % 1;
       const x = ((e.rx - now * 0.14 + Math.sin(now * 1.4 + e.phase) * 0.02) % 1 + 1) % 1;
       const a = 0.28 + Math.sin(now * 2.5 + e.phase) * 0.18;
@@ -1373,6 +1433,7 @@ export function drawCanvas() {
   }
 
   // 玩家召喚師立於我方陣列後方前景位（隨章節推進從瀕死疲憊進化至覺醒燃魂）
+  drawOldGodCompanion(W, H, now);
   drawSummonerDuelist('mine', W, H, now, chCfg);
 
   drawDebris();

@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.10';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.10';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.10';
-import { SFX } from './audio.js?v=18.10';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.10';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=18.10';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.10';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.10';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.10';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.10';
-import { markTutStepDone } from './tutorial.js?v=18.10';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.1';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.1';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.1';
+import { SFX } from './audio.js?v=19.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.1';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.1';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.1';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.1';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.1';
+import { markTutStepDone } from './tutorial.js?v=19.1';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -88,8 +88,8 @@ function applyEnemyBossDamage(rawDmg) {
     state.bossPhase2Triggered = true;
     const { W, H } = viewport;
     const ch = state.chapter || 1;
-    const shieldAdd = ch >= 4 ? 38 : (ch === 3 ? 32 : (ch === 2 ? 28 : 22));
-    const ragePct = ch >= 4 ? 30 : (ch === 3 ? 25 : (ch === 2 ? 20 : 15));
+    const shieldAdd = ch >= 5 ? 45 : (ch === 4 ? 38 : (ch === 3 ? 32 : (ch === 2 ? 28 : 22)));
+    const ragePct = ch >= 5 ? 35 : (ch === 4 ? 30 : (ch === 3 ? 25 : (ch === 2 ? 20 : 15)));
 
     SFX.bangLoud();
     state.shake = Math.max(state.shake, 1.25);
@@ -133,7 +133,22 @@ function applyEnemyBossDamage(rawDmg) {
         spawnBurst(u.homeX, u.homeY, '#f43f5e', 12);
       });
       twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 抽 1 餘燼＋全隊 -14 · 敵攻 +${ragePct}%`;
-    } else if (ch >= 4) {
+    } else if (ch >= 5) {
+      // 第五章最終 Boss：抽乾 1 餘燼＋碎我方半盾＋守衡者共鳴給玩家 +2 神性印記！
+      if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
+      livingMine.forEach(u => {
+        if ((u.shield || 0) > 0) {
+          u.shield = Math.floor(u.shield * 0.5);
+          u.hitFlash = 1.0;
+          spawnShieldBurst(u.homeX, u.homeY, true);
+        }
+      });
+      if (!state.oldGod?.active) {
+        state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
+        spawnFloat(W / 2, H * 0.74, '✦ 守衡者共鳴！神性印記 +2', '#fef08a', 15);
+      }
+      twistDesc = `急召 2★ 護衛 · 抽 1 餘燼＋碎半盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
+    } else if (ch === 4) {
       // 第四章：震碎我方全體 50% 護盾＋主力脆弱
       livingMine.forEach(u => {
         if ((u.shield || 0) > 0) {
@@ -452,6 +467,41 @@ export function beginBattle() {
   });
   state.soulLinkDrag = null;
   if (state.soulLink) state.soulLink.triggered = false;
+
+  // ✦ 第五章第四神位【守衡者・衡平天罰】：開戰瞬間從主角身後轟出金青極光審判！
+  if (state.oldGod?.active) {
+    const { W, H } = viewport;
+    state.oldGod.attackFlash = 1.0;
+    SFX.cast();
+    spawnShock(W / 2, H * 0.78, '#fef08a', 140);
+    if (state.altarAffix?.id === 'ember_ascension') {
+      state.myUnits.forEach(u => { if (u.hp > 0) u.atk = Math.round(u.atk * 1.15); });
+    }
+    const livingEnemies = state.enemyUnits.filter(eu => eu.hp > 0);
+    if (livingEnemies.length > 0) {
+      livingEnemies.forEach(eu => {
+        spawnBeam(W / 2, H * 0.76, eu.homeX, eu.homeY, '#fef08a', '#5eead4');
+        spawnBurst(eu.homeX, eu.homeY, '#fef08a', 18);
+        let remDmg = 26;
+        if ((eu.shield || 0) > 0) {
+          const absorbed = Math.min(eu.shield, remDmg);
+          eu.shield -= absorbed;
+          remDmg -= absorbed;
+        }
+        eu.hp = Math.max(0, eu.hp - remDmg);
+        eu.hitFlash = 1.0;
+        spawnFloat(eu.homeX, eu.homeY - 40, `✦ -26`, '#fef08a', 16);
+      });
+      state.enemyUnits = state.enemyUnits.filter(eu => eu.hp > 0);
+      spawnFloat(W / 2, H * 0.44, '✦ 守衡者・衡平天罰！全敵 -26', '#fef08a', 16);
+    } else {
+      spawnBeam(W / 2, H * 0.76, W / 2, H * 0.20, '#fef08a', '#5eead4');
+      spawnBurst(W / 2, H * 0.22, '#fef08a', 26);
+      applyEnemyBossDamage(38);
+      triggerSummonerAnim('enemy', 'hit', 1.0);
+      spawnFloat(W / 2, H * 0.26, '✦ 守衡者直擊 -38 HP！', '#fef08a', 17);
+    }
+  }
 
   // 重置本回合連殺計數並建立出招佇列（支援 ⚡ 雙重殘影）
   const q = [];
@@ -1694,7 +1744,7 @@ export function finalizeStageEnd(outcome) {
     const pool = chCfg.story.scenes || {};
     const endKey = chCfg.story.endingKey;
 
-    if (state.stage === 6 && !state.clearedMain) {
+    if (state.stage === 6) {
       state.clearedMain = true;
       clearRunProgress();
       if (nextCh) {

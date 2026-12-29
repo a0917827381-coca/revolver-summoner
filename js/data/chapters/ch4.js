@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖「深淵改膛（萬能潮汐神彈）」＋全體 19 隻召喚獸「2★ 覺醒專屬被動（全章沿用）」
 
-import { state, saveMeta } from '../../core/state.js?v=18.10';
+import { state, saveMeta } from '../../core/state.js?v=19.1';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
@@ -473,8 +473,8 @@ export const CHAPTER_4_CONFIG = {
     epithet: '深海破局之神',
     bg: 'assets/ui/clear_ch4.jpg',
     theme: 'ch4',
-    unlockTitle: '第四章制霸榮譽印記',
-    unlockDesc: '已徹底征服深海沉城與 2★ 覺醒系統，「深淵改膛」與覺醒被動可於所有章節自由沿用！',
+    unlockTitle: '最終章與第四神位永久解鎖',
+    unlockDesc: '解鎖第五章《蒼白雲城》 · 永久開放第四神位「✦ 舊神降臨（守衡者協戰）」！',
     replayLabel: '再戰深海沉城'
   },
   preloadAssets: [
