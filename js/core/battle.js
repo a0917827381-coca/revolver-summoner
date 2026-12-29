@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.7';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.7';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.7';
-import { SFX } from './audio.js?v=18.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.7';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=18.7';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.7';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.7';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.7';
-import { markTutStepDone } from './tutorial.js?v=18.7';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=18.8';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=18.8';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=18.8';
+import { SFX } from './audio.js?v=18.8';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.8';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=18.8';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=18.8';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.8';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=18.8';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=18.8';
+import { markTutStepDone } from './tutorial.js?v=18.8';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -1028,14 +1028,15 @@ function resolveMonsterStrike(u, anim) {
     }
   }
   if (u.monId === 'abyss_anchor' && !anim.isBetrayal) {
+    const tUnit = anim.targetUnit;
     if (star === 1) {
       u.shield = (u.shield || 0) + 12;
     } else if (star === 2) {
       u.shield = (u.shield || 0) + 16;
-      if (targetUnit && targetUnit.hp > 0) {
-        const cut = Math.max(2, Math.round(targetUnit.atk * 0.2));
-        targetUnit.atk = Math.max(1, targetUnit.atk - cut);
-        targetUnit.tempAtkPenalty = (targetUnit.tempAtkPenalty || 0) + cut;
+      if (tUnit && tUnit.hp > 0) {
+        const cut = Math.max(2, Math.round(tUnit.atk * 0.2));
+        tUnit.atk = Math.max(1, tUnit.atk - cut);
+        tUnit.tempAtkPenalty = (tUnit.tempAtkPenalty || 0) + cut;
       }
     } else {
       const allies = isMine ? state.myUnits : state.enemyUnits;
@@ -1045,8 +1046,9 @@ function resolveMonsterStrike(u, anim) {
     }
   }
   if (u.monId === 'abyss_jelly' && !anim.isBetrayal) {
+    const tUnit = anim.targetUnit;
     if (star === 1) {
-      if (targetUnit && targetUnit.hp > 0) targetUnit.bleed = (targetUnit.bleed || 0) + 6;
+      if (tUnit && tUnit.hp > 0) tUnit.bleed = (tUnit.bleed || 0) + 6;
     } else if (star === 2) {
       if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10);
       else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 10);

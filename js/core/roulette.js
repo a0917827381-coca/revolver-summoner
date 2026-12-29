@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.7';
-import { MONSTERS, starMult } from '../data/monsters.js?v=18.7';
-import { getChapter } from '../data/chapters/index.js?v=18.7';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.7';
-import { SFX } from './audio.js?v=18.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=18.7';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=18.7';
+import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, setFirstBlankPity } from './state.js?v=18.8';
+import { MONSTERS, starMult } from '../data/monsters.js?v=18.8';
+import { getChapter } from '../data/chapters/index.js?v=18.8';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=18.8';
+import { SFX } from './audio.js?v=18.8';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=18.8';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=18.8';
+import { getBossBanter } from '../data/bossDialogue.js?v=18.8';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -561,9 +561,9 @@ export function startRouletteRound() {
 
   const ammoLbl = chCfg.chambers.label;
   const shortAmmo = chCfg.chambers.shortLabel;
-  const firstLbl = state.turn === 'mine' ? '你先手' : `${state.stageSpec.name}先手`;
-  setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstLbl}】先手試膛！`);
-  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstLbl}`, chCfg.chambers.floatColor || '#fde047', 16);
+  const firstWho = state.turn === 'mine' ? '你' : state.stageSpec.name;
+  setLog(`🔄 第 ${state.roundNum} 回合裝彈（${ammoLbl}）！本輪由【${firstWho}】先手試膛！`);
+  spawnFloat(W / 2, H / 2, `🔄 ${shortAmmo} · ${firstWho}先手`, chCfg.chambers.floatColor || '#fde047', 16);
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }
@@ -735,7 +735,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     const dmgTitle = isCounter
       ? `🔫 命運反殺命中！敵方 -${dmg} HP`
       : `💥 對手中實彈！-${dmg} HP`;
-    spawnFloat(W / 2, H * 0.28, `${dmgTitle} · 敵軍失魂！`, '#fde047', 18);
+    spawnFloat(W / 2, H * 0.40, `${dmgTitle} · 敵軍失魂！`, '#fde047', 18);
     spawnFloat(W / 2, H * 0.72, '🩸 鮮血反噬！你獲得狂暴血靈！', '#6ee7b7', 16);
 
     const extraInjured = injuredName ? `、敵軍【${injuredName}】重傷停動一回合` : '';

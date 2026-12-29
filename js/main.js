@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=18.7';
-import { getChapter } from './data/chapters/index.js?v=18.7';
-import { drawRandomCommands } from './data/commands.js?v=18.7';
-import { getBossBanter } from './data/bossDialogue.js?v=18.7';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=18.7';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=18.7';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=18.7';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=18.7';
-import { ICONS } from './ui/icons.js?v=18.7';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=18.8';
+import { getChapter } from './data/chapters/index.js?v=18.8';
+import { drawRandomCommands } from './data/commands.js?v=18.8';
+import { getBossBanter } from './data/bossDialogue.js?v=18.8';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=18.8';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=18.8';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=18.8';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=18.8';
+import { ICONS } from './ui/icons.js?v=18.8';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=18.7';
+} from './ui/hud.js?v=18.8';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -34,9 +34,9 @@ import {
   runAiRoulette,
   canBlindEject,
   blindEjectTrigger
-} from './core/roulette.js?v=18.7';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=18.7';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=18.7';
+} from './core/roulette.js?v=18.8';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock, triggerWeakpointShot } from './core/battle.js?v=18.8';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=18.8';
 
 let animId = null;
 let lastTs = 0;
@@ -320,7 +320,13 @@ function loop(ts) {
     state.aiTimer -= dt;
     if (state.aiTimer <= 0) runAiRoulette();
   } else if (state.phase === 'BATTLE') {
-    stepBattle(dt);
+    try {
+      stepBattle(dt);
+    } catch (err) {
+      console.error('[RevolverSummoner] stepBattle error:', err);
+      state.activeAnim = null;
+      updateUI();
+    }
   } else {
     [...state.myUnits, ...state.enemyUnits].forEach(u => {
       u.wobble += dt * 1.15;
@@ -382,7 +388,11 @@ function loop(ts) {
   state.particles = state.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.life -= dt; return p.life > 0; });
   state.floats = state.floats.filter(f => { f.y += f.vy * dt; f.life -= dt * 0.95; return f.life > 0; });
 
-  drawCanvas();
+  try {
+    drawCanvas();
+  } catch (err) {
+    console.error('[RevolverSummoner] render error:', err);
+  }
   animId = requestAnimationFrame(loop);
 }
 
@@ -578,7 +588,9 @@ function bindSoulLinkPair(unitA, unitB) {
 }
 
 if (el.btnBlindEject) {
-  el.btnBlindEject.addEventListener('click', () => {
+  el.btnBlindEject.addEventListener('pointerdown', e => e.stopPropagation());
+  el.btnBlindEject.addEventListener('click', e => {
+    e.stopPropagation();
     if (!isBlindEjectUnlocked() || state.phase !== 'ROULETTE' || state.turn !== 'mine' || state.shotSeq || state.busy) return;
     if (state.chambers && state.chambers[state.chamberIdx] === 'tide') {
       SFX.click();
@@ -597,7 +609,9 @@ if (el.btnBlindEject) {
 }
 
 if (el.btnSoulLink) {
-  el.btnSoulLink.addEventListener('click', () => {
+  el.btnSoulLink.addEventListener('pointerdown', e => e.stopPropagation());
+  el.btnSoulLink.addEventListener('click', e => {
+    e.stopPropagation();
     if ((state.phase !== 'ROULETTE' && state.phase !== 'PRE_BATTLE') || state.shotSeq || state.busy) return;
     const living = (state.myUnits || []).filter(u => u.hp > 0);
     if (!isSoulLinkUnlocked() || living.length < 2) return;

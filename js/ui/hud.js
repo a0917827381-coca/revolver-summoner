@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.7';
-import { renderTutorialHint } from '../core/tutorial.js?v=18.7';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.7';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.7';
-import { SFX } from '../core/audio.js?v=18.7';
-import { ICONS } from './icons.js?v=18.7';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.7';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, saveMeta } from '../core/state.js?v=18.8';
+import { renderTutorialHint } from '../core/tutorial.js?v=18.8';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=18.8';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=18.8';
+import { SFX } from '../core/audio.js?v=18.8';
+import { ICONS } from './icons.js?v=18.8';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=18.8';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1219,7 +1219,7 @@ export function updateUI() {
       cBtn.classList.add('mode-tide');
       el.centerMain.textContent = '🔱 潮彈召靈';
       const livingMyCount = (state.myUnits || []).filter(u => u.hp > 0).length;
-      el.centerSub.textContent = livingMyCount >= 4 ? '升星+1 · 全盾+15' : '必召2★ · 全盾+15';
+      el.centerSub.textContent = livingMyCount >= 4 ? '升星＋全盾' : '必2★＋全盾';
     } else {
       if (state.isTripleBurst) cBtn.classList.add('mode-allin');
       else if (pct >= 50 && canAct) cBtn.classList.add('mode-danger');
@@ -1334,14 +1334,14 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.7`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=18.8`,
     unlockTitle: (chapter === 3 && nextCh) ? `新章節解鎖：${nextCh.label}` : baseClear.unlockTitle,
     unlockDesc: (chapter === 3 && nextCh) ? `解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
 
   const rosterThumbs = (state.roster || []).map(r => {
     const def = MONSTERS[r.id];
-    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.7` : '';
+    const imgSrc = def?.parts?.head ? `${def.parts.head}?v=18.8` : '';
     const bestStar = Math.max(r.star || 1, (state.lastWinBoardStars && state.lastWinBoardStars[r.id]) || 1);
     return `
       <div class="cc-mon-chip">

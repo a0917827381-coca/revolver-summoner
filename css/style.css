@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=18.7') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=18.8') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -3969,7 +3969,7 @@ body {
   margin-bottom: 0;
 }
 .home-chapter-list.compact.has-many {
-  max-height: 184px;
+  max-height: 276px;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -4814,10 +4814,11 @@ body {
 /* ===== v15.1 Chapter 3 Soul Link Quick-Trigger Pill ===== */
 .soul-link-fab {
   position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 11;
+  left: 10px;
+  bottom: 72px;
+  top: auto;
+  transform: none;
+  z-index: 26;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -4842,7 +4843,7 @@ body {
   display: none !important;
 }
 .soul-link-fab:active {
-  transform: translateY(-50%) scale(0.95);
+  transform: scale(0.95);
 }
 .soul-link-fab .sl-sub {
   font-size: 9.5px;
@@ -5712,3 +5713,21 @@ body {
   border-color: #fef08a !important;
   box-shadow: 0 0 10px #2dd4bf, 0 0 4px #fef08a !important;
 }
+
+/* ===== v18.8 Tide Center Button Text Clear of Chamber Dots ===== */
+.dock-center-btn.mode-tide .dc-main {
+  font-size: 13px;
+  position: relative;
+  z-index: 2;
+}
+.dock-center-btn.mode-tide .dc-sub {
+  font-size: 9.5px;
+  position: relative;
+  z-index: 2;
+}
+.dock-center-btn.mode-tide .ch-dot[data-i="0"] { transform: rotate(0deg)   translateY(-43px); }
+.dock-center-btn.mode-tide .ch-dot[data-i="1"] { transform: rotate(60deg)  translateY(-43px); }
+.dock-center-btn.mode-tide .ch-dot[data-i="2"] { transform: rotate(120deg) translateY(-43px); }
+.dock-center-btn.mode-tide .ch-dot[data-i="3"] { transform: rotate(180deg) translateY(-43px); }
+.dock-center-btn.mode-tide .ch-dot[data-i="4"] { transform: rotate(240deg) translateY(-43px); }
+.dock-center-btn.mode-tide .ch-dot[data-i="5"] { transform: rotate(300deg) translateY(-43px); }
