@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.4';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.4';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.4';
-import { SFX } from './audio.js?v=19.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.4';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.4';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.4';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.4';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.4';
-import { markTutStepDone } from './tutorial.js?v=19.4';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.5';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.5';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.5';
+import { SFX } from './audio.js?v=19.5';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.5';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.5';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.5';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.5';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.5';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.5';
+import { markTutStepDone } from './tutorial.js?v=19.5';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -134,11 +134,11 @@ function applyEnemyBossDamage(rawDmg) {
       });
       twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 抽 1 餘燼＋全隊 -14 · 敵攻 +${ragePct}%`;
     } else if (ch >= 5) {
-      // 第五章最終 Boss：抽乾 1 餘燼＋碎我方半盾＋守衡者共鳴給玩家 +2 神性印記！
+      // 第五章最終 Boss：抽乾 1 餘燼＋震碎我方全體護盾＋守衡者共鳴給玩家 +2 神性印記！
       if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
       livingMine.forEach(u => {
         if ((u.shield || 0) > 0) {
-          u.shield = Math.floor(u.shield * 0.5);
+          u.shield = 0;
           u.hitFlash = 1.0;
           spawnShieldBurst(u.homeX, u.homeY, true);
         }
@@ -147,7 +147,7 @@ function applyEnemyBossDamage(rawDmg) {
         state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
         spawnFloat(W / 2, H * 0.74, '🌟 守衡者共鳴！神性印記 +2', '#fef08a', 15);
       }
-      twistDesc = `急召 2★ 護衛 · 抽 1 餘燼＋碎半盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
+      twistDesc = `急召 2★ 護衛 · 抽 1 餘燼＋震碎我方全盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
     } else if (ch === 4) {
       // 第四章：震碎我方全體 50% 護盾＋主力脆弱
       livingMine.forEach(u => {
@@ -519,6 +519,45 @@ export function beginBattle() {
 
   state.battleQueue = q;
   state.activeAnim = null;
+  // 👑 第五章「最高席律令」：每逢偶數回合開戰時，Boss 降下威壓律令逼迫玩家拆招
+  if (state.chapter >= 5 && (state.roundNum || 1) >= 2 && (state.roundNum % 2 === 0)) {
+    const decreeIdx = (Math.floor(state.roundNum / 2) - 1) % 3;
+    const { W, H } = viewport;
+    SFX.cast();
+    state.shake = Math.max(state.shake, 0.52);
+    if (decreeIdx === 0) {
+      if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
+      state.enemyUnits.forEach(eu => {
+        if (eu.hp > 0) {
+          eu.shield = (eu.shield || 0) + 18;
+          eu.powerFlash = 0.9;
+          spawnShock(eu.homeX, eu.homeY, '#fbbf24', 64);
+        }
+      });
+      showStatusBanner('👑 最高席律令・餘燼徵收', '沒收我方 1 格灰燼 · 敵軍全體 +18 護盾！', 'crimson', 2400);
+    } else if (decreeIdx === 1) {
+      state.enemyUnits.forEach(eu => {
+        if (eu.hp > 0) {
+          const addAtk = Math.max(3, Math.round(eu.atk * 0.20));
+          eu.atk += addAtk;
+          eu.hp = Math.min(eu.maxHp, eu.hp + 20);
+          eu.powerFlash = 0.9;
+          spawnBurst(eu.homeX, eu.homeY, '#ef4444', 14);
+        }
+      });
+      showStatusBanner('👑 最高席律令・蒼白狂熱', '敵軍全體攻擊力 +20% 並回復 +20 HP！', 'crimson', 2400);
+    } else {
+      const frontMine = state.myUnits.find(u => u.hp > 0 && (u.shield || 0) > 0);
+      if (frontMine) {
+        frontMine.shield = Math.floor(frontMine.shield * 0.5);
+        spawnShieldBurst(frontMine.homeX, frontMine.homeY, true);
+      }
+      state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 35);
+      spawnShock(W / 2, H * 0.22, '#f59e0b', 110);
+      showStatusBanner('👑 最高席律令・天秤重壓', '震碎我方前排半盾 · 敵方 Boss 回復 +35 HP！', 'crimson', 2400);
+    }
+    updateUI();
+  }
   state.battleTurnGap = state.oldGod?.active ? 0.55 : 0.45;
   setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
   updateUI();
@@ -547,6 +586,11 @@ function endOfRoundCleanup() {
     u.shaken = false;
     u.frozen = false;
     u.injuredStun = false;
+    if (u.side === 'enemy' && u.hp > 0 && state.altarAffix?.id === 'ember_ascension') {
+      const addA = Math.max(2, Math.round(u.atk * 0.10));
+      u.atk += addA;
+      spawnFloat(u.homeX, u.homeY - 42, `🔥 餘燼威壓 +${addA} 攻`, '#fb923c', 13);
+    }
     u.frostbite = false;
     u.overheated = false;
     u.fervor = false;
@@ -1308,6 +1352,12 @@ function resolveMonsterStrike(u, anim) {
     hitTargets.forEach((target) => {
       let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
       const hadShieldBefore = (target.shield || 0) > 0;
+      if (!isMine && state.chapter >= 5 && star >= 2 && hadShieldBefore) {
+        const shaved = Math.ceil(target.shield * 0.5);
+        target.shield = Math.max(0, target.shield - shaved);
+        spawnShieldBurst(target.homeX, target.homeY, true);
+        spawnFloat(target.homeX, target.homeY - 70, `💥 高階碎盾 -${shaved}`, '#fb923c', 14);
+      }
       if ((u.special === 'shatter' || (u.monId === 'golem' && star >= 3)) && hadShieldBefore) {
         effectiveDmg = Math.round(effectiveDmg * 2);
         spawnFloat(target.homeX, target.homeY - 64, '💥 破盾雙倍傷！', '#7dd3fc', 16);

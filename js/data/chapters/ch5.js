@@ -1,7 +1,7 @@
 // 第五章〈蒼白雲城・最高席終局〉熱插拔章節模組（v19.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖第四神位「🌟 舊神降臨（守衡者協戰，全章永久沿用）」＋雙重真結局
 
-import { state, saveMeta } from '../../core/state.js?v=19.4';
+import { state, saveMeta } from '../../core/state.js?v=19.5';
 
 const P = {
   player: 'assets/portraits/player_ch5.png',
@@ -26,7 +26,7 @@ export const STAGES_CH5 = [
     icon: '⚖️',
     avatarImg: 'assets/avatars/ch5_enemy_1.jpg',
     summonerSprite: 'assets/sprites/summoners/ch5_enemy_1.png',
-    hp: 360,
+    hp: 450,
     aiGreed: 0.50,
     roster: ['abyss_anchor', 'archer', 'titan'],
     quotes: {
@@ -41,7 +41,7 @@ export const STAGES_CH5 = [
     icon: '🔨',
     avatarImg: 'assets/avatars/ch5_enemy_2.jpg',
     summonerSprite: 'assets/sprites/summoners/ch5_enemy_2.png',
-    hp: 420,
+    hp: 740,
     aiGreed: 0.54,
     roster: ['golem', 'bomber', 'dragon'],
     quotes: {
@@ -56,7 +56,7 @@ export const STAGES_CH5 = [
     icon: '🌌',
     avatarImg: 'assets/avatars/ch5_enemy_3.jpg',
     summonerSprite: 'assets/sprites/summoners/ch5_enemy_3.png',
-    hp: 480,
+    hp: 640,
     aiGreed: 0.58,
     roster: ['abyss_jelly', 'crimson_nun', 'leviathan'],
     quotes: {
@@ -86,7 +86,7 @@ export const STAGES_CH5 = [
     icon: '📜',
     avatarImg: 'assets/avatars/ch5_enemy_5.jpg',
     summonerSprite: 'assets/sprites/summoners/ch5_enemy_5.png',
-    hp: 610,
+    hp: 850,
     aiGreed: 0.66,
     roster: ['abyss_jelly', 'reaper', 'leviathan'],
     quotes: {
@@ -101,7 +101,7 @@ export const STAGES_CH5 = [
     icon: '👑',
     avatarImg: 'assets/avatars/ch5_enemy_6.jpg',
     summonerSprite: 'assets/sprites/summoners/ch5_enemy_6.png',
-    hp: 720,
+    hp: 960,
     aiGreed: 0.72,
     roster: ['abyss_anchor', 'seraph', 'leviathan'],
     quotes: {
@@ -118,25 +118,25 @@ export const CH5_AFFIXES = [
     id: 'divine_echo',
     name: '守衡共鳴',
     icon: '🌟',
-    desc: '本戰開局直接獲得 +2 神性印記，更快喚醒「舊神降臨」協戰！'
+    desc: '開局獲得 +2 神性印記；⚠️ 最高席威壓：敵方怪獸基礎攻擊 +15%'
   },
   {
     id: 'pale_aurora',
     name: '蒼白極光',
     icon: '🌌',
-    desc: '我方每召喚 1 隻怪獸，全體我方獲得 +8 護盾並額外 +1 神性印記（每輪上限 2 次）'
+    desc: '我方召怪全體 +8 盾＆+1 印記；⚠️ 最高席威壓：敵怪進場自帶 +20 護盾'
   },
   {
     id: 'celestial_scales',
     name: '最高席天秤',
     icon: '⚖️',
-    desc: '實彈率 ≥ 50% 時開出空彈，立即回復 +14 HP 並讓本發召喚獸攻防 +18%'
+    desc: '實彈率 ≥ 50% 開空彈回血 +14＆攻防 +18%；⚠️ 最高席威壓：我方中實彈額外 +8 傷'
   },
   {
     id: 'ember_ascension',
     name: '餘燼飛昇',
     icon: '👑',
-    desc: '開局獲得 +1 顆餘燼，且舊神在場期間全體我方攻擊力額外 +15%'
+    desc: '開局 +1 餘燼且舊神在場我方 +15% 攻；⚠️ 最高席威壓：敵軍每回合末攻擊 +10%'
   }
 ];
 

@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.4';
-import { getChapter } from './data/chapters/index.js?v=19.4';
-import { drawRandomCommands } from './data/commands.js?v=19.4';
-import { getBossBanter } from './data/bossDialogue.js?v=19.4';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.4';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.4';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.4';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.4';
-import { ICONS } from './ui/icons.js?v=19.4';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.5';
+import { getChapter } from './data/chapters/index.js?v=19.5';
+import { drawRandomCommands } from './data/commands.js?v=19.5';
+import { getBossBanter } from './data/bossDialogue.js?v=19.5';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.5';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.5';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.5';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.5';
+import { ICONS } from './ui/icons.js?v=19.5';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=19.4';
+} from './ui/hud.js?v=19.5';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=19.4';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.4';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.4';
+} from './core/roulette.js?v=19.5';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.5';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.5';
 
 let animId = null;
 let lastTs = 0;
@@ -129,6 +129,13 @@ function startStage() {
         el.helpModal.classList.add('open');
       }
     }, 180);
+  }
+  if (state.chapter >= 5 && state.stageSpec?.roster?.length) {
+    const vanguardId = state.stageSpec.roster[0];
+    const vanguardStar = (state.stage || 1) >= 4 ? 2 : 1;
+    spawnMonster('enemy', vanguardId, vanguardStar, state.stageSpec.scale || 1, 12);
+    setLog(`⚔️ 最高席威壓：敵方先鋒 ${vanguardStar}★ 護衛已列陣迎戰！`);
+    updateUI();
   }
   if (state.nextStagePenalty === 'enemy_ghost') {
     state.nextStagePenalty = null;

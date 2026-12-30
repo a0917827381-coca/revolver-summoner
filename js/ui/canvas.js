@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.4';
-import { starStr } from '../data/monsters.js?v=19.4';
-import { MUTATIONS } from '../data/evolution.js?v=19.4';
-import { SFX } from '../core/audio.js?v=19.4';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.4';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.5';
+import { starStr } from '../data/monsters.js?v=19.5';
+import { MUTATIONS } from '../data/evolution.js?v=19.5';
+import { SFX } from '../core/audio.js?v=19.5';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.5';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.5';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.5';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.4';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.5';
 }
 
 let canvasEl = null;

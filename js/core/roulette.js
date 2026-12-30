@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.4';
-import { MONSTERS, starMult } from '../data/monsters.js?v=19.4';
-import { getChapter } from '../data/chapters/index.js?v=19.4';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.4';
-import { SFX } from './audio.js?v=19.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.4';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.4';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.5';
+import { MONSTERS, starMult } from '../data/monsters.js?v=19.5';
+import { getChapter } from '../data/chapters/index.js?v=19.5';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.5';
+import { SFX } from './audio.js?v=19.5';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.5';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.5';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.5';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -433,11 +433,20 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const metaLvMult = side === 'mine' ? getMonsterLevelMult(state.meta.monLevels[monId] || 1) : 1;
   const bloodContractMult = side === 'mine' ? (1 + (state.meta.talents.blood_lord || 0) * 0.08) : 1;
   const gamblerBonus = (side === 'mine' && mutations.includes('gambler_pact') && state.usedAllInThisRound) ? 1.35 : 1;
-  const m = starMult(star) * extraScale * metaLvMult * bloodContractMult * gamblerBonus;
+  const chNum = state.chapter || 1;
+  const enemyChTable = { 1: 1.0, 2: 1.15, 3: 1.30, 4: 1.48, 5: 1.70 + Math.max(0, (state.stage || 1) - 1) * 0.05 };
+  const enemyChMult = side === 'enemy' ? (enemyChTable[chNum] || 1.75) : 1;
+  const m = starMult(star) * extraScale * metaLvMult * bloodContractMult * gamblerBonus * enemyChMult;
   const list = side === 'mine' ? state.myUnits : state.enemyUnits;
   const hp = Math.round(def.hp * m);
-  const atk = Math.round(def.atk * m);
-  const shield = Math.round((def.shield || 0) * m) + bonusShield;
+  let atk = Math.round(def.atk * m);
+  let shield = Math.round((def.shield || 0) * m) + bonusShield;
+  if (side === 'enemy' && state.altarAffix?.id === 'divine_echo') {
+    atk = Math.round(atk * 1.15);
+  }
+  if (side === 'enemy' && state.altarAffix?.id === 'pale_aurora') {
+    shield += 20;
+  }
 
   // 規則 1：同類型怪獸已存在 → 直接原地升星強化（滿 3★ 觸發古神化加冕）
   const existing = list.find(u => u.monId === monId && !u.phantom);
@@ -583,6 +592,7 @@ export function startRouletteRound() {
   state.isTripleBurst = false;
   state.pendingCounterShot = null;
   state.usedAllInThisRound = false;
+  state.aiShotPlayerThisRound = false;
   state.selectedUnitUid = null;
   state.turn = state.nextFirstTurn;
   state.myShotsThisTurn = 0;
@@ -781,6 +791,10 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
       finalDmg = Math.max(1, finalDmg - savedOg);
       spawnShock(W / 2, H * 0.80, '#fef08a', 130);
       spawnFloat(W / 2, H * 0.73, `🌟 守衡者代受 -${savedOg} 反噬！`, '#fef08a', 15);
+    }
+    if (affix === 'celestial_scales') {
+      finalDmg += 8;
+      spawnFloat(W / 2, H * 0.66, '⚖️ 最高席天秤威壓 +8 傷！', '#fca5a5', 14);
     }
     state.playerHp = Math.max(0, state.playerHp - finalDmg);
     if (state.playerHp > 0) addOldGodCharge(1);
@@ -992,8 +1006,9 @@ export function stepShotSequence(dt) {
   const fast = seq.isBurstShot;
   const isEnemyShot = seq.shooter === 'enemy';
   const isAimEnemy = seq.target === 'enemy';
+  const isAimPlayer = seq.target === 'mine' && isEnemyShot;
   const resolveT = seq.resolveT || (isEnemyShot ? 0.68 : (fast ? 0.82 : 1.30));
-  const endT = isAimEnemy
+  const endT = (isAimEnemy || isAimPlayer)
     ? ((seq.bullet === 'live' || seq.bullet === 'tide') ? 1.85 : 1.55)
     : (seq.bullet === 'live'
       ? (resolveT + 1.35)
@@ -1022,6 +1037,8 @@ export function stepShotSequence(dt) {
     seq.resolved = true;
     if (isAimEnemy) {
       resolveShootEnemy(seq.bullet);
+    } else if (isAimPlayer) {
+      resolveAiShootPlayer(seq.bullet);
     } else {
       resolveTriggerPull(seq.shooter, seq.bullet, seq.isBurstShot, seq.liveProbBefore, seq.remBefore, seq.remLiveBefore);
     }
@@ -1032,12 +1049,39 @@ export function stepShotSequence(dt) {
     const bullet = seq.bullet;
     const wasBurst = seq.isBurstShot;
     const wasAimEnemy = seq.target === 'enemy';
+    const wasAimPlayer = seq.target === 'mine' && shooter === 'enemy';
     state.shotSeq = null;
     state.busy = false;
     if (shooter === 'mine') {
       state.allIn = false;
       state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
       setTimeout(() => updateUI(), 620);
+    }
+
+    if (wasAimPlayer) {
+      if ((state.playerHp <= 0 || state.enemyHp <= 0) && onCheckStageEndCb) {
+        if (onCheckStageEndCb()) return;
+      }
+      const { remTotal, remLive } = getRemainingAmmo();
+      if (remTotal === 0 || (remTotal > 0 && remTotal === remLive)) {
+        state.nextFirstTurn = (bullet === 'live' || bullet === 'tide') ? 'enemy' : 'mine';
+        if (onBeginBattleCb) onBeginBattleCb();
+        return;
+      }
+      if (bullet === 'live' || bullet === 'tide') {
+        state.turn = 'enemy';
+        state.aiTimer = 0.55;
+        updateUI();
+        return;
+      }
+      state.enemyPassed = true;
+      if (state.myPassed) {
+        if (onBeginBattleCb) onBeginBattleCb();
+      } else {
+        state.turn = 'mine';
+        updateUI();
+      }
+      return;
     }
 
     if (wasAimEnemy) {
@@ -1445,14 +1489,102 @@ export function passGun(who = 'mine') {
   updateUI();
 }
 
+function aiShootPlayerTrigger() {
+  if (state.phase !== 'ROULETTE' || state.turn !== 'enemy' || state.busy || state.shotSeq) return;
+  const { remTotal: remBefore, remLive: remLiveBefore } = getRemainingAmmo();
+  if (remBefore <= 0) return;
+  state.busy = true;
+  state.aiShotPlayerThisRound = true;
+  const bullet = state.chambers[state.chamberIdx];
+  state.shotSeq = {
+    shooter: 'enemy',
+    target: 'mine',
+    bullet,
+    isBurstShot: false,
+    remBefore,
+    remLiveBefore,
+    liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
+    t: 0,
+    resolveT: 0.96,
+    resolved: false,
+    ticksDone: 0,
+    hb2Played: false,
+    cockPlayed: false,
+    qte: null
+  };
+  SFX.hammerCock();
+  showEnemyBubble('🎯 看穿實彈了——這一槍直接送你上路！', 2200);
+  setLog('⚠️ 對手調轉槍口發動【指槍決鬥】，鎖定了你！');
+  updateUI();
+}
+
+function resolveAiShootPlayer(bullet) {
+  const { W, H } = viewport;
+  state.chamberIdx += 1;
+  state.cylTargetAngle += Math.PI / 3;
+
+  if (bullet === 'live' || bullet === 'tide') {
+    SFX.bangLoud();
+    state.shake = 1.35;
+    state.flashColor = '#ef4444';
+    state.flashAlpha = 0.28;
+    state.bloodVignette = Math.max(state.bloodVignette, 0.85);
+    let dmg = state.chapter >= 5 ? 28 : (state.chapter === 4 ? 24 : 20);
+    if (state.oldGod?.active && !state.oldGod.shieldUsedThisRound) {
+      state.oldGod.shieldUsedThisRound = true;
+      state.oldGod.attackFlash = 0.8;
+      const savedOg = Math.round(dmg * 0.5);
+      dmg = Math.max(1, dmg - savedOg);
+      spawnFloat(W / 2, H * 0.78, `🌟 守衡者代受 -${savedOg}！`, '#fef08a', 15);
+    }
+    state.playerHp = Math.max(0, state.playerHp - dmg);
+    triggerSummonerAnim('enemy', 'shoot', 1.15);
+    triggerSummonerAnim('mine', 'hit', 1.25);
+    // 震碎我方 50% 護盾
+    state.myUnits.forEach(u => {
+      if (u.hp > 0 && (u.shield || 0) > 0) {
+        u.shield = Math.floor(u.shield * 0.5);
+        u.hitFlash = 1;
+        spawnShieldBurst(u.homeX, u.homeY, true);
+      }
+    });
+    spawnBeam(W / 2, H * 0.22, W / 2, H * 0.80, '#ef4444', '#fde047', 16, 0.36, 'laser');
+    spawnBurst(W / 2, H * 0.76, '#ef4444', 44);
+    spawnShock(W / 2, H * 0.76, '#ef4444', 165);
+    spawnFloat(W / 2, H * 0.70, `🎯 對手決鬥命中 -${dmg} HP！`, '#fca5a5', 22);
+    setLog(`💥 對手指槍決鬥命中！重創你 -${dmg} HP 並震碎我方半盾，對手保留回合！`);
+  } else {
+    SFX.dryClick();
+    triggerSummonerAnim('enemy', 'blank', 0.9);
+    const pool = (state.roster && state.roster.length > 0) ? state.roster : [{ id: 'golem', star: 1, mutations: [] }];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    spawnMonster('mine', pick.id, 1, 1, 0, pick.mutations || []);
+    spawnFloat(W / 2, H * 0.28, '💨 對手決鬥空彈失手！免費送我方召怪', '#6ee7b7', 17);
+    setLog('💨 對手指槍決鬥開出空彈！強制交槍並免費替我方召喚 1 隻怪獸！');
+  }
+  updateUI();
+}
+
 export function runAiRoulette() {
   if (state.phase !== 'ROULETTE' || state.turn !== 'enemy' || state.busy || state.shotSeq || state.pendingCounterShot) return;
+  const { remTotal, remLive } = getRemainingAmmo();
+  const liveProb = remTotal > 0 ? remLive / remTotal : 1;
+
+  // Ch3 後半～Ch5 高階 AI：實彈率 ≥ 60% 時會主動反手「指槍決鬥」射擊玩家！
+  const canAiDuel = (state.chapter >= 4 || (state.chapter === 3 && (state.stage || 1) >= 3)) &&
+    !state.aiShotPlayerThisRound && remTotal > 0 && liveProb >= 0.60;
+  if (canAiDuel) {
+    const duelChance = liveProb >= 0.99 ? 0.85 : (state.chapter >= 5 ? 0.65 : (state.chapter === 4 ? 0.50 : 0.35));
+    if (Math.random() < duelChance) {
+      aiShootPlayerTrigger();
+      return;
+    }
+  }
+
   if (state.enemyShotsThisTurn === 0) {
     pullSelfTrigger('enemy');
     return;
   }
-  const { remTotal, remLive } = getRemainingAmmo();
-  const liveProb = remTotal > 0 ? remLive / remTotal : 1;
   const greed = state.stageSpec.aiGreed || 0.45;
   const isCh1Stage1Early = state.chapter === 1 && state.stage === 1 && (state.roundNum || 1) <= 2;
   const maxAiShots = isCh1Stage1Early ? 2 : 3;
