@@ -1,3 +1,4 @@
+import { FORBIDDEN_MUTATIONS } from './forbidden.js?v=21.0';
 // 養成系統核心資料：9 種古神異變器官（含第 2 章專屬 3 種）、3★ 古神化稱號與第 3 格解鎖、4 條召喚師血脈天賦、怪獸解鎖與永久升級表
 
 export const MUTATIONS = {
@@ -122,6 +123,8 @@ export const MUTATIONS = {
 export const MUTATION_LIST = Object.values(MUTATIONS);
 
 /** 取得當前章節可用的古神異變池 */
+Object.assign(MUTATIONS, FORBIDDEN_MUTATIONS);
+
 export function getMutationsForChapter(chapter = 1) {
   return MUTATION_LIST.filter(m => !m.chapterOnly || m.chapterOnly === chapter);
 }
@@ -213,7 +216,10 @@ export const MONSTER_UNLOCK_COSTS = {
   fallen_seraph: 95,
   abyss_anchor: 50,
   abyss_jelly: 70,
-  leviathan: 100
+  leviathan: 100,
+  ash_hound: 0,
+  eclipse_automaton: 0,
+  pale_arbiter: 0
 };
 
 export function getMonsterLevelMult(lv = 1) {

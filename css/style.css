@@ -6746,3 +6746,322 @@ body {
   0%, 100% { transform: translate3d(-50%, 0, 0) scale(1); }
   50% { transform: translate3d(-50%, 0, 0) scale(1.05); }
 }
+
+
+/* =========================================================
+   v21.0 禁忌異變金框卡、18 枚稱號系統與解鎖通知橫幅
+   ========================================================= */
+.campaign-title-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(24, 18, 10, 0.92), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fef3c7;
+  cursor: pointer;
+}
+.ctb-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.ctb-empty {
+  color: #94a3b8;
+  font-weight: 600;
+}
+.ctb-extra {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+}
+.ctb-right {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+/* 天賦／稱號雙分頁切換條 */
+.talents-subbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tsb-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tsb-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(30, 20, 10, 0.95));
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fef3c7;
+}
+
+/* 3 格稱號裝備槽 */
+.title-slots-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 14, 24, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  margin-bottom: 10px;
+}
+.tsb-head {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.title-slots-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.title-slot {
+  min-height: 54px;
+  border-radius: 10px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  font-size: 11px;
+}
+.title-slot.filled {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.95));
+  border: 1.5px solid rgba(251, 191, 36, 0.75);
+  color: #fef3c7;
+  cursor: pointer;
+}
+.title-slot.empty {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  color: #94a3b8;
+}
+.title-slot.locked {
+  background: rgba(8, 11, 19, 0.85);
+  border: 1px solid rgba(71, 85, 105, 0.35);
+  color: #64748b;
+}
+.ts-ico { font-size: 15px; line-height: 1; }
+.ts-name { font-weight: 800; font-size: 11px; line-height: 1.2; }
+.ts-lbl { font-size: 10px; font-weight: 700; }
+
+.career-codex-strip {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+.career-codex-strip b { color: #fde68a; }
+
+.title-cat-sec { margin-bottom: 14px; }
+.tcs-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde68a;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+  padding-left: 4px;
+}
+.tcs-head span { color: #94a3b8; }
+
+.title-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  margin-bottom: 8px;
+}
+.title-card.unlocked {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.title-card.equipped {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(35, 24, 10, 0.92), rgba(15, 23, 42, 0.94));
+}
+.title-card.locked {
+  opacity: 0.84;
+}
+.tlc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tlc-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.tlc-passive {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  margin-bottom: 3px;
+  line-height: 1.4;
+}
+.tlc-cond {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+.tlc-mon-unlock {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5eead4;
+}
+.tlc-prog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tlc-prog-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.95);
+  overflow: hidden;
+}
+.tlc-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+.tlc-prog-txt {
+  font-size: 10px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.tlc-eq-btn {
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+}
+.tlc-lock-pill {
+  font-size: 10px;
+  color: #64748b;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* 祭壇金框「禁忌異變」卡 */
+.tarot-card.forbidden-card {
+  position: relative;
+  border: 2px solid #fbbf24 !important;
+  background: linear-gradient(160deg, rgba(42, 24, 6, 0.96), rgba(20, 8, 14, 0.97)) !important;
+}
+.tc-forb-ribbon {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  background: linear-gradient(90deg, #d97706, #fef08a, #d97706);
+  color: #1c1004;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tc-art.forbidden-art {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.28), rgba(15, 10, 16, 0.96));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tc-forb-glyph {
+  font-size: 32px;
+  line-height: 1;
+}
+.tc-title.forbidden-title {
+  color: #fef08a !important;
+}
+.tc-forb-cost {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fda4af;
+  background: rgba(159, 18, 57, 0.28);
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  border-radius: 6px;
+  padding: 2px 5px;
+  line-height: 1.25;
+}
+
+/* 稱號解鎖頂部橫幅通知 */
+.title-unlock-toast {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 120;
+  transform: translate3d(-50%, -22px, 0);
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(28, 18, 6, 0.96), rgba(12, 16, 28, 0.96));
+  border: 1.5px solid #fbbf24;
+  min-width: 240px;
+  max-width: 90%;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.title-unlock-toast.is-show {
+  transform: translate3d(-50%, 0, 0);
+  opacity: 1;
+}
+.tut-ico { font-size: 24px; line-height: 1; }
+.tut-kicker { font-size: 10px; font-weight: 800; color: #fbbf24; letter-spacing: 0.06em; }
+.tut-name { font-size: 14px; font-weight: 900; color: #ffffff; }
+.tut-extra { font-size: 11px; font-weight: 800; color: #5eead4; margin-top: 2px; }
+
+/* 真結局單次鎖定樣式 */
+.ec-choice-card.is-locked {
+  opacity: 0.52;
+  border-color: rgba(100, 116, 139, 0.38) !important;
+  cursor: not-allowed;
+}
+.ec-ep-ending-note {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5eead4;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(94, 234, 212, 0.34);
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}

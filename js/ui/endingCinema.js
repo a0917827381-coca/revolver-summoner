@@ -1,9 +1,9 @@
 // 第五章真結局：2.5D 互動電影劇院（雙結局專屬 CG ＋ Ken Burns 運鏡 ＋ 輕量 Canvas 粒子 ＋ 互動最後一槍）
 // 嚴格按需載入：平常不預載結局 CG，僅於觸發第五章真結局或圖鑑重播時載入；零 backdrop-filter、零 shadowBlur。
 
-import { state } from '../core/state.js?v=20.1';
-import { MONSTERS, starStr } from '../data/monsters.js?v=20.1';
-import { SFX } from '../core/audio.js?v=20.1';
+import { state, recordEndingUnlocked } from '../core/state.js?v=21.0';
+import { MONSTERS, starStr } from '../data/monsters.js?v=21.0';
+import { SFX } from '../core/audio.js?v=21.0';
 
 const ENDING_BRANCHES = {
   A: {
@@ -365,24 +365,32 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
     subTextEl.textContent = '扣下最後一槍之前，選擇世界的終局——';
     subTextEl.classList.add('is-visible');
 
+    const unlockedEndings = Array.isArray(state.meta?.unlockedEndings) ? state.meta.unlockedEndings : [];
+    const lockReplay = isReplay && unlockedEndings.length > 0;
+    const canA = !lockReplay || unlockedEndings.includes('A');
+    const canB = !lockReplay || unlockedEndings.includes('B');
+
     centerSlot.innerHTML = `
       <div class="ec-choice-panel">
-        <div class="ec-choice-kicker">FINAL CHAMBER · 命運抉擇</div>
-        <button type="button" class="ec-choice-card is-dawn" data-branch="A">
-          <div class="ec-cc-title">🌅 ${ENDING_BRANCHES.A.choiceTitle}</div>
-          <div class="ec-cc-desc">${ENDING_BRANCHES.A.choiceDesc}</div>
+        <div class="ec-choice-kicker">${isReplay ? 'ARCHIVE · 選擇已見證的真結局' : 'FINAL CHAMBER · 本輪命運定案（單次僅能擇一）'}</div>
+        <button type="button" class="ec-choice-card is-dawn ${canA ? '' : 'is-locked'}" data-branch="A" ${canA ? '' : 'disabled'}>
+          <div class="ec-cc-title">${canA ? '🌅' : '🔒'} ${ENDING_BRANCHES.A.choiceTitle}</div>
+          <div class="ec-cc-desc">${canA ? ENDING_BRANCHES.A.choiceDesc : '尚未見證：需透過輪迴再次通關第五章並選擇此結局'}</div>
         </button>
-        <button type="button" class="ec-choice-card is-throne" data-branch="B">
-          <div class="ec-cc-title">👑 ${ENDING_BRANCHES.B.choiceTitle}</div>
-          <div class="ec-cc-desc">${ENDING_BRANCHES.B.choiceDesc}</div>
+        <button type="button" class="ec-choice-card is-throne ${canB ? '' : 'is-locked'}" data-branch="B" ${canB ? '' : 'disabled'}>
+          <div class="ec-cc-title">${canB ? '👑' : '🔒'} ${ENDING_BRANCHES.B.choiceTitle}</div>
+          <div class="ec-cc-desc">${canB ? ENDING_BRANCHES.B.choiceDesc : '尚未見證：需透過輪迴再次通關第五章並選擇此結局'}</div>
         </button>
       </div>
     `;
 
-    centerSlot.querySelectorAll('.ec-choice-card').forEach(btn => {
+    centerSlot.querySelectorAll('.ec-choice-card:not([disabled])').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const bId = btn.dataset.branch;
+        if (!isReplay || unlockedEndings.length === 0) {
+          recordEndingUnlocked(bId);
+        }
         SFX.hammerCock();
         startFinalShotTrigger(ENDING_BRANCHES[bId]);
       });
@@ -524,7 +532,11 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
     subBox.classList.add('is-hidden');
     root.classList.add('is-epilogue');
 
-    const otherBranch = activeBranch.id === 'A' ? ENDING_BRANCHES.B : ENDING_BRANCHES.A;
+    const unlockedEndings = Array.isArray(state.meta?.unlockedEndings) ? state.meta.unlockedEndings : [];
+    const endingCount = unlockedEndings.length;
+    const endingHint = endingCount >= 2
+      ? '🌌 雙真結局制霸達成！限定 T3【蒼白守衡者・星塵遺影】已永久解鎖'
+      : `已見證真結局 ${Math.max(1, endingCount)}/2 · 輪迴再通第五章可解鎖另一條結局`;
     const rosterList = Array.isArray(state.roster) && state.roster.length > 0
       ? state.roster
       : (state.meta?.loadout || ['golem', 'archer', 'dragon']).map(id => ({ id, star: 1 }));
@@ -556,23 +568,12 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
         ${settlementNote ? `<div class="ec-ep-settle">${settlementNote}</div>` : ''}
         <div class="ec-squad-label">最終同行魔獸</div>
         <div class="ec-squad-row">${squadHtml}</div>
+        <div class="ec-ep-ending-note">${endingHint}</div>
         <div class="ec-ep-actions">
-          <button type="button" class="ec-btn-alt">🎬 觀看${otherBranch.badge}</button>
           <button type="button" class="ec-btn-primary">${finalBtnText}</button>
         </div>
       </div>
     `;
-
-    centerSlot.querySelector('.ec-btn-alt').addEventListener('click', (e) => {
-      e.stopPropagation();
-      SFX.click();
-      root.classList.remove('is-epilogue');
-      subBox.classList.remove('is-hidden');
-      bgCurrent.src = activeBranch.cg;
-      bgCurrent.classList.remove('is-fading-out');
-      bgNext.classList.remove('is-active', 'ken-burns-a', 'ken-burns-b');
-      startFinalShotTrigger(otherBranch);
-    });
 
     centerSlot.querySelector('.ec-btn-primary').addEventListener('click', (e) => {
       e.stopPropagation();

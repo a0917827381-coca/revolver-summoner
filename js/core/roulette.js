@@ -4,14 +4,15 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=20.1';
-import { MONSTERS, starMult } from '../data/monsters.js?v=20.1';
-import { getChapter } from '../data/chapters/index.js?v=20.1';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=20.1';
-import { SFX } from './audio.js?v=20.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=20.1';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=20.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=20.1';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=21.0';
+import { hasEquippedTitle } from '../data/titles.js?v=21.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=21.0';
+import { getChapter } from '../data/chapters/index.js?v=21.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=21.0';
+import { SFX } from './audio.js?v=21.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=21.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=21.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=21.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -204,6 +205,17 @@ export function blindEjectTrigger() {
   state.embers = Math.max(0, (state.embers || 0) - 2);
   addOldGodCharge(1);
   state.chambers[state.chamberIdx] = 'tide';
+  if (wasLive) {
+    const c = ensureCareer();
+    c.totalEjectLives = (c.totalEjectLives || 0) + 1;
+    saveMeta();
+    if (c.totalEjectLives >= 10) unlockTitle('chamber_trickster');
+    if (hasEquippedTitle(state.meta, 'chamber_trickster') && !state.stageFirstEjectHealDone) {
+      state.stageFirstEjectHealDone = true;
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 25);
+      spawnFloat(W / 2, H * 0.66, '🏅 改膛詭術師 +25 HP', '#fde68a', 16);
+    }
+  }
   SFX.hammerCock();
   SFX.cast();
   triggerSummonerAnim('mine', 'cast', 0.9);
@@ -293,7 +305,13 @@ function resolveShootEnemy(bullet) {
     state.shake = 1.35;
     state.flashColor = '#2dd4bf';
     state.flashAlpha = 0.32;
-    const dmg = 42;
+    const sniperBoost = hasEquippedTitle(state.meta, 'cold_sniper') ? 1.25 : 1;
+    const dmg = Math.round(42 * sniperBoost);
+    state.stageSnipeHits = (state.stageSnipeHits || 0) + 1;
+    const cSnp = ensureCareer();
+    if (state.stageSnipeHits > (cSnp.maxStageSnipeHits || 0)) { cSnp.maxStageSnipeHits = state.stageSnipeHits; saveMeta(); }
+    if (state.stageSnipeHits >= 3) unlockTitle('cold_sniper');
+    if (sniperBoost > 1) spawnFloat(W / 2, H * 0.34, '🏅 冷血神槍手 +25%', '#fde68a', 14);
     state.enemyHp = Math.max(0, state.enemyHp - dmg);
     triggerSummonerAnim('mine', 'shoot', 1.15);
     triggerSummonerAnim('enemy', 'hit', 1.25);
@@ -352,7 +370,13 @@ function resolveShootEnemy(bullet) {
     SFX.bangLoud();
     state.shake = 1.25;
     state.bloodVignette = 0.42;
-    const dmg = 32;
+    const sniperBoost = hasEquippedTitle(state.meta, 'cold_sniper') ? 1.25 : 1;
+    const dmg = Math.round(32 * sniperBoost);
+    state.stageSnipeHits = (state.stageSnipeHits || 0) + 1;
+    const cSnp = ensureCareer();
+    if (state.stageSnipeHits > (cSnp.maxStageSnipeHits || 0)) { cSnp.maxStageSnipeHits = state.stageSnipeHits; saveMeta(); }
+    if (state.stageSnipeHits >= 3) unlockTitle('cold_sniper');
+    if (sniperBoost > 1) spawnFloat(W / 2, H * 0.34, '🏅 冷血神槍手 +25%', '#fde68a', 14);
     state.enemyHp = Math.max(0, state.enemyHp - dmg);
     triggerSummonerAnim('mine', 'shoot', 1.1);
     triggerSummonerAnim('enemy', 'hit', 1.2);
@@ -427,6 +451,27 @@ function resolveShootEnemy(bullet) {
   updateUI();
 }
 
+
+function onPlayerBlankTitleHooks() {
+  const { W, H } = viewport;
+  const c = ensureCareer();
+  if ((state.runSelfBangs || 0) === 0 && (state.stats.blanks || 0) > (c.bestZeroBangBlanks || 0)) {
+    c.bestZeroBangBlanks = state.stats.blanks;
+    saveMeta();
+    if (c.bestZeroBangBlanks >= 8) unlockTitle('blank_god');
+  }
+  if (hasEquippedTitle(state.meta, 'blank_god') && !state.stageFirstBlankTriggered) {
+    state.stageFirstBlankTriggered = true;
+    state.embers = Math.min(3, (state.embers || 0) + 1);
+    spawnFloat(W / 2, H * 0.64, '🏅 空彈之神 +1 灰燼', '#fde68a', 15);
+  }
+  if (state.myRoundBlanks === 3) {
+    c.totalTripleBlanks = (c.totalTripleBlanks || 0) + 1;
+    saveMeta();
+    if (c.totalTripleBlanks >= 10) unlockTitle('fate_gambler');
+  }
+}
+
 export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield = 0, mutations = [], opts = {}) {
   const { W, H } = viewport;
   const def = MONSTERS[monId];
@@ -438,9 +483,20 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const enemyChMult = side === 'enemy' ? (enemyChTable[chNum] || 1.75) : 1;
   const m = starMult(star) * extraScale * metaLvMult * bloodContractMult * gamblerBonus * enemyChMult;
   const list = side === 'mine' ? state.myUnits : state.enemyUnits;
-  const hp = Math.round(def.hp * m);
+  let hp = Math.round(def.hp * m);
   let atk = Math.round(def.atk * m);
   let shield = Math.round((def.shield || 0) * m) + bonusShield;
+  if (side === 'mine') {
+    if (hasEquippedTitle(state.meta, 'throne_sovereign')) atk = Math.round(atk * 1.12);
+    if (hasEquippedTitle(state.meta, 'fate_gambler') && (state.myRoundBlanks || 0) >= 2) atk = Math.round(atk * 1.15);
+    if (hasEquippedTitle(state.meta, 'abyss_collector') && star >= 2) hp = Math.round(hp * 1.10);
+    if (Array.isArray(mutations) && mutations.includes('seventh_chamber') && ((state.stats?.bangs || 0) > 0 || state.usedAllInThisRound)) {
+      atk = Math.round(atk * 1.60);
+    }
+    if (Array.isArray(mutations) && mutations.includes('ember_overdrive')) {
+      shield = 0;
+    }
+  }
   if (side === 'enemy' && state.altarAffix?.id === 'divine_echo') {
     atk = Math.round(atk * 1.15);
   }
@@ -771,7 +827,10 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
   spawnShock(W / 2, victimSide === 'mine' ? H * 0.72 : H * 0.28, '#ef4444', 200);
 
   if (victimSide === 'mine') {
-    if (!isCounter) state.stats.bangs += 1;
+    if (!isCounter) {
+      state.stats.bangs += 1;
+      state.runSelfBangs = (state.runSelfBangs || 0) + 1;
+    }
     const lostEmber = Math.min(2, state.embers);
     state.embers = Math.max(0, state.embers - 2);
     // 第四章 2★ 覺醒：暗黑騎士【鐵壁先鋒】— 分攤 40% 實彈反噬傷害
@@ -795,6 +854,11 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     if (affix === 'celestial_scales') {
       finalDmg += 8;
       spawnFloat(W / 2, H * 0.66, '⚖️ 最高席天秤威壓 +8 傷！', '#fca5a5', 14);
+    }
+    if (hasEquippedTitle(state.meta, 'scarred_walker')) {
+      finalDmg = Math.max(1, Math.round(finalDmg * 0.75));
+      state.embers = Math.min(3, (state.embers || 0) + 1);
+      spawnFloat(W / 2, H * 0.62, '🏅 帶傷前行者 -25%傷 +1灰燼', '#fde68a', 14);
     }
     state.playerHp = Math.max(0, state.playerHp - finalDmg);
     if (state.playerHp > 0) addOldGodCharge(1);
@@ -1175,6 +1239,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      onPlayerBlankTitleHooks();
       addOldGodCharge(1);
       if (isCh4AwakeningActive()) {
         state.myUnits.forEach(u => {
@@ -1286,6 +1351,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     if (shooter === 'mine') {
       state.stats.blanks += 1;
       state.myRoundBlanks = (state.myRoundBlanks || 0) + 1;
+      onPlayerBlankTitleHooks();
       addOldGodCharge(1);
     // 第四章 2★ 覺醒：齒輪聖騎【發條蓄能】— 我方開出空彈自身護盾 +6
     if (isCh4AwakeningActive()) {

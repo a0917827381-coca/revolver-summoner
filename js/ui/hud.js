@@ -1,13 +1,15 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=20.1';
-import { renderTutorialHint } from '../core/tutorial.js?v=20.1';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=20.1';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=20.1';
-import { SFX } from '../core/audio.js?v=20.1';
-import { ICONS } from './icons.js?v=20.1';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=20.1';
-import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=20.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=21.0';
+import { renderTutorialHint } from '../core/tutorial.js?v=21.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=21.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=21.0';
+import { SFX } from '../core/audio.js?v=21.0';
+import { ICONS } from './icons.js?v=21.0';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=21.0';
+import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=21.0';
+import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=21.0';
+import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=21.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -644,7 +646,8 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
     if (onNextStage) onNextStage();
   };
 
-  const remRerolls = rerollsLeft === null ? (state.meta.talents.reroll_eye || 0) : rerollsLeft;
+  const titleBonusReroll = hasEquippedTitle(state.meta, 'loop_walker') ? 1 : 0;
+  const remRerolls = rerollsLeft === null ? ((state.meta.talents.reroll_eye || 0) + titleBonusReroll) : rerollsLeft;
 
   el.overlay.classList.add('altar-mode');
   const bgLayer = document.createElement('div');
@@ -676,6 +679,29 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
   const tarotGrid = document.createElement('div');
   tarotGrid.className = 'tarot-grid';
 
+  // v21.0 金框「禁忌異變」稀缺檢定（整輪最多出現一次，亮出後跳過或重骰即永久消失）
+  let forbiddenSlotIdx = -1;
+  let forbiddenMut = null;
+  const forbBonus = hasEquippedTitle(state.meta, 'forbidden_pact') ? 0.12 : 0;
+  const forbGuaranteed = (state.meta.loop || 0) >= 2;
+  if (shouldOfferForbidden(state.stage, state.runForbiddenOffered, forbBonus, forbGuaranteed)) {
+    const eligibleIndices = [];
+    state.roster.forEach((cur, idx) => {
+      const mList = cur.mutations || [];
+      if (mList.length < getMaxMutationSlots(cur.star)) eligibleIndices.push(idx);
+    });
+    if (eligibleIndices.length > 0) {
+      const pickedIdx = eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)];
+      const owned = state.roster[pickedIdx].mutations || [];
+      const cand = drawForbiddenMutation(owned);
+      if (cand) {
+        forbiddenSlotIdx = pickedIdx;
+        forbiddenMut = cand;
+        state.runForbiddenOffered = true;
+      }
+    }
+  }
+
   state.roster.forEach((cur, tIdx) => {
     const def = MONSTERS[cur.id];
     cur.mutations = cur.mutations || [];
@@ -698,7 +724,37 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
 
     const card = document.createElement('button');
 
-    if (offerMutation) {
+    if (tIdx === forbiddenSlotIdx && forbiddenMut) {
+      const fMut = forbiddenMut;
+      card.className = 'tarot-card mut-card forbidden-card';
+      card.innerHTML = `
+        <div class="tc-forb-ribbon">禁忌 · 僅此一次</div>
+        <div class="tc-who">
+          <span class="tc-tier">${tierLabels[tIdx]}</span>
+          <span class="tc-mon">${def.name}</span>
+        </div>
+        <div class="tc-art forbidden-art">
+          <div class="tc-forb-glyph">${fMut.icon}</div>
+          <img class="tc-mon-badge" src="${def.parts.head}" alt="${def.name}" onerror="this.style.display='none';" />
+        </div>
+        <div class="tc-title forbidden-title">${fMut.name}</div>
+        <div class="tc-desc">${fMut.desc}</div>
+        <div class="tc-forb-cost">${fMut.costDesc}</div>
+        ${dotsHtml}
+      `;
+      card.addEventListener('click', () => {
+        if (altarPicked) return;
+        cur.mutations.push(fMut.id);
+        state.runForbiddenEquipped = true;
+        recordCareerMutation(fMut.id);
+        if (fMut.onEquipPenalty?.maxHpDelta) {
+          state.playerMaxHp = Math.max(40, state.playerMaxHp + fMut.onEquipPenalty.maxHpDelta);
+          state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
+        }
+        SFX.finisher();
+        finishAltar();
+      });
+    } else if (offerMutation) {
       let pool = availMuts;
       if (state.chapter === 2 && !offeredCh2Mut) {
         const ch2Avail = availMuts.filter(m => m.chapterOnly === 2);
@@ -729,6 +785,7 @@ export function showRosterUpgrade(onNextStage, rerollsLeft = null, washNotice = 
       card.addEventListener('click', () => {
         if (altarPicked) return;
         cur.mutations.push(mut.id);
+        recordCareerMutation(mut.id);
         SFX.upgrade();
         finishAltar();
       });
@@ -1412,7 +1469,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=20.1`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=21.0`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
@@ -1509,3 +1566,46 @@ export function showChapterClearScreen({
     };
   }
 }
+
+
+// ===== v21.0 稱號解鎖金色橫幅通知 =====
+const titleToastQueue = [];
+let titleToastBusy = false;
+
+export function showTitleUnlockToast(titleDef) {
+  if (!titleDef) return;
+  titleToastQueue.push(titleDef);
+  if (!titleToastBusy) flushTitleToast();
+}
+
+function flushTitleToast() {
+  if (titleToastQueue.length === 0) {
+    titleToastBusy = false;
+    return;
+  }
+  titleToastBusy = true;
+  const def = titleToastQueue.shift();
+  const host = document.getElementById('overlay')?.parentElement || document.body;
+  const toast = document.createElement('div');
+  toast.className = 'title-unlock-toast';
+  const extra = def.unlockMonsterLabel ? `<div class="tut-extra">🔓 解鎖 ${def.unlockMonsterLabel}</div>` : '';
+  toast.innerHTML = `
+    <div class="tut-ico">${def.icon || '🏅'}</div>
+    <div class="tut-body">
+      <div class="tut-kicker">稱號解鎖 · +${def.rewardSouls || 0} 鎮魂幣</div>
+      <div class="tut-name">【${def.name}】</div>
+      ${extra}
+    </div>
+  `;
+  host.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('is-show'));
+  setTimeout(() => {
+    toast.classList.remove('is-show');
+    setTimeout(() => {
+      toast.remove();
+      flushTitleToast();
+    }, 320);
+  }, 3200);
+}
+
+setTitleToastHandler(showTitleUnlockToast);

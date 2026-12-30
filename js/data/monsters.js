@@ -250,6 +250,52 @@ export const MONSTERS = {
     ]
   },
 
+  // ===== v21.0 稱號限定特殊召喚獸（T1 / T2 / T3）=====
+  ash_hound: {
+    id: 'ash_hound', tier: 1, icon: '🔥', name: '灰燼幽犬・六膛獵手', color: '#f97316', accent: '#fde68a',
+    hp: 46, atk: 18, shield: 10, special: 'ash_hound', titleExclusive: true,
+    trait: '🏅稱號限定：破盾穿甲＋空彈愈多攻愈狂',
+    rigStyle: 'beast',
+    sprite: 'assets/chibi/ash_hound.png',
+    parts: makeChibiParts('ash_hound'),
+    awakening: { name: '六膛追獵', desc: '第四章 2★ 覺醒：每次開出空彈，本戰永久獲得 +12% 破甲攻勢' },
+    skills: [
+      { name: '灰燼破盾爪', desc: '高速撕裂單體，對護盾目標傷害 +60% 並附加灼燒' },
+      { name: '雙肩六膛齊射', desc: '擊碎護盾並對主目標＋隨機 1 敵射出雙發穿透火彈' },
+      { name: '🔥 焚城獵魂六連擊', desc: '清光主目標護盾＋按本輪空彈數連射穿透火彈＋全隊 +10 盾' }
+    ]
+  },
+
+  eclipse_automaton: {
+    id: 'eclipse_automaton', tier: 2, icon: '⚙️', name: '日蝕左輪魔偶・零號', color: '#eab308', accent: '#fef08a',
+    hp: 62, atk: 24, shield: 16, special: 'eclipse_automaton', titleExclusive: true,
+    trait: '🏅稱號限定：空彈充能→開戰穿透連射',
+    rigStyle: 'heavy',
+    sprite: 'assets/chibi/eclipse_automaton.png',
+    parts: makeChibiParts('eclipse_automaton'),
+    awakening: { name: '零號超頻', desc: '第四章 2★ 覺醒：開戰直接依本輪空彈次數追加等量真實流彈' },
+    skills: [
+      { name: '日蝕雙槍點射', desc: '雙臂左輪連射 2 發高穿光彈，命中附帶 8 點真實傷害' },
+      { name: '核心彈巢過載', desc: '消耗充能連射 3 發穿透光彈，貫穿護盾直擊敵方前排' },
+      { name: '⚙️ 終焉日蝕彈幕', desc: '【全體】雙臂砲火覆蓋全場＋每發空彈額外追加穿透 Boss 傷害' }
+    ]
+  },
+
+  pale_arbiter: {
+    id: 'pale_arbiter', tier: 3, icon: '🌌', name: '蒼白守衡者・星塵遺影', color: '#2dd4bf', accent: '#fde68a',
+    hp: 86, atk: 36, shield: 24, isAoe: true, special: 'pale_arbiter', titleExclusive: true,
+    trait: '🏅稱號限定：舊神入隊・全體星塵盾＋雙魔增幅',
+    rigStyle: 'dragon',
+    sprite: 'assets/chibi/pale_arbiter.png',
+    parts: makeChibiParts('pale_arbiter'),
+    awakening: { name: '星塵天平', desc: '第四章 2★ 覺醒：開戰全隊 +18 護盾，且本戰雙魔合擊傷害額外 +30%' },
+    skills: [
+      { name: '極光衡斷槍', desc: '【全體】青金槍芒橫掃敵全場＋全隊 +14 護盾' },
+      { name: '星塵審判降臨', desc: '【全體】極光星雨貫穿敵全場＋穿透 Boss 18 傷＋回復召喚師 10 HP' },
+      { name: '🌌 蒼白終律・萬象歸衡', desc: '【全體】青金審判光柱無視護盾重創全場＋Boss 28 真傷＋全隊 +22 盾' }
+    ]
+  },
+
   // ===== 中實彈血祭反噬怪 =====
   blood: {
     id: 'blood', tier: 0, icon: '👹', name: '血刃小鬼', color: '#f43f5e', accent: '#fda4af',
@@ -267,9 +313,9 @@ export const MONSTERS = {
 };
 
 export const TIER_POOLS = [
-  ['golem', 'wolf', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor'],
-  ['vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun', 'abyss_jelly'],
-  ['dragon', 'titan', 'reaper', 'permafrost_mech', 'fallen_seraph', 'leviathan']
+  ['golem', 'wolf', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor', 'ash_hound'],
+  ['vampire', 'archer', 'bomber', 'ice_inquisitor', 'crimson_nun', 'abyss_jelly', 'eclipse_automaton'],
+  ['dragon', 'titan', 'reaper', 'permafrost_mech', 'fallen_seraph', 'leviathan', 'pale_arbiter']
 ];
 
 export function getMonsterSkill(monId, star = 1) {

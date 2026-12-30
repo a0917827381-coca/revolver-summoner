@@ -1,16 +1,17 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=20.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=20.1';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=20.1';
-import { SFX } from './audio.js?v=20.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=20.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=20.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=20.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=20.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=20.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=20.1';
-import { markTutStepDone } from './tutorial.js?v=20.1';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=21.0';
+import { hasEquippedTitle } from '../data/titles.js?v=21.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=21.0';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=21.0';
+import { SFX } from './audio.js?v=21.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=21.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=21.0';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=21.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=21.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=21.0';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=21.0';
+import { markTutStepDone } from './tutorial.js?v=21.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -207,6 +208,14 @@ export function triggerBattleBlock() {
   if (isCounter) {
     // 🔥 破綻彈反：減傷 75%，減免的傷害在命中瞬間 100% 直接反傷給破綻敵怪 ＋ 友軍 +15 護盾 ＋ 灰燼 +1
     state.embers = Math.min(3, (state.embers || 0) + 1);
+    state.stageParries = (state.stageParries || 0) + 1;
+    const cPar = ensureCareer();
+    if (state.stageParries > (cPar.maxStageParries || 0)) { cPar.maxStageParries = state.stageParries; saveMeta(); }
+    if (state.stageParries >= 3) unlockTitle('iron_parry');
+    if (hasEquippedTitle(state.meta, 'iron_parry')) {
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10);
+      spawnFloat(bx, by - 92, '🏅 鋼鐵彈反者 +10 HP', '#fde68a', 15);
+    }
     if (a.isAoe) {
       state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 15; });
     } else if (a.targetUnit && a.targetUnit.hp > 0) {
@@ -372,6 +381,57 @@ export function executeSnipeShot(snipe) {
 }
 
 export function beginBattle() {
+  // v21.0 開戰稱號與禁忌異變觸發
+  if (hasEquippedTitle(state.meta, 'beast_lord')) {
+    let anyShielded = false;
+    state.myUnits.forEach(u => {
+      if (u.hp > 0 && !u.mutations?.includes('ember_overdrive')) {
+        u.shield = (u.shield || 0) + 8;
+        anyShielded = true;
+      }
+    });
+    if (anyShielded) spawnFloat(viewport.W / 2, viewport.H * 0.62, '🏅 百獸之主 全隊 +8 盾', '#fde68a', 14);
+  }
+  const hasPaleArbiter = state.myUnits.some(u => u.hp > 0 && u.monId === 'pale_arbiter');
+  if (hasPaleArbiter) {
+    state.myUnits.forEach(u => {
+      if (u.hp > 0 && !u.mutations?.includes('ember_overdrive')) u.shield = (u.shield || 0) + 18;
+    });
+    spawnFloat(viewport.W / 2, viewport.H * 0.58, '🌌 守衡者星塵壁壘 全隊 +18 盾', '#5eead4', 15);
+  }
+  const phantomsToAdd = [];
+  state.myUnits.forEach(u => {
+    if (u.hp <= 0 || u.phantom) return;
+    if (u.mutations?.includes('eclipse_fang')) {
+      state.playerHp = Math.max(1, state.playerHp - 10);
+      spawnFloat(viewport.W / 2, viewport.H * 0.74, '🩸 日蝕之牙獻祭 -10 HP', '#fb7185', 14);
+    }
+    if (u.mutations?.includes('mirror_echo') && !u.mirrorSpawnedThisRound) {
+      u.mirrorSpawnedThisRound = true;
+      phantomsToAdd.push({
+        ...u,
+        uid: `${u.uid}_echo_${Date.now()}_${Math.random()}`,
+        name: `${u.name}·幻影`,
+        maxHp: Math.max(10, Math.round(u.maxHp * 0.55)),
+        hp: Math.max(10, Math.round(u.maxHp * 0.55)),
+        atk: Math.max(4, Math.round(u.atk * 0.55)),
+        shield: 0,
+        phantom: true,
+        mutations: ['mirror_echo']
+      });
+    }
+  });
+  if (phantomsToAdd.length > 0) {
+    phantomsToAdd.forEach(p => state.myUnits.push(p));
+    layoutUnits();
+    spawnFloat(viewport.W / 2, viewport.H * 0.54, '🪞 鏡界殘響・幻影降臨！', '#38bdf8', 15);
+  }
+  // v21.0 禁忌異變「第七膛・命運悖論」：登場額外塞入 1 次免費先手攻擊
+  state.myUnits.forEach(u => {
+    if (u.hp > 0 && !u.phantom && u.mutations?.includes('seventh_chamber') && !u.injuredStun) {
+      state.battleQueue.unshift(u);
+    }
+  });
   state.phase = 'BATTLE';
   state.selectedUnitUid = null;
   state.battleWeakpoint = null;
@@ -598,6 +658,7 @@ function endOfRoundCleanup() {
     u.frostbite = false;
     u.overheated = false;
     u.fervor = false;
+    u.mirrorSpawnedThisRound = false;
   });
   layoutUnits();
 }
@@ -732,6 +793,10 @@ export function stepBattle(dt) {
         if (cand) {
           linkPartner = cand;
           state.soulLink.triggered = true;
+          const cSl = ensureCareer();
+          cSl.totalSoulLinks = (cSl.totalSoulLinks || 0) + 1;
+          saveMeta();
+          if (cSl.totalSoulLinks >= 15) unlockTitle('soul_resonator');
           skillName = `⚡ 雙魔合擊・${next.name}×${cand.name}`;
         }
       }
@@ -1240,7 +1305,9 @@ function resolveMonsterStrike(u, anim) {
     const isCounter = !!anim.blockQte.isWeakpointCounter;
     if (anim.blockQte.blocked) {
       const rawDmg = dmg;
-      dmg = Math.max(1, Math.round(rawDmg * (isCounter ? 0.25 : 0.40)));
+      const ironBonus = hasEquippedTitle(state.meta, 'iron_parry') ? 0.10 : 0;
+      const takeRatio = isCounter ? Math.max(0.10, 0.25 - ironBonus) : Math.max(0.20, 0.40 - ironBonus);
+      dmg = Math.max(1, Math.round(rawDmg * takeRatio));
       const reducedDmg = Math.max(1, rawDmg - dmg);
       if (isCounter && u && u.hp > 0) {
         // 🔥 破綻彈反：將減免掉的傷害直接 100% 反傷給攻擊的破綻敵怪！
@@ -1355,6 +1422,21 @@ function resolveMonsterStrike(u, anim) {
 
     hitTargets.forEach((target) => {
       let effectiveDmg = target.vuln ? Math.round(dmg * 1.5) : dmg;
+      if (isMine) {
+        if (hasEquippedTitle(state.meta, 'clutch_miracle') && (state.playerHp / Math.max(1, state.playerMaxHp)) < 0.35) {
+          effectiveDmg = Math.round(effectiveDmg * 1.25);
+        }
+        if (hasEquippedTitle(state.meta, 'shield_breaker') && (target.shield || 0) > 0) {
+          effectiveDmg = Math.round(effectiveDmg * 1.30);
+        }
+        if (u.monId === 'ash_hound') {
+          const blankBonus = 1 + Math.min(0.6, (state.myRoundBlanks || 0) * 0.12);
+          effectiveDmg = Math.round(effectiveDmg * ((target.shield || 0) > 0 ? 1.60 : 1.0) * blankBonus);
+        }
+      }
+      if (target.mutations?.includes('mirror_echo')) {
+        effectiveDmg = Math.round(effectiveDmg * 1.20);
+      }
       const hadShieldBefore = (target.shield || 0) > 0;
       if (!isMine && state.chapter >= 5 && star >= 2 && hadShieldBefore) {
         const shaved = Math.ceil(target.shield * 0.5);
@@ -1379,7 +1461,28 @@ function resolveMonsterStrike(u, anim) {
       }
 
       const totalPool = target.hp + (target.shield || 0);
-      damageUnit(target, effectiveDmg);
+      if (isMine && u.mutations?.includes('eclipse_fang')) {
+        target.hp = Math.max(0, target.hp - effectiveDmg);
+        target.hitFlash = 1;
+        spawnBurst(target.homeX, target.homeY, '#f43f5e', 20);
+        spawnFloat(target.homeX, target.homeY - 48, `-${effectiveDmg}`, '#fb7185', 24);
+        const vamp = Math.max(1, Math.round(effectiveDmg * 0.50));
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + vamp);
+        spawnFloat(W / 2, H * 0.72, `🩸 日蝕吸血 +${vamp}`, '#fda4af', 14);
+      } else {
+        damageUnit(target, effectiveDmg);
+      }
+      if (isMine && hadShieldBefore && (target.shield || 0) <= 0) {
+        state.stageShieldBreaks = (state.stageShieldBreaks || 0) + 1;
+        const cSb = ensureCareer();
+        if (state.stageShieldBreaks > (cSb.maxStageShieldBreaks || 0)) { cSb.maxStageShieldBreaks = state.stageShieldBreaks; saveMeta(); }
+        if (state.stageShieldBreaks >= 4) unlockTitle('shield_breaker');
+      }
+      if (isMine && target.hp <= 0 && u.mutations?.includes('eclipse_fang')) {
+        const gain = Math.max(3, Math.round(u.atk * 0.15));
+        u.atk += gain;
+        spawnFloat(u.homeX, u.homeY - 58, `🩸 日蝕噬魂 +${gain}攻`, '#f43f5e', 14);
+      }
 
       // 🌙 冥界死神王 ★2/★3「死兆處決」：低血線直接秒殺！
       if (u.monId === 'reaper' && star >= 2 && !anim.isBetrayal && target.hp > 0) {
@@ -1593,7 +1696,15 @@ function damageUnit(u, amount) {
     dmg -= ab;
     spawnShieldBurst(u.homeX, u.homeY, shattered);
   }
-  u.hp = Math.max(0, u.hp - dmg);
+  if (u.side === 'mine' && !u.phantom && u.hp - dmg <= 0 && hasEquippedTitle(state.meta, 'flawless_summoner') && !state.stageUndyingUsed) {
+    state.stageUndyingUsed = true;
+    u.hp = 1;
+    if (!u.mutations?.includes('ember_overdrive')) u.shield = (u.shield || 0) + 15;
+    spawnShieldBurst(u.homeX, u.homeY, true);
+    spawnFloat(u.homeX, u.homeY - 68, '🏅 無瑕鎮魂師 鎖血+15盾！', '#fde68a', 15);
+  } else {
+    u.hp = Math.max(0, u.hp - dmg);
+  }
   u.hitFlash = 1;
   spawnBurst(u.homeX, u.homeY, u.color, 18);
   spawnBurst(u.homeX, u.homeY, '#1e1b4b', 10);
@@ -1628,6 +1739,7 @@ function cleanupDead() {
   const handleDeaths = (list, oppList, isMineSide) => {
     const dead = list.filter(u => u.hp <= 0);
     const alive = list.filter(u => u.hp > 0);
+    if (isMineSide && dead.length > 0) state.stageMonsterDeaths = (state.stageMonsterDeaths || 0) + dead.filter(x => !x.phantom).length;
     dead.forEach(u => {
       if (state.focusEnemyUid === u.uid) state.focusEnemyUid = null;
       spawnSkeletalDebris(u);
@@ -1769,6 +1881,27 @@ export function finalizeStageEnd(outcome) {
       void pBar.offsetWidth;
       pBar.classList.add('hp-healed-pulse');
     }
+    const cWin = ensureCareer();
+    cWin.totalWins = (cWin.totalWins || 0) + 1;
+    saveMeta();
+    if (hasEquippedTitle(state.meta, 'dawn_witness')) {
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 8);
+    }
+    if (state.stage === 6) {
+      if ((state.playerHp / Math.max(1, state.playerMaxHp)) <= 0.15) unlockTitle('clutch_miracle');
+      if ((state.stageMonsterDeaths || 0) === 0) unlockTitle('flawless_summoner');
+      if (state.runForbiddenEquipped) unlockTitle('forbidden_pact');
+      if ((state.runSelfBangs || 0) >= 3) {
+        cWin.maxSelfBangsCleared = Math.max(cWin.maxSelfBangsCleared || 0, state.runSelfBangs);
+        saveMeta();
+        unlockTitle('scarred_walker');
+      }
+      if ((state.meta.loop || 0) >= 1 && state.chapter === 5) {
+        cWin.clearedLoops = Math.max(cWin.clearedLoops || 0, state.meta.loop);
+        saveMeta();
+        unlockTitle('loop_walker');
+      }
+    }
     unlockNextStage(state.chapter, state.stage);
     state.selectedStartStage = getMaxUnlockedStage(state.chapter);
     saveBestStage();
@@ -1830,6 +1963,7 @@ export function finalizeStageEnd(outcome) {
         const ev = drawNarrativeEvent(state.chapter, state.seenEvents || []);
         state.seenEvents = state.seenEvents || [];
         if (ev && !state.seenEvents.includes(ev.id)) state.seenEvents.push(ev.id);
+        if (ev) recordCareerEvent(ev.id);
         showNarrativeEvent(ev, () => showRosterUpgrade(onNextStageCb));
         return;
       }

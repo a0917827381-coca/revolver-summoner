@@ -1,3 +1,5 @@
+import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=21.0';
+
 // 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
 
 const SAVE_KEY = 'revolver_summoner_save_v1';
@@ -18,8 +20,28 @@ const DEFAULT_META = {
   unlockedCh3: false,
   unlockedCh4: false,
   unlockedCh5: false,
-  unlockedStages: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }
+  unlockedStages: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
+  loop: 0,
+  unlockedTitles: [],
+  equippedTitles: [],
+  unlockedEndings: [],
+  career: {
+    totalWins: 0,
+    bestZeroBangBlanks: 0,
+    maxStageSnipeHits: 0,
+    totalTripleBlanks: 0,
+    totalEjectLives: 0,
+    maxSelfBangsCleared: 0,
+    maxStageParries: 0,
+    totalSoulLinks: 0,
+    maxStageShieldBreaks: 0,
+    seenMutations: [],
+    seenEvents: [],
+    clearedLoops: 0
+  }
 };
+
+const DEFAULT_CAREER = DEFAULT_META.career;
 
 function normalizeUnlockedChapters(rawMeta = {}) {
   const set = new Set([1]);
@@ -136,6 +158,16 @@ export const state = {
   floats: [],
   // Run stats & Meta Progression
   stats: { wins: 0, blanks: 0, bangs: 0, allIns: 0 },
+  runForbiddenOffered: false,
+  runForbiddenEquipped: false,
+  runSelfBangs: 0,
+  stageParries: 0,
+  stageShieldBreaks: 0,
+  stageSnipeHits: 0,
+  stageFirstBlankTriggered: false,
+  stageFirstEjectHealDone: false,
+  stageUndyingUsed: false,
+  stageMonsterDeaths: 0,
   seenEvents: [],
   bossPanicTriggered: false,
   nextStagePenalty: null,
@@ -177,6 +209,27 @@ export function loadMeta() {
             });
             if (parsed.unlockedCh2 && (out[1] || 1) < 6) out[1] = 6;
             return out;
+          })(),
+          loop: Math.max(0, Math.floor(Number(parsed.loop) || 0)),
+          unlockedTitles: Array.isArray(parsed.unlockedTitles) ? Array.from(new Set(parsed.unlockedTitles)) : [],
+          equippedTitles: Array.isArray(parsed.equippedTitles) ? Array.from(new Set(parsed.equippedTitles)) : [],
+          unlockedEndings: Array.isArray(parsed.unlockedEndings) ? Array.from(new Set(parsed.unlockedEndings.filter(x => x === 'A' || x === 'B'))) : [],
+          career: (() => {
+            const c = parsed.career && typeof parsed.career === 'object' ? parsed.career : {};
+            return {
+              totalWins: Number(c.totalWins) || 0,
+              bestZeroBangBlanks: Number(c.bestZeroBangBlanks) || 0,
+              maxStageSnipeHits: Number(c.maxStageSnipeHits) || 0,
+              totalTripleBlanks: Number(c.totalTripleBlanks) || 0,
+              totalEjectLives: Number(c.totalEjectLives) || 0,
+              maxSelfBangsCleared: Number(c.maxSelfBangsCleared) || 0,
+              maxStageParries: Number(c.maxStageParries) || 0,
+              totalSoulLinks: Number(c.totalSoulLinks) || 0,
+              maxStageShieldBreaks: Number(c.maxStageShieldBreaks) || 0,
+              seenMutations: Array.isArray(c.seenMutations) ? Array.from(new Set(c.seenMutations)) : [],
+              seenEvents: Array.isArray(c.seenEvents) ? Array.from(new Set(c.seenEvents)) : [],
+              clearedLoops: Number(c.clearedLoops) || 0
+            };
           })()
         };
         state.meta.unlockedCh2 = state.meta.unlockedChapters.includes(2);
@@ -617,4 +670,112 @@ export function triggerSummonerAnim(side, type = 'cast', strength = 1) {
     anim.castGlow = Math.max(anim.castGlow, s);
     anim.lunge = Math.max(anim.lunge, s * 0.55);
   }
+}
+
+
+// ===== v21.0 稱號、生涯紀錄與真結局單次鎖定 API =====
+let titleToastCb = null;
+export function setTitleToastHandler(fn) {
+  titleToastCb = typeof fn === 'function' ? fn : null;
+}
+
+export function ensureCareer() {
+  if (!state.meta.career || typeof state.meta.career !== 'object') {
+    state.meta.career = JSON.parse(JSON.stringify(DEFAULT_CAREER));
+  }
+  if (!Array.isArray(state.meta.unlockedTitles)) state.meta.unlockedTitles = [];
+  if (!Array.isArray(state.meta.equippedTitles)) state.meta.equippedTitles = [];
+  if (!Array.isArray(state.meta.unlockedEndings)) state.meta.unlockedEndings = [];
+  return state.meta.career;
+}
+
+export function unlockTitle(titleId) {
+  const def = TITLE_MAP[titleId];
+  if (!def) return false;
+  ensureCareer();
+  if (state.meta.unlockedTitles.includes(titleId)) return false;
+
+  state.meta.unlockedTitles.push(titleId);
+  if (def.rewardSouls > 0) {
+    state.meta.souls = (state.meta.souls || 0) + def.rewardSouls;
+  }
+  // 若此稱號綁定限定召喚獸，同步永久解鎖
+  if (def.unlockMonster && !state.meta.unlocked.includes(def.unlockMonster)) {
+    state.meta.unlocked.push(def.unlockMonster);
+    state.meta.monLevels[def.unlockMonster] = state.meta.monLevels[def.unlockMonster] || 1;
+  }
+  // 若玩家目前尚有空稱號槽且未裝備滿，貼心自動幫他掛上第 1 個解鎖稱號
+  const limit = getTitleSlotLimit(state.meta);
+  if (state.meta.equippedTitles.length < limit && !state.meta.equippedTitles.includes(titleId)) {
+    state.meta.equippedTitles.push(titleId);
+  }
+  saveMeta();
+  if (titleToastCb) {
+    try { titleToastCb(def); } catch (_) {}
+  }
+  return true;
+}
+
+export function toggleEquipTitle(titleId) {
+  ensureCareer();
+  if (!state.meta.unlockedTitles.includes(titleId)) return { ok: false, reason: 'locked' };
+  const idx = state.meta.equippedTitles.indexOf(titleId);
+  if (idx >= 0) {
+    state.meta.equippedTitles.splice(idx, 1);
+    saveMeta();
+    return { ok: true, equipped: false };
+  }
+  const limit = getTitleSlotLimit(state.meta);
+  if (state.meta.equippedTitles.length >= limit) {
+    if (limit === 1) {
+      state.meta.equippedTitles = [titleId];
+      saveMeta();
+      return { ok: true, equipped: true };
+    }
+    return { ok: false, reason: 'full', limit };
+  }
+  state.meta.equippedTitles.push(titleId);
+  saveMeta();
+  return { ok: true, equipped: true };
+}
+
+export function recordCareerMutation(mutId) {
+  if (!mutId) return;
+  const c = ensureCareer();
+  if (!c.seenMutations.includes(mutId)) {
+    c.seenMutations.push(mutId);
+    saveMeta();
+  }
+  if (c.seenMutations.length >= 12) unlockTitle('abyss_collector');
+}
+
+export function recordCareerEvent(evId) {
+  if (!evId) return;
+  const c = ensureCareer();
+  if (!c.seenEvents.includes(evId)) {
+    c.seenEvents.push(evId);
+    saveMeta();
+  }
+  if (c.seenEvents.length >= 10) unlockTitle('event_connoisseur');
+}
+
+export function recordEndingUnlocked(branchId) {
+  if (branchId !== 'A' && branchId !== 'B') return;
+  ensureCareer();
+  if (!state.meta.unlockedEndings.includes(branchId)) {
+    state.meta.unlockedEndings.push(branchId);
+    saveMeta();
+  }
+  if (branchId === 'A') unlockTitle('dawn_witness');
+  if (branchId === 'B') unlockTitle('throne_sovereign');
+  if (state.meta.unlockedEndings.includes('A') && state.meta.unlockedEndings.includes('B')) {
+    unlockTitle('dual_ending');
+  }
+}
+
+export function checkCollectionTitles() {
+  ensureCareer();
+  if ((state.meta.unlocked || []).length >= 12) unlockTitle('beast_lord');
+  if ((state.meta.career.seenMutations || []).length >= 12) unlockTitle('abyss_collector');
+  if ((state.meta.career.seenEvents || []).length >= 10) unlockTitle('event_connoisseur');
 }

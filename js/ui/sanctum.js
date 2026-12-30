@@ -3,6 +3,8 @@
 import {
   state,
   saveMeta,
+  toggleEquipTitle,
+  checkCollectionTitles,
   getMaxUnlockedStage,
   loadRunProgress,
   clearRunProgress,
@@ -13,14 +15,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=20.1';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=20.1';
+} from '../core/state.js?v=21.0';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=21.0';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=20.1';
+} from '../data/chapters/index.js?v=21.0';
 import {
   TALENTS,
   MUTATIONS,
@@ -29,12 +31,14 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=20.1';
-import { SFX } from '../core/audio.js?v=20.1';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=20.1';
-import { ICONS } from './icons.js?v=20.1';
+} from '../data/evolution.js?v=21.0';
+import { SFX } from '../core/audio.js?v=21.0';
+import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=21.0';
+import { ICONS } from './icons.js?v=21.0';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=21.0';
 
-let activeTab = 'campaign'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
+let activeTab = 'campaign';
+let activeTalentsSubTab = 'talents'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
 let confirmResetArmed = false;
 let onStartRunCb = null;
@@ -182,6 +186,32 @@ function getEquippedMutationsForMonster(monId) {
 }
 
 function renderCampaignTab(container) {
+  // v21.0 執槍者稱號名牌（單行極簡，點擊直達稱號頁）
+  const eqIds = getEquippedTitleIds(state.meta);
+  const unlockedCount = (state.meta.unlockedTitles || []).length;
+  const nameplate = document.createElement('button');
+  nameplate.type = 'button';
+  nameplate.className = 'campaign-title-bar';
+  if (eqIds.length > 0) {
+    const mainT = TITLE_MAP[eqIds[0]];
+    const extraTag = eqIds.length > 1 ? `<span class="ctb-extra">+${eqIds.length - 1}</span>` : '';
+    nameplate.innerHTML = `
+      <span class="ctb-left"><span class="ctb-ico">${mainT.icon || '🏅'}</span><span class="ctb-name">【${mainT.name}】</span>${extraTag}</span>
+      <span class="ctb-right">稱號 ${unlockedCount}/18 ▸</span>
+    `;
+  } else {
+    nameplate.innerHTML = `
+      <span class="ctb-left"><span class="ctb-ico">🏅</span><span class="ctb-empty">尚未裝備稱號</span></span>
+      <span class="ctb-right">稱號 ${unlockedCount}/18 ▸</span>
+    `;
+  }
+  nameplate.onclick = () => {
+    SFX.click();
+    activeTab = 'talents';
+    activeTalentsSubTab = 'titles';
+    renderSanctum();
+  };
+  container.appendChild(nameplate);
   const ch = getEffectiveChapter();
   const chCfg = getChapter(ch);
   const maxStage = getMaxUnlockedStage(ch);
@@ -498,7 +528,7 @@ function renderMonstersTab(container) {
         <img src="${m.sprite}" alt="${m.name}" class="mt-art" />
       </div>
       <div class="mt-name">${m.name}</div>
-      <div class="mt-sub">${unlocked ? (mutCount > 0 ? `已裝 ${mutCount} 器官` : (m.isAoe ? '全場 AOE' : tm.badge)) : (needCh4 ? '第四章解鎖' : (needCh3 ? '第三章解鎖' : (needCh2 ? '第二章解鎖' : `${unlockCost} 鎮魂幣`)))}</div>
+      <div class="mt-sub">${unlocked ? (mutCount > 0 ? `已裝 ${mutCount} 器官` : (m.titleExclusive ? '🏅 稱號限定' : (m.isAoe ? '全場 AOE' : tm.badge))) : (m.titleExclusive ? '🏅 稱號解鎖' : (needCh4 ? '第四章解鎖' : (needCh3 ? '第三章解鎖' : (needCh2 ? '第二章解鎖' : `${unlockCost} 鎮魂幣`))))}</div>
     `;
     card.onclick = () => {
       SFX.click();
@@ -701,6 +731,10 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
       } else if (needCh2) {
         btnUnlock.disabled = true;
         btnUnlock.innerHTML = `${ICONS.lock}<span>通關第一章後解鎖</span>`;
+      } else if (m.titleExclusive) {
+        const reqT = getMonsterUnlockTitle(monId);
+        btnUnlock.disabled = true;
+        btnUnlock.innerHTML = `${ICONS.lock}<span>達成稱號【${reqT ? reqT.name : '限定勳章'}】解鎖</span>`;
       } else {
         btnUnlock.disabled = state.meta.souls < unlockCost;
         btnUnlock.innerHTML = `${ICONS.soul}<span>解鎖召喚獸（${unlockCost}）</span>`;
@@ -710,6 +744,7 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
           state.meta.unlocked.push(monId);
           state.meta.monLevels[monId] = 1;
           saveMeta();
+          checkCollectionTitles();
           SFX.upgrade();
           renderSanctum();
           renderMonsterDetail(monId, tIdx, true);
@@ -761,6 +796,27 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
 }
 
 function renderTalentsTab(container) {
+  const unlockedCount = (state.meta.unlockedTitles || []).length;
+  const subBar = document.createElement('div');
+  subBar.className = 'talents-subbar';
+  subBar.innerHTML = `
+    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'talents' ? 'active' : ''}" data-sub="talents">🔮 基礎天賦</button>
+    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'titles' ? 'active' : ''}" data-sub="titles">🏅 稱號勳章 (${unlockedCount}/18)</button>
+  `;
+  subBar.querySelectorAll('.tsb-btn').forEach(b => {
+    b.onclick = () => {
+      SFX.click();
+      activeTalentsSubTab = b.dataset.sub;
+      renderSanctum();
+    };
+  });
+  container.appendChild(subBar);
+
+  if (activeTalentsSubTab === 'titles') {
+    renderTitlesSubTab(container);
+    return;
+  }
+
   const hint = document.createElement('div');
   hint.className = 'sanctum-hint';
   hint.textContent = '跨章節永久加成，所有對局自動生效。';
@@ -811,6 +867,118 @@ function renderTalentsTab(container) {
     }
     act.appendChild(btn);
     container.appendChild(card);
+  });
+}
+
+
+
+function renderTitlesSubTab(container) {
+  const slotLimit = getTitleSlotLimit(state.meta);
+  const eqIds = getEquippedTitleIds(state.meta);
+  const unlockedSet = new Set(state.meta.unlockedTitles || []);
+  const career = state.meta.career || {};
+
+  // 1. 稱號裝備槽（1~3 格，預告輪迴解鎖）
+  const slotsWrap = document.createElement('div');
+  slotsWrap.className = 'title-slots-box';
+  const slotHints = ['主稱號槽', 'NG+1 解鎖', 'NG+3 解鎖'];
+  let slotsHtml = '<div class="tsb-head">出戰稱號槽（輪迴永久保留）</div><div class="title-slots-row">';
+  for (let i = 0; i < 3; i++) {
+    const locked = i >= slotLimit;
+    const eqId = !locked ? eqIds[i] : null;
+    const def = eqId ? TITLE_MAP[eqId] : null;
+    if (locked) {
+      slotsHtml += `<div class="title-slot locked"><span class="ts-lock">🔒</span><span class="ts-lbl">${slotHints[i]}</span></div>`;
+    } else if (def) {
+      slotsHtml += `<button type="button" class="title-slot filled" data-unequip="${def.id}" title="點擊卸下"><span class="ts-ico">${def.icon}</span><span class="ts-name">${def.name}</span></button>`;
+    } else {
+      slotsHtml += `<div class="title-slot empty"><span class="ts-ico">＋</span><span class="ts-lbl">空槽位</span></div>`;
+    }
+  }
+  slotsHtml += '</div>';
+  slotsWrap.innerHTML = slotsHtml;
+  slotsWrap.querySelectorAll('[data-unequip]').forEach(btn => {
+    btn.onclick = () => {
+      SFX.click();
+      toggleEquipTitle(btn.dataset.unequip);
+      renderSanctum();
+    };
+  });
+  container.appendChild(slotsWrap);
+
+  // 2. 生涯圖鑑精簡條
+  const codexStrip = document.createElement('div');
+  codexStrip.className = 'career-codex-strip';
+  const mutSeen = (career.seenMutations || []).length;
+  const evSeen = (career.seenEvents || []).length;
+  const endSeen = (state.meta.unlockedEndings || []).length;
+  codexStrip.innerHTML = `
+    <span>異變圖鑑 <b>${mutSeen}/16</b></span>
+    <span>詭異事件 <b>${evSeen}/12</b></span>
+    <span>真結局 <b>${endSeen}/2</b></span>
+  `;
+  container.appendChild(codexStrip);
+
+  // 3. 四大類 18 枚稱號清單
+  TITLE_CATEGORIES.forEach(cat => {
+    const list = TITLES.filter(t => t.cat === cat.id);
+    const sec = document.createElement('div');
+    sec.className = 'title-cat-sec';
+    const doneInCat = list.filter(t => unlockedSet.has(t.id)).length;
+    sec.innerHTML = `<div class="tcs-head">${cat.label} <span>${doneInCat}/${list.length}</span></div>`;
+
+    list.forEach(t => {
+      const unlocked = unlockedSet.has(t.id);
+      const equipped = eqIds.includes(t.id);
+      const prog = t.progress ? t.progress(state.meta, state) : { cur: unlocked ? 1 : 0, max: 1, text: '' };
+      const pct = unlocked ? 100 : Math.min(100, Math.round((prog.cur / Math.max(1, prog.max)) * 100));
+
+      const card = document.createElement('div');
+      card.className = `title-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}`;
+      card.innerHTML = `
+        <div class="tlc-top">
+          <div class="tlc-name-wrap">
+            <span class="tlc-ico">${unlocked ? t.icon : '🔒'}</span>
+            <span class="tlc-name">${t.name}</span>
+          </div>
+          <div class="tlc-act"></div>
+        </div>
+        <div class="tlc-passive">⚡ ${t.passive}</div>
+        <div class="tlc-cond">${t.cond} · 獎勵 +${t.rewardSouls} 幣</div>
+        ${t.unlockMonsterLabel ? `<div class="tlc-mon-unlock">🔓 解鎖 ${t.unlockMonsterLabel}</div>` : ''}
+        ${!unlocked ? `
+          <div class="tlc-prog-row">
+            <div class="tlc-prog-bar"><div class="tlc-prog-fill" style="width:${pct}%"></div></div>
+            <span class="tlc-prog-txt">${prog.text}</span>
+          </div>
+        ` : ''}
+      `;
+      const actEl = card.querySelector('.tlc-act');
+      if (unlocked) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sc-btn tlc-eq-btn ${equipped ? 'maxed' : 'gold'}`;
+        btn.textContent = equipped ? '已裝備' : '裝備';
+        btn.onclick = () => {
+          SFX.click();
+          const res = toggleEquipTitle(t.id);
+          if (!res.ok && res.reason === 'full') {
+            btn.textContent = `槽滿(${res.limit})`;
+            setTimeout(() => { btn.textContent = '裝備'; }, 900);
+            return;
+          }
+          renderSanctum();
+        };
+        actEl.appendChild(btn);
+      } else {
+        const tag = document.createElement('span');
+        tag.className = 'tlc-lock-pill';
+        tag.textContent = '未解鎖';
+        actEl.appendChild(tag);
+      }
+      sec.appendChild(card);
+    });
+    container.appendChild(sec);
   });
 }
 
