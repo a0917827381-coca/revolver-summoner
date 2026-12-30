@@ -1,7 +1,7 @@
 // 第四章〈深海沉城・潮汐暗湧〉熱插拔章節模組（v18.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖「深淵改膛（萬能潮汐神彈）」＋全體 19 隻召喚獸「2★ 覺醒專屬被動（全章沿用）」
 
-import { state, saveMeta } from '../../core/state.js?v=19.5';
+import { state, saveMeta } from '../../core/state.js?v=19.6';
 
 const P = {
   player: 'assets/portraits/player_ch4.png',
@@ -14,7 +14,7 @@ const P = {
 };
 
 const fx = {
-  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死餘燼 +1'; },
+  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死灰燼 +1'; },
   heal12: () => { state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 12); return '回復 +12 HP'; },
   souls15: () => { state.meta.souls += 15; saveMeta(); return '鎮魂幣 +15 🕯️'; }
 };
@@ -59,7 +59,7 @@ export const STAGES_CH4 = [
     aiGreed: 0.56,
     roster: ['abyss_anchor', 'wolf', 'leviathan'],
     quotes: {
-      intro: '「無名小子！全大陸七座賭城抽乾的餘燼全沉在這片海溝——敢上我的甲板就拿命來換！」',
+      intro: '「無名小子！全大陸七座賭城抽乾的灰燼全沉在這片海溝——敢上我的甲板就拿命來換！」',
       onPlayerTier3: '「哈哈哈！好久沒遇到敢跟海淵利維坦對轟的瘋子了！」',
       onPlayerBang: '「魚叉貫穿！這就是深海的規矩！」',
       onSelfBang: '「啐！老子的船骨還硬著呢！」'
@@ -105,7 +105,7 @@ export const STAGES_CH4 = [
     roster: ['abyss_anchor', 'abyss_jelly', 'leviathan'],
     quotes: {
       intro: '「歡迎回到最初的賭桌，無名召喚師。六膛、極寒、鐘樓……一切都只是為了把你引到我面前。」',
-      onPlayerTier3: '「哈哈哈哈！對，就是這股連舊神都能吞噬的餘燼！再多燒一點吧！」',
+      onPlayerTier3: '「哈哈哈哈！對，就是這股連舊神都能吞噬的灰燼！再多燒一點吧！」',
       onPlayerBang: '「面具之下沒有名字——你很快也會明白的。」',
       onSelfBang: '「瓷面碎裂了……原來你真的能擊穿深淵本身嗎？！」'
     }
@@ -117,7 +117,7 @@ export const CH4_AFFIXES = [
     id: 'abyss_tide',
     name: '漲潮高壓',
     icon: '🌊',
-    desc: '本戰開局直接獲得 +1 顆餘燼，加速發動「深淵改膛」裝填萬能潮彈'
+    desc: '本戰開局直接獲得 +1 顆灰燼，加速發動「深淵改膛」裝填萬能潮彈'
   },
   {
     id: 'phosphor_surge',
@@ -160,13 +160,13 @@ export const STORY_SCENES_CH4 = {
     beats: [
       {
         side: 'narrator',
-        text: '血色日蝕崩碎的瞬間，整片海面裂開一道碧綠雷光峽谷——七座賭城抽乾大陸餘燼的終點，正從漆黑海底緩緩浮升。'
+        text: '血色日蝕崩碎的瞬間，整片海面裂開一道碧綠雷光峽谷——七座賭城抽乾大陸灰燼的終點，正從漆黑海底緩緩浮升。'
       },
       {
         side: 'left',
         speaker: '溺光燈塔守・歐文',
         portrait: P.e1,
-        text: '「歡迎來到七座賭城的源頭——最初的賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 2 顆餘燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
+        text: '「歡迎來到七座賭城的源頭——最初的賭城『深海沉城』。在這裡，你的召喚獸升上 2★ 就會覺醒專屬被動——而你也能消耗 2 顆灰燼發動『深淵改膛』，把當前子彈鍛成萬能潮汐神彈！」'
       },
       {
         side: 'right',
@@ -178,7 +178,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「正想試試這招『深淵改膛』。」',
-        rewardTag: '+1 餘燼（加速改膛）',
+        rewardTag: '+1 灰燼（加速改膛）',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '溺光燈塔守・歐文', portrait: P.e1, text: '「呵……好膽色！就讓我看看你怎麼在三顆實彈裡算穿海潮！」' }
@@ -213,7 +213,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「偷出去的？把話說清楚。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '溺光燈塔守・歐文', portrait: P.e1, text: '「去問亞哈船長吧……我只是個看門的。」' }
@@ -248,7 +248,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「那就連利維坦一起馴服。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（深海傳來低沉鯨鳴，甲板在碧綠雷光下劇烈震顫。）' }
@@ -281,13 +281,13 @@ export const STORY_SCENES_CH4 = {
       },
       {
         side: 'narrator',
-        text: '亞哈撕開航海圖，七座賭城的血線全部匯聚於眼前這座沉沒大聖堂——你一路上燃燒的每顆餘燼，都在為這場終局充能。'
+        text: '亞哈撕開航海圖，七座賭城的血線全部匯聚於眼前這座沉沒大聖堂——你一路上燃燒的每顆灰燼，都在為這場終局充能。'
       }
     ],
     choices: [
       {
         label: '「原來他一直在等我殺過來。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（槍膛裡幽青魂焰暴漲——既然是設好的局，那就親手打碎他的瓷面具！）' }
@@ -322,7 +322,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「審判官？照轟不誤。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（你反手彈出空殼，邁步走進淹沒至腳踝的大聖堂。）' }
@@ -363,7 +363,7 @@ export const STORY_SCENES_CH4 = {
     choices: [
       {
         label: '「廢話少說，直接裝彈！」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '無臉真身・深淵荷官', portrait: P.e6, text: '「呵……跟第一天一模一樣的回答。開局吧！」' }
@@ -390,13 +390,13 @@ export const STORY_SCENES_CH4 = {
     beats: [
       {
         side: 'narrator',
-        text: '最後一聲槍響震碎無臉瓷面具，沉城核心積蓄五十年的瀕死餘燼化作金色極光衝破海面，重新灑回乾涸的大陸！'
+        text: '最後一聲槍響震碎無臉瓷面具，沉城核心積蓄五十年的瀕死灰燼化作金色極光衝破海面，重新灑回乾涸的大陸！'
       },
       {
         side: 'left',
         speaker: '無臉真身・深淵荷官',
         portrait: P.e6,
-        text: '「原來……打破大枯竭的從來不是舊神，而是敢在絕境裡把槍口對準命運的人……不過別鬆懈，賭徒——我只是看守『源頭』的荷官。七座賭城還剩三座在雲端之上運轉，而你剛才放出去的餘燼……正把『最高席』徹底喚醒了。」'
+        text: '「原來……打破大枯竭的從來不是舊神，而是敢在絕境裡把槍口對準命運的人……不過別鬆懈，賭徒——我只是看守『源頭』的荷官。七座賭城還剩三座在雲端之上運轉，而你剛才放出去的灰燼……正把『最高席』徹底喚醒了。」'
       },
       {
         side: 'narrator',

@@ -240,7 +240,7 @@ export function isSoulLinkReady() {
   return isSoulLinkUnlocked() && (state.myRoundBlanks || 0) >= 1;
 }
 
-/** 打通第三章（解鎖第四章）後永久解鎖「深淵改膛（消耗 2 餘燼改裝萬能潮汐神彈）」 */
+/** 打通第三章（解鎖第四章）後永久解鎖「深淵改膛（消耗 2 灰燼改裝萬能潮汐神彈）」 */
 export function isBlindEjectUnlocked() {
   return Boolean(isChapterUnlocked(4) || state.chapter >= 4);
 }
@@ -522,15 +522,21 @@ export function spawnShieldBurst(x, y, shattered = false) {
 }
 
 export function spawnFloat(x, y, text, color, size = 18, opts = null) {
-  const vy = (opts && typeof opts.vy === 'number') ? opts.vy : -52;
-  const life = (opts && typeof opts.life === 'number') ? opts.life : 1.05;
+  const vy = (opts && typeof opts.vy === 'number') ? opts.vy : -48;
+  const life = (opts && typeof opts.life === 'number') ? opts.life : 1.0;
   let adjY = y;
-  for (let tries = 0; tries < 4; tries++) {
-    const clash = state.floats.some(f => f.life > 0.35 && Math.abs(f.x - x) < 120 && Math.abs(f.y - adjY) < 26);
+  let adjX = x;
+  for (let tries = 0; tries < 8; tries++) {
+    const clash = state.floats.some(f => f.life > 0.25 && Math.abs(f.x - adjX) < 150 && Math.abs(f.y - adjY) < 30);
     if (!clash) break;
-    adjY = adjY < 96 ? adjY + 26 : adjY - 26;
+    adjY = adjY < 104 ? adjY + 30 : adjY - 30;
+    if (tries === 3) adjX = x + (Math.random() < 0.5 ? -36 : 36);
   }
-  state.floats.push({ x, y: adjY, text, color, size, vy, life });
+  // Cap simultaneous floating labels so battles stay crisp and readable
+  if (state.floats.length >= 10) {
+    state.floats.shift();
+  }
+  state.floats.push({ x: adjX, y: adjY, text, color, size: Math.min(size, 20), vy, life });
 }
 
 export function spawnGroundCrack(x, y, color = '#fbbf24', radius = 56) {

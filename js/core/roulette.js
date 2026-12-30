@@ -1,17 +1,17 @@
 // 正統左輪生死博弈引擎（v13.5 射敵指槍決鬥・方案D實彈率直召・重傷停動・50% 命運反殺）
-// - 中實彈重罰：-35 HP，血量歸零直接致死；己方全隊失魂 -40% 攻、餘燼 -2、末位怪重傷減半血且本回合無法行動、鮮血反噬幫對手招血靈
-// - 射敵（指槍決鬥）：實彈重創敵方 -32 HP、全敵破盾、餘燼 +1 並保留回合；空彈失手強制交槍且敵方免費召怪
+// - 中實彈重罰：-35 HP，血量歸零直接致死；己方全隊失魂 -40% 攻、灰燼 -2、末位怪重傷減半血且本回合無法行動、鮮血反噬幫對手招血靈
+// - 射敵（指槍決鬥）：實彈重創敵方 -32 HP、全敵破盾、灰燼 +1 並保留回合；空彈失手強制交槍且敵方免費召怪
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.5';
-import { MONSTERS, starMult } from '../data/monsters.js?v=19.5';
-import { getChapter } from '../data/chapters/index.js?v=19.5';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.5';
-import { SFX } from './audio.js?v=19.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.5';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.5';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.6';
+import { MONSTERS, starMult } from '../data/monsters.js?v=19.6';
+import { getChapter } from '../data/chapters/index.js?v=19.6';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.6';
+import { SFX } from './audio.js?v=19.6';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.6';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.6';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.6';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -96,7 +96,7 @@ export function canShootEnemy() {
 }
 
 
-/** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 2 顆餘燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
+/** 第四章「深淵改膛（萬能潮汐神彈）」：消耗 2 顆灰燼，將當前槍膛覆蓋為萬能潮彈並揭示原彈種（不換回合） */
 
 /** 第五章第四神位「🌟 舊神降臨（守衡者協戰）」充能輔助 */
 export function addOldGodCharge(n = 1) {
@@ -398,17 +398,17 @@ function resolveShootEnemy(bullet) {
     spawnFloat(
       W / 2,
       H * 0.68,
-      boilerHeal > 0 ? `🔥 保留回合！餘燼 +1 · 鍋爐回血 +${boilerHeal}` : `🔥 保留回合！餘燼 +1 (${state.embers}/3)`,
+      boilerHeal > 0 ? `🔥 保留回合！灰燼 +1 · 鍋爐回血 +${boilerHeal}` : `🔥 保留回合！灰燼 +1 (${state.embers}/3)`,
       '#6ee7b7',
       16
     );
     showStatusBanner(
       '🎯 射敵命中實彈！',
-      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ''}${boilerHeal > 0 ? ` · 鍋爐 +${boilerHeal} HP` : ''} · 餘燼 +1 · 保留回合`,
+      `敵方本體 -${dmg} HP${brokenShield > 0 ? ` · 擊碎 ${brokenShield} 護盾` : ''}${boilerHeal > 0 ? ` · 鍋爐 +${boilerHeal} HP` : ''} · 灰燼 +1 · 保留回合`,
       'gold',
       2400
     );
-    setLog(`🎯 砰！！正中紅心！敵方本體 -${dmg} HP${brokenShield > 0 ? '、全敵破盾' : ''}，餘燼 +1，繼續由你行動！`);
+    setLog(`🎯 砰！！正中紅心！敵方本體 -${dmg} HP${brokenShield > 0 ? '、全敵破盾' : ''}，灰燼 +1，繼續由你行動！`);
   } else {
     SFX.dryClick();
     spawnShock(W / 2, H * 0.34, '#94a3b8', 95);
@@ -818,7 +818,7 @@ function applyLiveBulletPenalty(victimSide, dmg, opts = {}) {
     const dmgTitle = isCounter
       ? `🔫 遭對手反殺！-${dmg} HP`
       : (isBurstFail ? `💥 三連失手重創！-${dmg} HP` : `💥 實彈爆頭！-${dmg} HP`);
-    spawnFloat(W / 2, H * 0.68, `${dmgTitle}${lostEmber ? ` · 餘燼 -${lostEmber}` : ''}`, '#fca5a5', 18);
+    spawnFloat(W / 2, H * 0.68, `${dmgTitle}${lostEmber ? ` · 灰燼 -${lostEmber}` : ''}`, '#fca5a5', 18);
     spawnFloat(W / 2, H * 0.22, '🩸 鮮血反噬！敵方獲得血靈！', '#f87171', 16);
 
     const extraInjured = injuredName ? `、【${injuredName}】重傷停動一回合` : '';
@@ -936,7 +936,7 @@ function applyConsecutiveBlankReward(shooter, streak) {
     spawnShock(W / 2, H / 2, '#fbbf24', 180);
     showStatusBanner(
       `👑 ${whoPrefix}五連・天命逆轉！`,
-      `${isMine ? '我方全隊 +1★ · 餘燼全滿 · 敵軍天雷 -35% HP' : '敵方全隊 +1★ · 我軍遭天雷重擊 -35% HP'}`,
+      `${isMine ? '我方全隊 +1★ · 灰燼全滿 · 敵軍天雷 -35% HP' : '敵方全隊 +1★ · 我軍遭天雷重擊 -35% HP'}`,
       isMine ? 'purple' : 'crimson',
       3400
     );
@@ -1054,8 +1054,8 @@ export function stepShotSequence(dt) {
     state.busy = false;
     if (shooter === 'mine') {
       state.allIn = false;
-      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
-      setTimeout(() => updateUI(), 620);
+      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
+      setTimeout(() => updateUI(), 780);
     }
 
     if (wasAimPlayer) {
@@ -1079,6 +1079,8 @@ export function stepShotSequence(dt) {
         if (onBeginBattleCb) onBeginBattleCb();
       } else {
         state.turn = 'mine';
+        state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
+        setTimeout(() => updateUI(), 780);
         updateUI();
       }
       return;
@@ -1300,7 +1302,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       const emberGain = (isBrink ? 2 : 1) + ch3Bonus + eclipseBonus;
       state.embers = Math.min(3, state.embers + emberGain);
       if (isBrink) {
-        spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！餘燼 +${emberGain}！`, '#fde047', 18);
+        spawnFloat(W / 2, H * 0.62, `🔥 瀕死勇氣！灰燼 +${emberGain}！`, '#fde047', 18);
       }
 
       const streakTierIdx = Math.min(2, state.myShotsThisTurn);
@@ -1371,7 +1373,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
         applyConsecutiveBlankReward('mine', state.myShotsThisTurn);
       }
 
-      const emberTag = isBrink ? `餘燼 +2 (${state.embers}/3)` : `餘燼 ${state.embers}/3`;
+      const emberTag = isBrink ? `灰燼 +2 (${state.embers}/3)` : `灰燼 ${state.embers}/3`;
       if (res.action === 'upgrade') {
         setLog(`⚪ 咔噠！存活！【${res.unit.name}】升階至 ★${res.unit.star}（${emberTag}）`);
       } else if (res.action === 'sacrifice') {
@@ -1480,8 +1482,8 @@ export function passGun(who = 'mine') {
       return;
     }
     state.turn = 'mine';
-    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 600);
-    setTimeout(() => updateUI(), 620);
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
+    setTimeout(() => updateUI(), 780);
     setLog(`✋ ${state.stageSpec.name} 見好就收把槍遞給你！輪到你決定開幾槍！`);
     const passLine = getBossBanter(state.chapter, state.stage, 'enemyPass');
     if (passLine) showEnemyBubble(passLine, 2600);

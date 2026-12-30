@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.5';
-import { getChapter } from './data/chapters/index.js?v=19.5';
-import { drawRandomCommands } from './data/commands.js?v=19.5';
-import { getBossBanter } from './data/bossDialogue.js?v=19.5';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.5';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.5';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.5';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.5';
-import { ICONS } from './ui/icons.js?v=19.5';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=19.6';
+import { getChapter } from './data/chapters/index.js?v=19.6';
+import { drawRandomCommands } from './data/commands.js?v=19.6';
+import { getBossBanter } from './data/bossDialogue.js?v=19.6';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=19.6';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=19.6';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=19.6';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=19.6';
+import { ICONS } from './ui/icons.js?v=19.6';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=19.5';
+} from './ui/hud.js?v=19.6';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=19.5';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.5';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.5';
+} from './core/roulette.js?v=19.6';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=19.6';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=19.6';
 
 let animId = null;
 let lastTs = 0;
@@ -50,7 +50,7 @@ function enterPreBattleOrFight() {
     state.allIn = false;
     state.selectedUnitUid = null;
     SFX.cast();
-    showStatusBanner('👁️ 瀕死餘燼已滿！', '可先選 1 項古神禁術，或按右鈕直接開戰', 'gold', 2400);
+    showStatusBanner('👁️ 瀕死灰燼已滿！', '可先選 1 項古神禁術，或按右鈕直接開戰', 'gold', 2400);
     updateUI();
     return;
   }
@@ -511,7 +511,7 @@ el.btnCenterTrigger.addEventListener('click', () => {
   if (state.phase === 'BATTLE' || state.phase === 'FINISHING') return;
   if (state.shotSeq && state.shotSeq.shooter === 'enemy') {
     if (fastForwardEnemyShot()) {
-      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 480);
+      state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
       SFX.click();
       updateUI();
     }
@@ -519,7 +519,7 @@ el.btnCenterTrigger.addEventListener('click', () => {
   }
   if (state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved) {
     triggerHeartbeatQte();
-    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 480);
+    state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
     return;
   }
   if (performance.now() < (state.triggerGuardUntil || 0)) return;
@@ -640,8 +640,8 @@ if (el.btnBlindEject) {
     }
     if (!canBlindEject()) {
       SFX.click();
-      spawnFloat(viewport.W / 2, viewport.H * 0.56, '🔒 需消耗 2 顆餘燼才能發動深淵改膛！', '#fca5a5', 14);
-      setLog('🔒 餘燼不足！需要至少 2 顆餘燼才能發動「深淵改膛（萬能潮汐神彈）」。', 2400);
+      spawnFloat(viewport.W / 2, viewport.H * 0.56, '🔒 需消耗 2 顆灰燼才能發動深淵改膛！', '#fca5a5', 14);
+      setLog('🔒 灰燼不足！需要至少 2 顆灰燼才能發動「深淵改膛（萬能潮汐神彈）」。', 2400);
       return;
     }
     blindEjectTrigger();

@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=19.5';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=19.6';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -53,7 +53,7 @@ export function getActiveTutorialTip() {
   const ch = state.chapter || 1;
   if (isChapterTutSkipped(ch)) return null;
 
-  // 第一章・第 1 戰：核心循環（扣扳機 → 交槍／續槍 → 戰鬥右格擋破綻彈反 → 滿餘燼放禁術）
+  // 第一章・第 1 戰：核心循環（扣扳機 → 交槍／續槍 → 戰鬥右格擋破綻彈反 → 滿灰燼放禁術）
   if (ch === 1) {
     if (state.phase === 'ROULETTE' && state.turn === 'mine' && !state.shotSeq && !state.busy) {
       if (state.myShotsThisTurn === 0 && !doneSet.has('ch1_shot1')) {
@@ -80,7 +80,7 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch1_embers',
         badge: '禁術提示',
-        text: '餘燼集滿 3 格！按中央【👁️ 禁術】可 3 選 1 施放逆轉大招',
+        text: '灰燼集滿 3 格！按中央【👁️ 禁術】可 3 選 1 施放逆轉大招',
         targetBtn: 'center',
         arrowLabel: '點這裡放禁術！'
       };
@@ -141,7 +141,7 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch2_snipe',
         badge: '新操作：子彈時間',
-        text: '有餘燼時按住中央【🎯 狙擊】往上拖，可慢動作精準狙殺！'
+        text: '有灰燼時按住中央【🎯 狙擊】往上拖，可慢動作精準狙殺！'
       };
     }
     return null;

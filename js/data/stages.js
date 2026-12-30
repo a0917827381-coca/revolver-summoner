@@ -73,7 +73,7 @@ export const STAGES = [
       intro: '「我曾和你一樣想贏回自由…直到我看見主桌底下的祭壇。」',
       onPlayerTier3: '「停手吧！你每次扣扳機都在替大莊家充能！」',
       onPlayerBang: '「放棄吧，沒人能全身而退。」',
-      onSelfBang: '「唔…這股餘燼還在燃燒…」'
+      onSelfBang: '「唔…這股灰燼還在燃燒…」'
     }
   },
   {
@@ -86,7 +86,7 @@ export const STAGES = [
     roster: ['golem', 'vampire', 'dragon'],
     quotes: {
       intro: '「歡迎回到主桌。這把槍裡裝的不是子彈，是你典當給我的名字。」',
-      onPlayerTier3: '「美妙的瀕死餘燼！再開一槍吧，古神正在聆聽！」',
+      onPlayerTier3: '「美妙的瀕死灰燼！再開一槍吧，古神正在聆聽！」',
       onPlayerBang: '「太可惜了，你的靈魂依然歸這座鎮魂場所有。」',
       onSelfBang: '「不可能…這把槍竟然會反噬它的主人？！」'
     }
@@ -161,7 +161,7 @@ export const STAGES_CH2 = [
     aiGreed: 0.46,
     roster: ['frost_guard', 'bomber', 'reaper'],
     quotes: {
-      intro: '「歡迎光臨餐車！新鮮的瀕死餘燼，正好拿來燉湯。」',
+      intro: '「歡迎光臨餐車！新鮮的瀕死灰燼，正好拿來燉湯。」',
       onPlayerTier3: '「哦呀，好濃郁的焦香…這塊肉很有嚼勁！」',
       onPlayerBang: '「血花濺得真漂亮，該送進冷凍庫熟成囉！」',
       onSelfBang: '「可惡！居然把高湯灑在自己圍裙上！」'
@@ -193,7 +193,7 @@ export const STAGES_CH2 = [
     quotes: {
       intro: '「黃金大莊家只是看門狗。雙彈清算的規則，可是我親手訂下的。」',
       onPlayerTier3: '「令人愉悅的狂妄……讓我看看你能撐幾輪。」',
-      onPlayerBang: '「優雅的退場。你的餘燼我收下了。」',
+      onPlayerBang: '「優雅的退場。你的灰燼我收下了。」',
       onSelfBang: '「放肆！這把銀槍怎敢弄髒我的冰紗？！」'
     }
   },
@@ -328,7 +328,7 @@ export const STAGES_CH3 = [
     roster: ['clockwork_knight', 'crimson_nun', 'fallen_seraph'],
     quotes: {
       intro: '「六膛鎮魂場、極寒列車、猩紅鐘樓……皆是吾手鑄成的靈魂篩網。扣下扳機吧，終審開始！」',
-      onPlayerTier3: '「不可思議……你在三顆實彈的凝視下，反而燃起比血月更耀眼的餘燼！」',
+      onPlayerTier3: '「不可思議……你在三顆實彈的凝視下，反而燃起比血月更耀眼的灰燼！」',
       onPlayerBang: '「歸位吧，你將成為鐘樓最完美的最後一枚齒輪。」',
       onSelfBang: '「不可能！！身為規則制定者，吾竟也會被三彈吞噬？！」'
     }
@@ -346,7 +346,7 @@ export const CH3_AFFIXES = [
     id: 'blood_eclipse',
     name: '血月終審',
     icon: '🌘',
-    desc: '實彈率 ≥ 50% 開出空彈，召喚怪直接 +1★ 且額外 +1 餘燼'
+    desc: '實彈率 ≥ 50% 開出空彈，召喚怪直接 +1★ 且額外 +1 灰燼'
   },
   {
     id: 'clockwork_accel',

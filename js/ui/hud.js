@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.5';
-import { renderTutorialHint } from '../core/tutorial.js?v=19.5';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.5';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.5';
-import { SFX } from '../core/audio.js?v=19.5';
-import { ICONS } from './icons.js?v=19.5';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.5';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.6';
+import { renderTutorialHint } from '../core/tutorial.js?v=19.6';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.6';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.6';
+import { SFX } from '../core/audio.js?v=19.6';
+import { ICONS } from './icons.js?v=19.6';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.6';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -50,6 +50,7 @@ export const el = {
   btnPeekRoster: document.getElementById('btnPeekRoster'),
   btnCloseRoster: document.getElementById('btnCloseRoster'),
   rosterDetail: document.getElementById('rosterDetail'),
+  emberMiniWrap: document.getElementById('emberMiniWrap'),
   miniEmberOrb: document.getElementById('miniEmberOrb'),
   allInOrbBg: document.getElementById('allInOrbBg'),
   emberStatus: document.getElementById('emberStatus'),
@@ -1112,6 +1113,10 @@ export function updateUI() {
   const shootFoeHot = canShootFoe && pct >= 50;
 
   const emberLv = Math.max(0, Math.min(3, state.embers || 0));
+  if (el.emberMiniWrap) {
+    const showMiniOrb = state.phase === 'ROULETTE';
+    el.emberMiniWrap.classList.toggle('hidden-in-battle', !showMiniOrb);
+  }
   if (el.miniEmberOrb) {
     el.miniEmberOrb.dataset.level = String(emberLv);
     el.miniEmberOrb.classList.toggle('ember-full', emberLv >= 3);
@@ -1316,10 +1321,10 @@ export function updateUI() {
         el.btnBlindEject.innerHTML = `<span>🔱 潮彈已上膛</span><span class="sl-sub">${fullNow ? '射己升星｜射敵-42' : '射己2★｜射敵-42'}</span>`;
       } else if ((state.embers || 0) >= 2) {
         el.btnBlindEject.classList.add('mode-ready');
-        el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">2餘燼→萬能潮彈</span>';
+        el.btnBlindEject.innerHTML = '<span>🔱 深淵改膛</span><span class="sl-sub">2灰燼→萬能潮彈</span>';
       } else {
         el.btnBlindEject.classList.add('mode-locked');
-        el.btnBlindEject.innerHTML = '<span>🔒 深淵改膛</span><span class="sl-sub">需 2 顆餘燼</span>';
+        el.btnBlindEject.innerHTML = '<span>🔒 深淵改膛</span><span class="sl-sub">需 2 顆灰燼</span>';
       }
     } else {
       el.btnBlindEject.classList.add('hidden');
@@ -1402,7 +1407,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.5`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.6`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };

@@ -1,9 +1,9 @@
-// 6 招「瀕死餘燼」古神禁術池（集滿 3 格餘燼時隨機抽 3 招供玩家 3 選 1，完全不碰子彈、純戰術翻盤！）
+// 6 招「瀕死灰燼」古神禁術池（集滿 3 格灰燼時隨機抽 3 招供玩家 3 選 1，完全不碰子彈、純戰術翻盤！）
 
-import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=19.5';
-import { MONSTERS } from './monsters.js?v=19.5';
-import { SFX } from '../core/audio.js?v=19.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.5';
+import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=19.6';
+import { MONSTERS } from './monsters.js?v=19.6';
+import { SFX } from '../core/audio.js?v=19.6';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.6';
 
 export const ELDRITCH_COMMANDS = [
   {
@@ -45,7 +45,7 @@ export const ELDRITCH_COMMANDS = [
         SFX.upgrade();
         spawnShock(solo.homeX, solo.homeY, '#ef4444', 95);
         spawnFloat(solo.homeX, solo.homeY - 48, `🩸 血肉覺醒 +${addAtk}攻 貫穿!`, '#fca5a5', 16);
-        return `🩸 血肉同化！【${solo.name}】吞噬餘燼覺醒，獲得 +${addAtk} 攻與溢出貫穿！`;
+        return `🩸 血肉同化！【${solo.name}】吞噬灰燼覺醒，獲得 +${addAtk} 攻與溢出貫穿！`;
       }
       let weakIdx = 0;
       let strongIdx = 0;
@@ -104,7 +104,7 @@ export const ELDRITCH_COMMANDS = [
     icon: '⏳',
     name: '亡靈契約',
     tag: '同歸於盡・死後復仇',
-    desc: '本回合我方每陣亡 1 隻怪，解體瞬間立刻朝敵方召喚師射出等於自身攻擊力的「餘燼怨魂」（遺言雙倍）！',
+    desc: '本回合我方每陣亡 1 隻怪，解體瞬間立刻朝敵方召喚師射出等於自身攻擊力的「灰燼怨魂」（遺言雙倍）！',
     canUse: () => state.myUnits.length > 0,
     execute: () => {
       state.myUnits.forEach(u => {

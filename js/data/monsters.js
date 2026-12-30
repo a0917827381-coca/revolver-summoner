@@ -161,7 +161,7 @@ export const MONSTERS = {
     rigStyle: 'winged',
     sprite: 'assets/chibi/abyss_jelly.png',
     parts: makeChibiParts('abyss_jelly'),
-    awakening: { name: '潮汐回充', desc: '第四章 2★ 覺醒：開戰時若我方餘燼為 0，自動回復 +1 顆餘燼（每戰限 2 次）' },
+    awakening: { name: '潮汐回充', desc: '第四章 2★ 覺醒：開戰時若我方灰燼為 0，自動回復 +1 顆灰燼（每戰限 2 次）' },
     skills: [
       { name: '磷光毒觸', desc: '電擊單體並附加流血腐蝕' },
       { name: '深海靈能吸吮', desc: '鞭擊敵前排 2 體＋為召喚師回復 +10 HP' },
@@ -189,11 +189,11 @@ export const MONSTERS = {
     rigStyle: 'heavy',
     sprite: 'assets/chibi/titan.png',
     parts: makeChibiParts('titan'),
-    awakening: { name: '天雷充能', desc: '第四章 2★ 覺醒：施放大招後立刻回復 +1 顆餘燼（供改膛或禁術）' },
+    awakening: { name: '天雷充能', desc: '第四章 2★ 覺醒：施放大招後立刻回復 +1 顆灰燼（供改膛或禁術）' },
     skills: [
       { name: '雷鳴橫掃', desc: '【全體】鎖鏈閃電貫穿敵全場＋自身 +14 護盾' },
       { name: '天罰落雷', desc: '【全體】敵軍頭頂劈下金紫天雷柱＋敵全體降攻 15%' },
-      { name: '⚡ 眾神審判天雷', desc: '【全體】數道超粗藍金天雷連環轟落＋立刻回復 +1 格餘燼' }
+      { name: '⚡ 眾神審判天雷', desc: '【全體】數道超粗藍金天雷連環轟落＋立刻回復 +1 格灰燼' }
     ]
   },
   reaper: {

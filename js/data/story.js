@@ -1,7 +1,7 @@
 // 〈第一卷：六膛鎮魂場〉＆〈第二卷：極寒列車〉選單對話式主線劇本（v8.4）
 // 每段皆為「半身立繪對戲 ＋ 玩家態度選單 ＋ 專屬反饋台詞」，於首次解鎖播放，並可於培育室重溫不同回應分支
 
-import { state, saveMeta } from '../core/state.js?v=19.5';
+import { state, saveMeta } from '../core/state.js?v=19.6';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -23,7 +23,7 @@ const P = {
 };
 
 const fx = {
-  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死餘燼 +1'; },
+  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死灰燼 +1'; },
   heal10: () => { state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10); return '回復 +10 HP'; },
   souls10: () => { state.meta.souls += 10; saveMeta(); return '鎮魂幣 +10 🕯️'; }
 };
@@ -49,7 +49,7 @@ export const STORY_SCENES = {
     beats: [
       {
         side: 'narrator',
-        text: '自然魔力乾涸已久，唯有轉動魂膛、直面實彈風險時迸發的「瀕死餘燼」，才能撕開古神裂縫。'
+        text: '自然魔力乾涸已久，唯有轉動魂膛、直面實彈風險時迸發的「瀕死灰燼」，才能撕開古神裂縫。'
       },
       {
         side: 'left',
@@ -67,7 +67,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「廢話少說，直接裝彈。」',
-        rewardTag: '+1 餘燼（集滿放大招）',
+        rewardTag: '+1 灰燼（集滿放大招）',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '無臉荷官', portrait: P.dealer, text: '「呵……好濃的殺氣。看來今晚這把左輪不會寂寞了。」' }
@@ -116,7 +116,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「瘋子才配拿回自己的名字。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '鐵膽牛仔・阿傑', portrait: P.e1, text: '「哈哈！有種！那我等著看你把頂層掀個底朝天。」' }
@@ -145,7 +145,7 @@ export const STORY_SCENES = {
         side: 'left',
         speaker: '鋼鐵馴獸師・老黑',
         portrait: P.e2,
-        text: '「鐵鍊全斷了……等等，你左輪槍膛裡的餘燼怎麼沒有流進地板，反而被你的古神吞掉了？」'
+        text: '「鐵鍊全斷了……等等，你左輪槍膛裡的灰燼怎麼沒有流進地板，反而被你的古神吞掉了？」'
       },
       {
         side: 'left',
@@ -156,7 +156,7 @@ export const STORY_SCENES = {
     ],
     choices: [
       {
-        label: '「地板為什麼會吸走餘燼？」',
+        label: '「地板為什麼會吸走灰燼？」',
         rewardTag: '+10 🕯️',
         effect: fx.souls10,
         reply: [
@@ -190,7 +190,7 @@ export const STORY_SCENES = {
       },
       {
         side: 'narrator',
-        text: '帳本夾層畫著主桌底下的古老法陣——每次扣響魂膛，散逸的餘燼都在餵養沉睡的舊神。'
+        text: '帳本夾層畫著主桌底下的古老法陣——每次扣響魂膛，散逸的灰燼都在餵養沉睡的舊神。'
       },
       {
         side: 'left',
@@ -202,7 +202,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「那我就連爐帶神一起炸了。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（你一把燒毀帳本，左輪槍膛因怒火泛起熾亮金紋。）' }
@@ -241,7 +241,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「不管門後是誰，開門就對了。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '狂沙戰將・巴魯', portrait: P.e4, text: '「好！維恩那傢伙最怕的就是你這種不怕死的瘋勁！」' }
@@ -286,7 +286,7 @@ export const STORY_SCENES = {
     choices: [
       {
         label: '「把我的名字還來，莊家。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '黃金大莊家', portrait: P.e6, text: '「呵，有意思。那就拿你的頭蓋骨當最後籌碼吧！」' }
@@ -325,7 +325,7 @@ export const STORY_SCENES = {
         side: 'left',
         speaker: '黃金大莊家',
         portrait: P.e6,
-        text: '「聽見北方的汽笛聲了嗎？下一批餘燼正要運往永夜冰原——〈極寒列車・雙彈清算〉馬上發車了……」'
+        text: '「聽見北方的汽笛聲了嗎？下一批灰燼正要運往永夜冰原——〈極寒列車・雙彈清算〉馬上發車了……」'
       },
       {
         side: 'narrator',
@@ -382,7 +382,7 @@ export const STORY_SCENES_CH2 = {
     choices: [
       {
         label: '「兩顆實彈？正合我意。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '凍傷檢票員・哈克', portrait: P.c1, text: '「呵，嘴硬的逃票客。希望你進貨廂後手還扣得動板機！」' }
@@ -417,7 +417,7 @@ export const STORY_SCENES_CH2 = {
     choices: [
       {
         label: '「瘋子對瘋子，剛好公平。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（齒輪鑰匙轉開鐵門，前方傳來左輪上膛的清脆響聲。）' }
@@ -485,7 +485,7 @@ export const STORY_SCENES_CH2 = {
     beats: [
       {
         side: 'narrator',
-        text: '撞開冷凍庫重門，數百個裝滿橘紅「瀕死餘燼」的玻璃罐排滿鐵架，黑鐵導管全部輸往車頭深處。'
+        text: '撞開冷凍庫重門，數百個裝滿橘紅「瀕死灰燼」的玻璃罐排滿鐵架，黑鐵導管全部輸往車頭深處。'
       },
       {
         side: 'left',
@@ -497,14 +497,14 @@ export const STORY_SCENES_CH2 = {
     choices: [
       {
         label: '「砸碎主導管，讓他們斷氣！」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
-          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（一槍托砸裂餘燼導管，滾燙的橘紅火花瞬間湧入你的槍膛！）' }
+          { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（一槍托砸裂灰燼導管，滾燙的橘紅火花瞬間湧入你的槍膛！）' }
         ]
       },
       {
-        label: '「回收散落的高純度餘燼晶。」',
+        label: '「回收散落的高純度灰燼晶。」',
         rewardTag: '+10 🕯️',
         effect: fx.souls10,
         reply: [
@@ -518,7 +518,7 @@ export const STORY_SCENES_CH2 = {
     id: 'ch2_stage4_clear',
     unlockHint: '擊敗第二章第 4 戰【焦炭火夫・巴爾】解鎖',
     tag: '第二章・第 4 戰後 · 鍋爐與貴賓廊',
-    title: '沸騰的餘燼',
+    title: '沸騰的灰燼',
     bg: 'assets/bg/story_ch2_vip.jpg',
     btn: '踏入貴賓臥廂',
     beats: [
@@ -544,7 +544,7 @@ export const STORY_SCENES_CH2 = {
       },
       {
         label: '「直接踹開絲絨拉門。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.playerCh2, text: '（門鎖碎裂，寒光映照出伯爵夫人冷冽的雙眼。）' }
@@ -581,7 +581,7 @@ export const STORY_SCENES_CH2 = {
     choices: [
       {
         label: '「那我就把你的時鐘打停。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'left', speaker: '冰棺列車長・克羅諾斯', portrait: P.c6, text: '「狂妄……那就讓永夜見證誰先倒下！」' }

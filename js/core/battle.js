@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.5';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.5';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.5';
-import { SFX } from './audio.js?v=19.5';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.5';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.5';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.5';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.5';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.5';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.5';
-import { markTutStepDone } from './tutorial.js?v=19.5';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.6';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.6';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.6';
+import { SFX } from './audio.js?v=19.6';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.6';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.6';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.6';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.6';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.6';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.6';
+import { markTutStepDone } from './tutorial.js?v=19.6';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -125,16 +125,16 @@ function applyEnemyBossDamage(rawDmg) {
       }
       twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 冰封我方前排 · 敵攻 +${ragePct}%`;
     } else if (ch === 3) {
-      // 第三章：抽乾 1 顆餘燼＋血月震盪全體 -14 HP（保留 1 HP）
+      // 第三章：抽乾 1 顆灰燼＋血月震盪全體 -14 HP（保留 1 HP）
       if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
       livingMine.forEach(u => {
         u.hp = Math.max(1, u.hp - 14);
         u.hitFlash = 1.0;
         spawnBurst(u.homeX, u.homeY, '#f43f5e', 12);
       });
-      twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 抽 1 餘燼＋全隊 -14 · 敵攻 +${ragePct}%`;
+      twistDesc = `急召 2★ 護衛 · 敵軍 +${shieldAdd} 盾 · 抽 1 灰燼＋全隊 -14 · 敵攻 +${ragePct}%`;
     } else if (ch >= 5) {
-      // 第五章最終 Boss：抽乾 1 餘燼＋震碎我方全體護盾＋守衡者共鳴給玩家 +2 神性印記！
+      // 第五章最終 Boss：抽乾 1 灰燼＋震碎我方全體護盾＋守衡者共鳴給玩家 +2 神性印記！
       if ((state.embers || 0) > 0) state.embers = Math.max(0, state.embers - 1);
       livingMine.forEach(u => {
         if ((u.shield || 0) > 0) {
@@ -147,7 +147,7 @@ function applyEnemyBossDamage(rawDmg) {
         state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
         spawnFloat(W / 2, H * 0.74, '🌟 守衡者共鳴！神性印記 +2', '#fef08a', 15);
       }
-      twistDesc = `急召 2★ 護衛 · 抽 1 餘燼＋震碎我方全盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
+      twistDesc = `急召 2★ 護衛 · 抽 1 灰燼＋震碎我方全盾 · 敵軍 +${shieldAdd} 盾 · 敵攻 +${ragePct}%`;
     } else if (ch === 4) {
       // 第四章：震碎我方全體 50% 護盾＋主力脆弱
       livingMine.forEach(u => {
@@ -287,7 +287,7 @@ export function resolveSnipeTarget(cx, cy) {
   return { targetType: 'none', targetUnit: null, lockKey: null };
 }
 
-/** 執行「子彈時間・拖曳狙擊」（純消耗 1 顆餘燼；無視護盾／打斷敵方出招／融冰我方／直擊 Boss） */
+/** 執行「子彈時間・拖曳狙擊」（純消耗 1 顆灰燼；無視護盾／打斷敵方出招／融冰我方／直擊 Boss） */
 export function executeSnipeShot(snipe) {
   if (state.phase !== 'BATTLE' || state.stageEndPending || !isSnipeUnlocked() || state.embers < 1) {
     state.snipe = null;
@@ -493,7 +493,7 @@ export function beginBattle() {
       } else if (u.monId === 'abyss_jelly' && (state.embers || 0) === 0 && (state.ch4JellyRefillCount || 0) < 2) {
         state.embers = Math.min(3, (state.embers || 0) + 1);
         state.ch4JellyRefillCount = (state.ch4JellyRefillCount || 0) + 1;
-        spawnFloat(u.homeX, u.homeY - 48, '🪼 潮汐回充 +1 餘燼', '#5eead4', 15);
+        spawnFloat(u.homeX, u.homeY - 48, '🪼 潮汐回充 +1 灰燼', '#5eead4', 15);
       } else if (u.monId === 'dragon' && foesAlive.length > 0) {
         foesAlive.forEach(f => { f.bleed = (f.bleed || 0) + 6; });
         spawnFloat(bW / 2, bH * 0.30, '🐉 龍威焚城！敵全場灼燒', '#fb923c', 15);
@@ -534,7 +534,7 @@ export function beginBattle() {
           spawnShock(eu.homeX, eu.homeY, '#fbbf24', 64);
         }
       });
-      showStatusBanner('👑 最高席律令・餘燼徵收', '沒收我方 1 格灰燼 · 敵軍全體 +18 護盾！', 'crimson', 2400);
+      showStatusBanner('👑 最高席律令・灰燼徵收', '沒收我方 1 格灰燼 · 敵軍全體 +18 護盾！', 'crimson', 2400);
     } else if (decreeIdx === 1) {
       state.enemyUnits.forEach(eu => {
         if (eu.hp > 0) {
@@ -589,7 +589,7 @@ function endOfRoundCleanup() {
     if (u.side === 'enemy' && u.hp > 0 && state.altarAffix?.id === 'ember_ascension') {
       const addA = Math.max(2, Math.round(u.atk * 0.10));
       u.atk += addA;
-      spawnFloat(u.homeX, u.homeY - 42, `🔥 餘燼威壓 +${addA} 攻`, '#fb923c', 13);
+      spawnFloat(u.homeX, u.homeY - 42, `🔥 灰燼威壓 +${addA} 攻`, '#fb923c', 13);
     }
     u.frostbite = false;
     u.overheated = false;
@@ -1202,7 +1202,7 @@ function resolveMonsterStrike(u, anim) {
     } else if (u.monId === 'titan') {
       if ((state.embers || 0) < 3) {
         state.embers = Math.min(3, (state.embers || 0) + 1);
-        spawnFloat(u.homeX, u.homeY - 64, '⚡ 天雷充能 +1 餘燼', '#fde047', 15);
+        spawnFloat(u.homeX, u.homeY - 64, '⚡ 天雷充能 +1 灰燼', '#fde047', 15);
       }
     } else if (u.monId === 'vampire') {
       const vampHeal = Math.max(4, Math.round(dmg * 0.15));
@@ -1340,7 +1340,7 @@ function resolveMonsterStrike(u, anim) {
         spawnFloat(u.homeX, u.homeY - 58, '⚡ 雷盾 +14', '#7dd3fc', 14);
       } else if (star >= 3 && isMine) {
         state.embers = Math.min(3, (state.embers || 0) + 1);
-        spawnFloat(W / 2, H * 0.62, '⚡ 審判天雷 餘燼 +1！', '#fde047', 16);
+        spawnFloat(W / 2, H * 0.62, '⚡ 審判天雷 灰燼 +1！', '#fde047', 16);
       }
     }
   }

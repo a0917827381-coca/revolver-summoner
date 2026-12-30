@@ -169,10 +169,10 @@ export const TALENTS = [
     id: 'ember_soul',
     icon: '🔥',
     img: 'assets/talents/ember_soul.jpg',
-    name: '餘燼之瞳',
+    name: '灰燼之瞳',
     maxLv: 2,
     costs: [50, 110],
-    desc: lv => lv >= 2 ? '開局餘燼 +2（滿級）' : `開局餘燼 +${lv} → +${lv + 1}`
+    desc: lv => lv >= 2 ? '開局灰燼 +2（滿級）' : `開局灰燼 +${lv} → +${lv + 1}`
   },
   {
     id: 'blood_lord',

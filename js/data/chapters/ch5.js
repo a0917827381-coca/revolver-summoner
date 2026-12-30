@@ -1,7 +1,7 @@
 // 第五章〈蒼白雲城・最高席終局〉熱插拔章節模組（v19.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖第四神位「🌟 舊神降臨（守衡者協戰，全章永久沿用）」＋雙重真結局
 
-import { state, saveMeta } from '../../core/state.js?v=19.5';
+import { state, saveMeta } from '../../core/state.js?v=19.6';
 
 const P = {
   player: 'assets/portraits/player_ch5.png',
@@ -14,7 +14,7 @@ const P = {
 };
 
 const fx = {
-  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死餘燼 +1'; },
+  ember1: () => { state.embers = Math.min(3, (state.embers || 0) + 1); return '瀕死灰燼 +1'; },
   charge2: () => { state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2); return '神性印記 +2 🌟'; },
   heal18: () => { state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18); return '回復 +18 HP'; },
   souls25: () => { state.meta.souls += 25; saveMeta(); return '鎮魂幣 +25 🕯️'; }
@@ -46,7 +46,7 @@ export const STAGES_CH5 = [
     roster: ['golem', 'bomber', 'dragon'],
     quotes: {
       intro: '「第六賭城〈灰燼鑄造城〉的熔爐正缺好鐵！把你那把反骨左輪扔進來重鑄吧！」',
-      onPlayerTier3: '「好燙的餘燼！連老子的黑曜石鍛錘都在發抖！」',
+      onPlayerTier3: '「好燙的灰燼！連老子的黑曜石鍛錘都在發抖！」',
       onPlayerBang: '「叮噹——你已經變成一顆合格的實彈了。」',
       onSelfBang: '「吼！這股神威居然震裂了我的熔爐甲！」'
     }
@@ -78,7 +78,7 @@ export const STAGES_CH5 = [
       intro: '「雲端三城已全數陷落……此處乃最高席聖殿長廊，凡人止步！」',
       onPlayerTier3: '「竟然連守衡者都願為一個凡人現身協戰……這把槍太危險了！」',
       onPlayerBang: '「蒼白聖槍，貫穿僭越者。」',
-      onSelfBang: '「咳……象牙聖甲竟擋不住你的餘燼！」'
+      onSelfBang: '「咳……象牙聖甲竟擋不住你的灰燼！」'
     }
   },
   {
@@ -134,9 +134,9 @@ export const CH5_AFFIXES = [
   },
   {
     id: 'ember_ascension',
-    name: '餘燼飛昇',
+    name: '灰燼飛昇',
     icon: '👑',
-    desc: '開局 +1 餘燼且舊神在場我方 +15% 攻；⚠️ 最高席威壓：敵軍每回合末攻擊 +10%'
+    desc: '開局 +1 灰燼且舊神在場我方 +15% 攻；⚠️ 最高席威壓：敵軍每回合末攻擊 +10%'
   }
 ];
 
@@ -159,12 +159,12 @@ export const CH5_EVENTS = [
     choices: [
       {
         label: '汲取純白神性火種',
-        gain: '+2 神性印記 · +1 餘燼',
+        gain: '+2 神性印記 · +1 灰燼',
         cost: '無代價',
         execute: () => {
           state.embers = Math.min(3, (state.embers || 0) + 1);
           state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 2);
-          return '純白火種湧入左輪：獲得 +1 餘燼與 +2 神性印記，守衡者隨時準備降臨！';
+          return '純白火種湧入左輪：獲得 +1 灰燼與 +2 神性印記，守衡者隨時準備降臨！';
         }
       },
       {
@@ -208,12 +208,12 @@ export const CH5_EVENTS = [
       },
       {
         label: '將神鐵熔入左輪槍膛',
-        gain: '餘燼回滿 (3/3)',
+        gain: '灰燼回滿 (3/3)',
         cost: '損失 12 HP',
         execute: () => {
           state.playerHp = Math.max(15, state.playerHp - 12);
           state.embers = 3;
-          return '滾燙神鐵與槍膛融為一體：損失 12 HP，瀕死餘燼瞬間回滿（3/3）！';
+          return '滾燙神鐵與槍膛融為一體：損失 12 HP，瀕死灰燼瞬間回滿（3/3）！';
         }
       }
     ]
@@ -274,13 +274,13 @@ export const CH5_EVENTS = [
     choices: [
       {
         label: '釋放殘頁中的凡人姓名',
-        gain: '+20 HP · +1 餘燼 · +1 印記',
+        gain: '+20 HP · +1 灰燼 · +1 印記',
         cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 20);
           state.embers = Math.min(3, (state.embers || 0) + 1);
           state.oldGodCharge = Math.min(4, (state.oldGodCharge || 0) + 1);
-          return '無數金光化作暖流擁抱你的左輪：回復 +20 HP、+1 餘燼、+1 神性印記！';
+          return '無數金光化作暖流擁抱你的左輪：回復 +20 HP、+1 灰燼、+1 神性印記！';
         }
       },
       {
@@ -325,7 +325,7 @@ export const STORY_SCENES_CH5 = {
         side: 'left',
         speaker: '黃金大公・邁達斯',
         portrait: P.e1,
-        text: '「呵，一個凡人竟真敢走進雲端三城……你腰間那把左輪正在發燙呢。每開一發空彈或燃燒餘燼，都會累積『神性印記』——集滿 4 點，你甚至能把沉睡在槍裡的舊神直接喚醒協戰！」'
+        text: '「呵，一個凡人竟真敢走進雲端三城……你腰間那把左輪正在發燙呢。每開一發空彈或燃燒灰燼，都會累積『神性印記』——集滿 4 點，你甚至能把沉睡在槍裡的舊神直接喚醒協戰！」'
       },
       {
         side: 'right',
@@ -372,7 +372,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「那我就連他的熔爐一起打穿。」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（你踏上懸空鐵索橋，第六賭城熾熱的火星撲面而來。）' }
@@ -440,7 +440,7 @@ export const STORY_SCENES_CH5 = {
       },
       {
         side: 'narrator',
-        text: '星盤化作漫天金塵。原來從第一章開始，你賭命榨出的每一縷餘燼都沒有被賭場抽走，而是被左輪裡的守衡者吸收；無臉荷官看穿七城遲早腐朽，才故意把這把原初左輪塞進你手裡，等待一個敢把槍口對準命運的凡人喚醒祂。'
+        text: '星盤化作漫天金塵。原來從第一章開始，你賭命榨出的每一縷灰燼都沒有被賭場抽走，而是被左輪裡的守衡者吸收；無臉荷官看穿七城遲早腐朽，才故意把這把原初左輪塞進你手裡，等待一個敢把槍口對準命運的凡人喚醒祂。'
       }
     ],
     choices: [
@@ -481,7 +481,7 @@ export const STORY_SCENES_CH5 = {
     choices: [
       {
         label: '「去把所有人的名字搶回來！」',
-        rewardTag: '+1 餘燼',
+        rewardTag: '+1 灰燼',
         effect: fx.ember1,
         reply: [
           { side: 'right', speaker: '你', portrait: P.player, text: '（你推開高聳的象牙聖門，數十萬張漂浮的姓名契紙在殿內呼嘯。）' }

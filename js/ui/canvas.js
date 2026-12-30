@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.5';
-import { starStr } from '../data/monsters.js?v=19.5';
-import { MUTATIONS } from '../data/evolution.js?v=19.5';
-import { SFX } from '../core/audio.js?v=19.5';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.5';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.5';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.6';
+import { starStr } from '../data/monsters.js?v=19.6';
+import { MUTATIONS } from '../data/evolution.js?v=19.6';
+import { SFX } from '../core/audio.js?v=19.6';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.6';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.6';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.5';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.6';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.5';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.6';
 }
 
 let canvasEl = null;
@@ -31,7 +31,7 @@ function getChapterBgImage(url) {
   return img && img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-// 飄浮餘燼火星（增加祭壇氛圍）
+// 飄浮灰燼火星（增加祭壇氛圍）
 const ambientEmbers = Array.from({ length: 18 }, () => ({
   rx: Math.random(),
   ry: Math.random(),
@@ -88,8 +88,8 @@ export function layoutUnits() {
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.320);
-  placeRow(state.myUnits, H * 0.535);
+  placeRow(state.enemyUnits, H * 0.305);
+  placeRow(state.myUnits, H * 0.555);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null };
@@ -1255,7 +1255,7 @@ export function drawCanvas() {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // 依章節氛圍主題繪製飄浮餘燼火星或斜向暴風雪粒子
+  // 依章節氛圍主題繪製飄浮灰燼火星或斜向暴風雪粒子
   ambientEmbers.forEach(e => {
     if (chCfg.ambientTheme === 'aurora') {
       const y = ((e.ry - now * (e.vy * 1.15)) % 1 + 1) % 1;
@@ -2399,7 +2399,7 @@ function drawBulletTimeSnipe(W, H, now) {
     ctx.fillText('▲ 繼續往上拖曳進入子彈時間瞄準', W / 2, H - 36 + pulseY);
     ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('（此處放手取消 · 不扣餘燼）', W / 2, H - 16);
+    ctx.fillText('（此處放手取消 · 不扣灰燼）', W / 2, H - 16);
     ctx.restore();
     return;
   }

@@ -1,10 +1,10 @@
 // 戰間「選單對話式・2 選 1 詭異賭局事件」（v8.4）
 // 與主線共用同一套 AVG 半身立繪對話舞台，讓 NPC 對戲與風險抉擇無縫融合
 
-import { state, saveMeta } from '../core/state.js?v=19.5';
-import { MONSTERS } from './monsters.js?v=19.5';
-import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=19.5';
-import { getChapter } from './chapters/index.js?v=19.5';
+import { state, saveMeta } from '../core/state.js?v=19.6';
+import { MONSTERS } from './monsters.js?v=19.6';
+import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=19.6';
+import { getChapter } from './chapters/index.js?v=19.6';
 
 const P = {
   player: 'assets/portraits/player.png',
@@ -68,12 +68,12 @@ export const CH1_EVENTS = [
       },
       {
         label: '冷血跨過離開',
-        gain: '+20 HP · +1 餘燼',
+        gain: '+20 HP · +1 灰燼',
         cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 20);
           state.embers = Math.min(3, state.embers + 1);
-          return '你甩開他的手穩住呼吸：回復 +20 HP，瀕死餘燼 +1！';
+          return '你甩開他的手穩住呼吸：回復 +20 HP，瀕死灰燼 +1！';
         }
       }
     ]
@@ -129,20 +129,20 @@ export const CH1_EVENTS = [
         side: 'left',
         speaker: '裂縫低語',
         portrait: P.rift,
-        text: '「把左輪伸進紫霧裡吧……只要一滴壽命，我就讓你的瀕死餘燼瞬間燃滿。」'
+        text: '「把左輪伸進紫霧裡吧……只要一滴壽命，我就讓你的瀕死灰燼瞬間燃滿。」'
       }
     ],
     choices: [
       {
         label: '伸入槍管沾染邪力',
-        gain: '餘燼全滿 3/3',
+        gain: '灰燼全滿 3/3',
         cost: '最大血量 -10',
         canPick: () => state.playerMaxHp > 40,
         execute: () => {
           state.playerMaxHp = Math.max(30, state.playerMaxHp - 10);
           state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
           state.embers = 3;
-          return '左輪槍管浮現詭異紫紋！最大血量 -10，瀕死餘燼已直接滿載 3/3！';
+          return '左輪槍管浮現詭異紫紋！最大血量 -10，瀕死灰燼已直接滿載 3/3！';
         }
       },
       {
@@ -235,12 +235,12 @@ export const CH2_EVENTS = [
       },
       {
         label: '替他蓋上大衣離開',
-        gain: '+15 HP · +1 餘燼',
+        gain: '+15 HP · +1 灰燼',
         cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 15);
           state.embers = Math.min(3, state.embers + 1);
-          return '車廂寒風似乎稍稍緩和：回復 +15 HP，瀕死餘燼 +1！';
+          return '車廂寒風似乎稍稍緩和：回復 +15 HP，瀕死灰燼 +1！';
         }
       }
     ]
@@ -361,7 +361,7 @@ export const CH2_EVENTS = [
         }
       },
       {
-        label: '拒絕並撿走散落餘燼幣',
+        label: '拒絕並撿走散落灰燼幣',
         gain: '+15 🕯️',
         cost: '無代價',
         execute: () => {
@@ -405,12 +405,12 @@ export const CH4_EVENTS = [
       },
       {
         label: '汲取燈塔提燈餘火',
-        gain: '+22 HP · +1 餘燼',
+        gain: '+22 HP · +1 灰燼',
         cost: '無代價',
         execute: () => {
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 22);
           state.embers = Math.min(3, state.embers + 1);
-          return '幽青燈火融入槍膛：回復 +22 HP，並獲得 +1 顆餘燼（可供深淵改膛）！';
+          return '幽青燈火融入槍膛：回復 +22 HP，並獲得 +1 顆灰燼（可供深淵改膛）！';
         }
       }
     ]
@@ -466,20 +466,20 @@ export const CH4_EVENTS = [
         side: 'left',
         speaker: '深淵歌姬殘音',
         portrait: P.ch4_e4,
-        text: '「把左輪浸入潮泉吧……獻出一絲命源，三顆餘燼將立刻燃至滿載，任你揮霍深淵改膛。」'
+        text: '「把左輪浸入潮泉吧……獻出一絲命源，三顆灰燼將立刻燃至滿載，任你揮霍深淵改膛。」'
       }
     ],
     choices: [
       {
         label: '浸入左輪汲取滿載潮能',
-        gain: '餘燼全滿 3/3',
+        gain: '灰燼全滿 3/3',
         cost: '最大血量 -10',
         canPick: () => state.playerMaxHp > 40,
         execute: () => {
           state.playerMaxHp = Math.max(30, state.playerMaxHp - 10);
           state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
           state.embers = 3;
-          return '左輪槍管浮現碧綠潮紋！最大血量 -10，餘燼直接滿載 3/3！';
+          return '左輪槍管浮現碧綠潮紋！最大血量 -10，灰燼直接滿載 3/3！';
         }
       },
       {
