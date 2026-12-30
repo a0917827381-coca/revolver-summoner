@@ -1,16 +1,16 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.7';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.7';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.7';
-import { SFX } from './audio.js?v=19.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.7';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=19.7';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.7';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.7';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.7';
-import { markTutStepDone } from './tutorial.js?v=19.7';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen } from './state.js?v=19.8';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=19.8';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=19.8';
+import { SFX } from './audio.js?v=19.8';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.8';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=19.8';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=19.8';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.8';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=19.8';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=19.8';
+import { markTutStepDone } from './tutorial.js?v=19.8';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -195,6 +195,10 @@ export function triggerBattleBlock() {
   const isCounter = !!a.blockQte.isWeakpointCounter;
   a.blockQte.active = false;
   a.blockQte.blocked = true;
+  // 按下格擋立刻縮短剩餘蓄力，讓敵怪馬上衝上來撞盾反傷，消除「按完格擋卡住 1~2 秒」的停頓感
+  if (a.stage === 'windup' && a.timer > 0.06) {
+    a.timer = 0.06;
+  }
   state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 550);
 
   const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.homeX : W / 2);
@@ -210,7 +214,7 @@ export function triggerBattleBlock() {
     }
     SFX.upgrade();
     SFX.crit();
-    state.hitstop = Math.max(state.hitstop || 0, 0.08);
+    state.hitstop = Math.max(state.hitstop || 0, 0.045);
     state.shake = Math.max(state.shake, 0.48);
     spawnShieldBurst(bx, by, true);
     spawnShock(bx, by, '#fbbf24', 132);
@@ -558,7 +562,7 @@ export function beginBattle() {
     }
     updateUI();
   }
-  state.battleTurnGap = state.oldGod?.active ? 0.55 : 0.45;
+  state.battleTurnGap = state.oldGod?.active ? 0.34 : 0.26;
   setLog('⚔️ 深淵怪獸正面對決！輪流蓄力出招！');
   updateUI();
 }
@@ -630,7 +634,7 @@ export function stepBattle(dt) {
   const { W, H } = viewport;
 
   if (state.hitstop > 0) {
-    state.hitstop = Math.max(0, state.hitstop - dt);
+    state.hitstop = Math.max(0, state.hitstop - Math.max(dt, 0.016));
     return;
   }
 
@@ -742,8 +746,8 @@ export function stepBattle(dt) {
     const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
     const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
     const windupDur = isAoe
-      ? (isEnemyStrike ? 1.12 : 0.52)
-      : (isEnemyStrike ? 0.95 : (isEcho || isFrenzy ? 0.26 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.40 : 0.34)));
+      ? (isEnemyStrike ? 0.96 : 0.46)
+      : (isEnemyStrike ? 0.82 : (isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.36 : 0.30)));
     state.activeAnim = {
       unit: next,
       isEcho,
@@ -1306,7 +1310,7 @@ function resolveMonsterStrike(u, anim) {
   }
 
   SFX.hit();
-  state.hitstop = anim.isAoe ? 0.16 : 0.13;
+  state.hitstop = anim.isAoe ? 0.08 : 0.055;
   state.shake = Math.max(state.shake, anim.isAoe ? 0.68 : (star >= 3 ? 0.52 : 0.36));
 
   // ===== 戰前自身／全隊護盾與光環類星級技能 =====

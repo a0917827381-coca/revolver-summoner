@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.7';
-import { starStr } from '../data/monsters.js?v=19.7';
-import { MUTATIONS } from '../data/evolution.js?v=19.7';
-import { SFX } from '../core/audio.js?v=19.7';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.7';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.7';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.8';
+import { starStr } from '../data/monsters.js?v=19.8';
+import { MUTATIONS } from '../data/evolution.js?v=19.8';
+import { SFX } from '../core/audio.js?v=19.8';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.8';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.8';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.7';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.8';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.7';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.8';
 }
 
 let canvasEl = null;
@@ -512,6 +512,7 @@ function drawShotCinematic() {
   const t = seq.t;
   const isMine = seq.shooter === 'mine';
   const isAimEnemy = seq.target === 'enemy';
+  const isAimPlayer = !isMine && seq.target === 'mine';
   const cx = W / 2;
   const cy = H / 2;
 
@@ -551,6 +552,28 @@ function drawShotCinematic() {
   const jy = (Math.random() - 0.5) * shakeAmt;
   const gunY = isAimEnemy ? cy + 6 : (isMine ? cy + 8 : cy - 8);
 
+  if (isAimPlayer) {
+    // 對手「指槍決鬥」瞄準玩家時的醒目猩紅準星與警示，絕不會誤以為對手在射自己
+    const lockR = Math.max(26, 68 - Math.min(1, t / 0.85) * 38);
+    ctx.save();
+    ctx.translate(cx, H * 0.78);
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.94)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, lockR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-lockR - 12, 0); ctx.lineTo(-lockR + 10, 0);
+    ctx.moveTo(lockR - 10, 0); ctx.lineTo(lockR + 12, 0);
+    ctx.moveTo(0, -lockR - 12); ctx.lineTo(0, -lockR + 10);
+    ctx.moveTo(0, lockR - 10); ctx.lineTo(0, lockR + 12);
+    ctx.stroke();
+    ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('⚠️ 對手調轉槍口！指槍決鬥鎖定你', 0, -lockR - 16);
+    ctx.restore();
+  }
   if (isAimEnemy) {
     // 射敵準星鎖定圈（猩紅金十字準星，置於彈倉上方留白處，絕不與彈倉重疊）
     const lockR = Math.max(26, 68 - Math.min(1, t / 0.85) * 38);
@@ -935,7 +958,7 @@ function drawSlashes() {
     ctx.scale(s.scale, s.scale);
     ctx.globalAlpha = alpha;
     ctx.shadowColor = s.color;
-    ctx.shadowBlur = 22;
+    ctx.shadowBlur = 12;
     ctx.lineCap = 'round';
 
     if (s.style === 'cross') {
@@ -1614,7 +1637,7 @@ function drawBattleActiveQte(W, H, now) {
       : (nearHit ? 'rgba(253, 224, 71, 0.96)' : 'rgba(186, 230, 253, 0.85)');
     ctx.lineWidth = nearHit ? 4.5 : 3;
     ctx.shadowColor = isCounter ? '#f97316' : (nearHit ? '#fbbf24' : '#38bdf8');
-    ctx.shadowBlur = nearHit ? 22 : 14;
+    ctx.shadowBlur = nearHit ? 14 : 8;
     ctx.beginPath();
     ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
     ctx.stroke();
@@ -1623,7 +1646,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.strokeStyle = isCounter ? (nearHit ? '#fef08a' : '#f97316') : (nearHit ? '#fef08a' : '#38bdf8');
     ctx.lineWidth = 5.5;
     ctx.shadowColor = isCounter ? '#ef4444' : (nearHit ? '#f59e0b' : '#38bdf8');
-    ctx.shadowBlur = 22;
+    ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -1750,7 +1773,7 @@ function drawUltimateFx(W, H) {
           ctx.strokeStyle = '#fb923c';
           ctx.lineWidth = 3.5;
           ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 24;
+          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.arc(x, y, 18, 0, Math.PI * 2);
           ctx.fill();
@@ -1844,7 +1867,7 @@ function drawUltimateFx(W, H) {
         ctx.strokeStyle = `rgba(56, 189, 248, ${ba * 0.88})`;
         ctx.lineWidth = 18;
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 26;
+        ctx.shadowBlur = 12;
         ctx.lineJoin = 'bevel';
         ctx.beginPath();
         pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
@@ -1949,7 +1972,7 @@ function drawUltimateFx(W, H) {
         // 寬紅月弧刃（兩端尖細）
         ctx.fillStyle = `rgba(239, 68, 68, ${0.9 * fade})`;
         ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 26;
+        ctx.shadowBlur = 12;
         ctx.beginPath();
         ctx.moveTo(-len / 2, 0);
         ctx.quadraticCurveTo(0, -18 * fade, len / 2, 0);
@@ -2197,7 +2220,7 @@ function drawUltimateFx(W, H) {
       ctx.strokeStyle = `rgba(125, 211, 252, ${0.95 * fade})`;
       ctx.lineWidth = 4.5;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 22;
+      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -2851,7 +2874,7 @@ function drawAceCutIn(W, H) {
     ctx.globalAlpha = alpha;
     const drawS = 136;
     ctx.shadowColor = c.color;
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 12;
     ctx.drawImage(spriteImg, W * 0.22 - drawS / 2 + slideX, cy - drawS / 2 - 4, drawS, drawS);
     ctx.restore();
   }

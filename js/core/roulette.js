@@ -4,14 +4,14 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.7';
-import { MONSTERS, starMult } from '../data/monsters.js?v=19.7';
-import { getChapter } from '../data/chapters/index.js?v=19.7';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.7';
-import { SFX } from './audio.js?v=19.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=19.7';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=19.7';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity } from './state.js?v=19.8';
+import { MONSTERS, starMult } from '../data/monsters.js?v=19.8';
+import { getChapter } from '../data/chapters/index.js?v=19.8';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=19.8';
+import { SFX } from './audio.js?v=19.8';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=19.8';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=19.8';
+import { getBossBanter } from '../data/bossDialogue.js?v=19.8';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -1558,11 +1558,16 @@ function resolveAiShootPlayer(bullet) {
   } else {
     SFX.dryClick();
     triggerSummonerAnim('enemy', 'blank', 0.9);
-    const pool = (state.roster && state.roster.length > 0) ? state.roster : [{ id: 'golem', star: 1, mutations: [] }];
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    spawnMonster('mine', pick.id, 1, 1, 0, pick.mutations || []);
-    spawnFloat(W / 2, H * 0.28, '💨 對手決鬥空彈失手！免費送我方召怪', '#6ee7b7', 17);
-    setLog('💨 對手指槍決鬥開出空彈！強制交槍並免費替我方召喚 1 隻怪獸！');
+    state.embers = Math.min(3, (state.embers || 0) + 1);
+    state.myUnits.forEach(u => {
+      if (u.hp > 0) {
+        u.shield = (u.shield || 0) + 15;
+        spawnShock(u.homeX, u.homeY, '#6ee7b7', 58);
+      }
+    });
+    showStatusBanner('💨 對手決鬥空彈失手！', '強制交槍 · 我方全隊 +15 護盾 · 灰燼 +1', 'gold', 1900);
+    spawnFloat(W / 2, H * 0.30, '💨 對手決鬥失手！全隊 +15 盾 · 灰燼+1', '#6ee7b7', 16);
+    setLog('💨 對手指槍決鬥開出空彈失手！強制交槍，我方全隊 +15 護盾並獲得 +1 灰燼！');
   }
   updateUI();
 }
