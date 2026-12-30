@@ -1,8 +1,8 @@
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=19.8';
-import { listChapters } from '../data/chapters/index.js?v=19.8';
+import { MONSTERS } from '../data/monsters.js?v=19.9';
+import { listChapters } from '../data/chapters/index.js?v=19.9';
 
 const imageCache = new Map();
 
@@ -10,6 +10,7 @@ function getPartImage(url) {
   if (!url) return null;
   if (!imageCache.has(url)) {
     const img = new Image();
+    img.decoding = 'async';
     img.src = url;
     imageCache.set(url, img);
   }
@@ -19,73 +20,18 @@ function getPartImage(url) {
 
 /** 預載全部二頭身怪獸立繪、角色肖像、場景背景與異變／天賦圖示 */
 export function preloadAllMonsterAssets(onProgress) {
+  // v19.9 極致輕量預載：開局僅預載大廳與基礎必用資源，其餘章節與立繪改為進入時按需載入，徹底消除 150+ 併發塞車
   const urls = [
-    'assets/bg/arena_bg.jpg',
-    'assets/bg/arena_ch2_bg.jpg',
-    'assets/bg/story_ch2_intro.jpg',
-    'assets/bg/story_ch2_mid.jpg',
-    'assets/bg/story_ch2_end.jpg',
-    'assets/avatars/enemy_ch2_1.jpg',
-    'assets/avatars/enemy_ch2_2.jpg',
-    'assets/avatars/enemy_ch2_3.jpg',
-    'assets/avatars/enemy_ch2_4.jpg',
-    'assets/avatars/enemy_ch2_5.jpg',
-    'assets/avatars/enemy_ch2_6.jpg',
     'assets/bg/sanctum_bg.jpg',
-    'assets/bg/altar_evolve_bg.jpg',
-    'assets/bg/story_prologue.jpg',
-    'assets/bg/story_midAct.jpg',
-    'assets/bg/story_ending.jpg',
-    'assets/bg/story_ch1_gate.jpg',
-    'assets/bg/story_ch2_vip.jpg',
-    'assets/bg/arena_ch3_bg.jpg',
-    'assets/bg/story_ch3_belfry.jpg',
-    'assets/avatars/ch3_enemy_1.jpg',
-    'assets/avatars/ch3_enemy_2.jpg',
-    'assets/avatars/ch3_enemy_3.jpg',
-    'assets/avatars/ch3_enemy_4.jpg',
-    'assets/avatars/ch3_enemy_5.jpg',
-    'assets/avatars/ch3_enemy_6.jpg',
-    'assets/portraits/player.png',
-    'assets/portraits/npc_dealer.png',
+    'assets/bg/arena_bg.jpg',
     'assets/avatars/player.jpg',
-    'assets/avatars/enemy_1.jpg',
-    'assets/avatars/enemy_2.jpg',
-    'assets/avatars/enemy_3.jpg',
-    'assets/avatars/enemy_4.jpg',
-    'assets/avatars/enemy_5.jpg',
-    'assets/avatars/enemy_6.jpg',
-    'assets/mutations/thorns.jpg',
-    'assets/mutations/aegis.jpg',
-    'assets/mutations/double_strike.jpg',
-    'assets/mutations/frenzy.jpg',
-    'assets/mutations/soul_bomb.jpg',
-    'assets/mutations/gambler_pact.jpg',
-    'assets/mutations/frost_vein.jpg',
-    'assets/mutations/boiler_core.jpg',
-    'assets/mutations/ice_shatter.jpg',
-    'assets/ui/clear_ch1.jpg',
-    'assets/ui/clear_ch2.jpg',
-    'assets/ui/clear_ch3.jpg',
-    'assets/talents/vitality.jpg',
-    'assets/talents/ember_soul.jpg',
-    'assets/talents/blood_lord.jpg',
-    'assets/talents/reroll_eye.jpg'
+    'assets/ui/summon_circle.png'
   ];
 
-  listChapters().forEach(ch => {
-    [ch.arenaBg, ch.eventBg, ch.clearScreen?.bg, ch.playerSprite, ...(ch.preloadAssets || [])].forEach(u => {
-      if (u && !urls.includes(u)) urls.push(u);
-    });
-    (ch.stages || []).forEach(st => {
-      if (st?.avatarImg && !urls.includes(st.avatarImg)) urls.push(st.avatarImg);
-      if (st?.summonerSprite && !urls.includes(st.summonerSprite)) urls.push(st.summonerSprite);
-    });
-  });
-
-  Object.values(MONSTERS).forEach(def => {
-    if (def.sprite && !urls.includes(def.sprite)) urls.push(def.sprite);
-    if (def.parts?.head && !urls.includes(def.parts.head)) urls.push(def.parts.head);
+  // 只預載預設 3 隻基礎怪獸（其餘怪獸與章節圖按需即時載入）
+  ['golem', 'archer', 'dragon', 'slime', 'vampire', 'fallen_seraph'].forEach(id => {
+    const def = MONSTERS[id];
+    if (def?.sprite && !urls.includes(def.sprite)) urls.push(def.sprite);
   });
 
   const total = urls.length;
@@ -99,27 +45,11 @@ export function preloadAllMonsterAssets(onProgress) {
     const step = () => {
       loaded += 1;
       if (onProgress) onProgress(loaded, total);
-      if (loaded >= total) {
-        const lazyPortraits = [
-          'enemy_1', 'enemy_2', 'enemy_3', 'enemy_4', 'enemy_5', 'enemy_6',
-          'enemy_ch2_1', 'enemy_ch2_2', 'enemy_ch2_3', 'enemy_ch2_4', 'enemy_ch2_5', 'enemy_ch2_6',
-          'npc_gambler', 'npc_rift', 'npc_frozen', 'npc_stoker'
-        ];
-        setTimeout(() => {
-          lazyPortraits.forEach(name => {
-            const u = `assets/portraits/${name}.png`;
-            if (!imageCache.has(u)) {
-              const im = new Image();
-              im.src = u;
-              imageCache.set(u, im);
-            }
-          });
-        }, 400);
-        resolve();
-      }
+      if (loaded >= total) resolve();
     };
     urls.forEach(url => {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = step;
       img.onerror = step;
       img.src = url;

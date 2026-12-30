@@ -722,7 +722,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   text-align: left;
   line-height: 1.7;
   color: #f1f5f9;
-  backdrop-filter: blur(4px);
+  /* v19.9 perf: removed heavy blur */
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 .type-cursor {
@@ -1478,7 +1478,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   max-width: 280px;
   background: transparent !important;
   box-shadow: none !important;
-  backdrop-filter: blur(2px);
+  /* v19.9 perf: removed heavy blur */
   border-radius: 999px;
   padding: 12px 18px;
   font-size: 14px;
@@ -2192,7 +2192,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   background: linear-gradient(180deg, rgba(16, 12, 28, 0.62), rgba(8, 7, 15, 0.80));
   border: 1px solid rgba(192, 132, 252, 0.44);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(139, 92, 246, 0.14);
-  backdrop-filter: blur(4px);
+  /* v19.9 perf: removed heavy blur */
   color: #f8fafc;
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -2352,7 +2352,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   color: #e2e8f0;
   letter-spacing: 0.5px;
   cursor: pointer;
-  backdrop-filter: blur(2px);
+  /* v19.9 perf: removed heavy blur */
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
   transition: background 0.16s ease, border-color 0.16s ease;
 }
@@ -2617,8 +2617,8 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   padding: 11px 14px;
   border-radius: 10px;
   background: rgba(8, 9, 16, 0.36);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  /* v19.9 perf: removed heavy blur */
+  /* v19.9 perf: removed heavy blur */
   border: 1px solid rgba(251, 191, 36, 0.42);
   color: #f8fafc;
   font-size: 13.5px;
@@ -2746,8 +2746,8 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   pointer-events: none;
   opacity: 0;
   background: rgba(8, 9, 16, 0.82);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  /* v19.9 perf: removed heavy blur */
+  /* v19.9 perf: removed heavy blur */
   border: 1px solid rgba(251, 191, 36, 0.62);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3563,7 +3563,7 @@ body {
 /* ===== 專屬召喚獸精美簡介＆強化視窗 ===== */
 .md-modal-bg {
   z-index: 70 !important;
-  backdrop-filter: blur(7px);
+  /* v19.9 perf: removed heavy blur */
 }
 .md-card {
   position: relative;
@@ -4902,7 +4902,7 @@ body {
 }
 .sanctum-overlay.mode-hall .home-bottom-nav {
   background: linear-gradient(180deg, rgba(10, 12, 22, 0.78), rgba(5, 7, 13, 0.96));
-  backdrop-filter: blur(8px);
+  /* v19.9 perf: removed heavy blur */
 }
 
 .hnav-btn.guide-pulse {
@@ -4975,7 +4975,7 @@ body {
   border-radius: 14px;
   border: 1px solid rgba(251, 191, 36, 0.42);
   background: linear-gradient(135deg, rgba(12, 16, 30, 0.82), rgba(24, 16, 26, 0.78));
-  backdrop-filter: blur(6px);
+  /* v19.9 perf: removed heavy blur */
   color: #f8fafc;
   text-align: left;
   cursor: pointer;
@@ -5262,7 +5262,7 @@ body {
   inset: 0;
   z-index: 20;
   background: rgba(4, 6, 12, 0.72);
-  backdrop-filter: blur(4px);
+  /* v19.9 perf: removed heavy blur */
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -6081,4 +6081,36 @@ body {
 .speech-bubble {
   left: 14px;
   max-width: calc(100% - 28px);
+}
+
+/* ===== v19.9 GPU-Composited Performance Overhaul (Zero Software Repaint) ===== */
+.mini-ember-orb .orb-wave,
+.dock-side-btn.mode-ember-orb .orb-wave {
+  animation: none !important;
+  opacity: 0.45;
+}
+.mini-ember-orb .orb-sparks,
+.dock-side-btn.mode-ember-orb .orb-sparks {
+  animation: none !important;
+}
+.mini-ember-orb.ember-full,
+.dock-side-btn.mode-ember-orb.ember-full {
+  animation: perfPulseScale 1.5s ease-in-out infinite !important;
+  will-change: transform;
+}
+.dock-side-btn.mode-block-ready,
+.dock-side-btn.mode-block-ready.mode-counter-ready,
+.dock-side-btn.allin-round.active,
+.dock-side-btn.allin-round.ready-hot,
+.dock-center-btn.mode-snipe,
+.dock-center-btn.mode-tide,
+.soul-link-fab.mode-ready,
+.old-god-fab.mode-ready,
+.blind-eject-fab.mode-armed {
+  animation: perfPulseScale 1.1s ease-in-out infinite !important;
+  will-change: transform;
+}
+@keyframes perfPulseScale {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }

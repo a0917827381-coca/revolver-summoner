@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.8';
-import { starStr } from '../data/monsters.js?v=19.8';
-import { MUTATIONS } from '../data/evolution.js?v=19.8';
-import { SFX } from '../core/audio.js?v=19.8';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.8';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=19.8';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=19.9';
+import { starStr } from '../data/monsters.js?v=19.9';
+import { MUTATIONS } from '../data/evolution.js?v=19.9';
+import { SFX } from '../core/audio.js?v=19.9';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=19.9';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=19.9';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.8';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=19.9';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.8';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=19.9';
 }
 
 let canvasEl = null;
@@ -24,6 +24,7 @@ function getChapterBgImage(url) {
   if (!url || typeof Image === 'undefined') return null;
   if (!bgImgCache.has(url)) {
     const img = new Image();
+    img.decoding = 'async';
     img.src = url;
     bgImgCache.set(url, img);
   }
@@ -53,7 +54,7 @@ export function initCanvas(canvas, stageWrap) {
 
   const resize = () => {
     const r = stageWrap.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     viewport.W = Math.max(260, Math.floor(r.width));
     viewport.H = Math.max(180, Math.floor(r.height));
     canvasEl.width = viewport.W * dpr;
@@ -319,7 +320,7 @@ function drawUnitHUD(u, idx) {
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 1.8;
     ctx.shadowColor = '#fbbf24';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.roundRect(-bwPop / 2, -12, bwPop, 24, 999);
     ctx.fill();
@@ -441,7 +442,7 @@ function drawCylinder(cx, cy, R) {
     ctx.strokeStyle = `rgba(45, 212, 191, ${0.42 + tidePulse * 0.45})`;
     ctx.lineWidth = 3 + tidePulse * 2;
     ctx.shadowColor = '#2dd4bf';
-    ctx.shadowBlur = 14 + tidePulse * 10;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.arc(0, 0, R + 3.5, 0, Math.PI * 2);
     ctx.stroke();
@@ -470,7 +471,7 @@ function drawCylinder(cx, cy, R) {
       tg.addColorStop(1, '#0f766e');
       ctx.save();
       ctx.shadowColor = '#2dd4bf';
-      ctx.shadowBlur = 10 + tp * 8;
+      ctx.shadowBlur = 0;
       ctx.fillStyle = tg;
       ctx.fill();
       ctx.strokeStyle = '#fef08a';
@@ -753,7 +754,7 @@ function drawShotCinematic() {
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.95)';
       ctx.lineWidth = 5;
       ctx.shadowColor = '#fbbf24';
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.arc(0, 0, targetR + 6, 0, Math.PI * 2);
       ctx.stroke();
@@ -763,7 +764,7 @@ function drawShotCinematic() {
       ctx.lineWidth = inSweet ? 6 : 3;
       if (inSweet) {
         ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 0;
       }
       ctx.beginPath();
       ctx.arc(0, 0, targetR, 0, Math.PI * 2);
@@ -817,7 +818,7 @@ function drawShotCinematic() {
 
   ctx.textAlign = 'center';
   ctx.shadowColor = '#000';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = 0;
   if (t < 0.85) {
     ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillStyle = isTideShot ? '#5eead4' : (isAimEnemy ? '#fda4af' : '#e2e8f0');
@@ -878,7 +879,7 @@ function drawBeams() {
     ctx.globalAlpha = alpha;
     ctx.lineCap = 'round';
     ctx.shadowColor = b.color;
-    ctx.shadowBlur = b.style === 'laser' ? 28 : 16;
+    ctx.shadowBlur = 0;
 
     if (b.style === 'siphon') {
       const mx = (b.x0 + b.x1) / 2 + Math.sin(b.life * 22) * 28;
@@ -931,7 +932,7 @@ function drawShieldBursts() {
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = sb.shattered ? '#f87171' : '#7dd3fc';
     ctx.shadowColor = sb.shattered ? '#ef4444' : '#38bdf8';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.lineWidth = sb.shattered ? 3 : 2.2;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -958,7 +959,7 @@ function drawSlashes() {
     ctx.scale(s.scale, s.scale);
     ctx.globalAlpha = alpha;
     ctx.shadowColor = s.color;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 0;
     ctx.lineCap = 'round';
 
     if (s.style === 'cross') {
@@ -1023,7 +1024,7 @@ function drawProjectiles() {
     if (pr.t < 0) return;
     ctx.save();
     ctx.shadowColor = pr.color;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 0;
 
     // 繪製動態尾跡
     if (pr.trail && pr.trail.length > 1) {
@@ -1215,7 +1216,7 @@ function drawOldGodCompanion(W, H, now) {
     ctx.save();
     ctx.globalAlpha = 0.90 + (state.oldGod.attackFlash || 0) * 0.1;
     ctx.shadowColor = (state.oldGod.attackFlash || 0) > 0.1 ? '#fef08a' : 'rgba(94, 234, 212, 0.55)';
-    ctx.shadowBlur = 16 + (state.oldGod.attackFlash || 0) * 18;
+    ctx.shadowBlur = 0;
     ctx.drawImage(oldGodImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
     ctx.restore();
   }
@@ -1563,7 +1564,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.strokeStyle = isAttackingNow ? '#fde047' : 'rgba(251, 146, 60, 0.85)';
     ctx.lineWidth = isAttackingNow ? 3.5 : 2.4;
     ctx.shadowColor = '#f97316';
-    ctx.shadowBlur = isAttackingNow ? 18 : 10;
+    ctx.shadowBlur = 0;
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
     ctx.arc(0, 0, r, now * 2.6, now * 2.6 + Math.PI * 2);
@@ -1585,7 +1586,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.textAlign = 'center';
     ctx.fillStyle = isAttackingNow ? '#fef08a' : '#fdba74';
     ctx.shadowColor = '#000';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 0;
     ctx.fillText(isAttackingNow ? '⚡ 破綻出招!' : '⚡ 破綻', 0, r + 16);
     ctx.restore();
   }
@@ -1637,7 +1638,7 @@ function drawBattleActiveQte(W, H, now) {
       : (nearHit ? 'rgba(253, 224, 71, 0.96)' : 'rgba(186, 230, 253, 0.85)');
     ctx.lineWidth = nearHit ? 4.5 : 3;
     ctx.shadowColor = isCounter ? '#f97316' : (nearHit ? '#fbbf24' : '#38bdf8');
-    ctx.shadowBlur = nearHit ? 14 : 8;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
     ctx.stroke();
@@ -1646,7 +1647,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.strokeStyle = isCounter ? (nearHit ? '#fef08a' : '#f97316') : (nearHit ? '#fef08a' : '#38bdf8');
     ctx.lineWidth = 5.5;
     ctx.shadowColor = isCounter ? '#ef4444' : (nearHit ? '#f59e0b' : '#38bdf8');
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -1665,7 +1666,7 @@ function drawBattleActiveQte(W, H, now) {
     ctx.textAlign = 'center';
     ctx.fillStyle = isCounter ? '#fde047' : '#bae6fd';
     ctx.shadowColor = '#000';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 0;
     const blockLabelY = (by + r + 24 <= H - 16) ? (r + 18) : (-r - 12);
     ctx.fillText(isCounter ? '⚡ 點擊破綻彈反' : '🛡️ 點擊格擋', 0, blockLabelY);
     ctx.restore();
@@ -1773,7 +1774,7 @@ function drawUltimateFx(W, H) {
           ctx.strokeStyle = '#fb923c';
           ctx.lineWidth = 3.5;
           ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 0;
           ctx.beginPath();
           ctx.arc(x, y, 18, 0, Math.PI * 2);
           ctx.fill();
@@ -1867,14 +1868,14 @@ function drawUltimateFx(W, H) {
         ctx.strokeStyle = `rgba(56, 189, 248, ${ba * 0.88})`;
         ctx.lineWidth = 18;
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 0;
         ctx.lineJoin = 'bevel';
         ctx.beginPath();
         pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
         ctx.stroke();
 
         // 分叉次級雷弧（從第 2、4、6 節點分出）
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 0;
         ctx.lineWidth = 3.2;
         ctx.strokeStyle = `rgba(186, 230, 253, ${ba * 0.85})`;
         [2, 4, 6].forEach(bi => {
@@ -1972,7 +1973,7 @@ function drawUltimateFx(W, H) {
         // 寬紅月弧刃（兩端尖細）
         ctx.fillStyle = `rgba(239, 68, 68, ${0.9 * fade})`;
         ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.moveTo(-len / 2, 0);
         ctx.quadraticCurveTo(0, -18 * fade, len / 2, 0);
@@ -2041,7 +2042,7 @@ function drawUltimateFx(W, H) {
         ctx.save();
         ctx.translate(lx, ly);
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 0;
         ctx.fillStyle = `rgba(224, 242, 254, ${0.96 * fade})`;
         ctx.beginPath();
         ctx.moveTo(0, 32);
@@ -2145,7 +2146,7 @@ function drawUltimateFx(W, H) {
       ctx.strokeStyle = `rgba(250, 204, 21, ${0.9 * fade})`;
       ctx.lineWidth = 3;
       ctx.shadowColor = '#c084fc';
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.arc(0, 0, cr, 0, Math.PI * 2);
       ctx.stroke();
@@ -2220,7 +2221,7 @@ function drawUltimateFx(W, H) {
       ctx.strokeStyle = `rgba(125, 211, 252, ${0.95 * fade})`;
       ctx.lineWidth = 4.5;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -2284,7 +2285,7 @@ function drawUltimateFx(W, H) {
       const drawBlade = (w, h, fill, blur) => {
         ctx.fillStyle = fill;
         ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = blur;
+        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.moveTo(W / 2, ty - h);
         ctx.lineTo(W / 2 + w, ty);
@@ -2418,7 +2419,7 @@ function drawBulletTimeSnipe(W, H, now) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fde047';
     ctx.shadowColor = '#000';
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 0;
     ctx.fillText('▲ 繼續往上拖曳進入子彈時間瞄準', W / 2, H - 36 + pulseY);
     ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillStyle = '#cbd5e1';
@@ -2452,7 +2453,7 @@ function drawBulletTimeSnipe(W, H, now) {
     ctx.strokeStyle = '#e879f9';
     ctx.lineWidth = 3.5;
     ctx.shadowColor = '#c084fc';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 0;
     const arm = 14;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
       ctx.beginPath();
@@ -2533,7 +2534,7 @@ function drawBulletTimeSnipe(W, H, now) {
     ctx.strokeStyle = pal.main;
     ctx.lineWidth = 3.5;
     ctx.shadowColor = pal.glow;
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     const arm = 13;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
       ctx.beginPath();
@@ -2561,7 +2562,7 @@ function drawBulletTimeSnipe(W, H, now) {
   ctx.strokeStyle = pal.main;
   ctx.lineWidth = 4.5;
   ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 16;
+  ctx.shadowBlur = 0;
   ctx.beginPath();
   ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
   ctx.stroke();
@@ -2597,7 +2598,7 @@ function drawBulletTimeSnipe(W, H, now) {
   ctx.textAlign = 'center';
   ctx.fillStyle = pal.main;
   ctx.shadowColor = '#000';
-  ctx.shadowBlur = 7;
+  ctx.shadowBlur = 0;
   ctx.fillText(pal.label, 0, -r - 18);
   ctx.restore();
 
@@ -2640,7 +2641,7 @@ function drawSoulLinkOverlay(W, H, now) {
       ctx.strokeStyle = grad;
       ctx.lineWidth = 4.5 + Math.sin(now * 10) * 1.2;
       ctx.shadowColor = '#fde047';
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 0;
       ctx.setLineDash([10, 6]);
       ctx.lineDashOffset = -now * 48;
       ctx.beginPath();
@@ -2683,7 +2684,7 @@ function drawSoulLinkOverlay(W, H, now) {
     ctx.strokeStyle = !isSoulLinkReady() ? '#94a3b8' : (drag.hoverUnit ? '#fde047' : '#fb7185');
     ctx.lineWidth = drag.hoverUnit ? 5 : 3.5;
     ctx.shadowColor = '#fde047';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.setLineDash([8, 5]);
     ctx.beginPath();
     ctx.moveTo(u.x, u.y - 18);
@@ -2728,7 +2729,7 @@ function drawSummonRitualsGround(W, H) {
       ctx.globalAlpha = bp * 0.85;
       ctx.lineWidth = r.tier >= 2 ? 7 : (r.tier === 1 ? 4.5 : 3);
       ctx.shadowColor = r.color;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.quadraticCurveTo((cx + r.x) / 2, (cy + r.y) / 2 - 28, r.x, r.y);
@@ -2874,7 +2875,7 @@ function drawAceCutIn(W, H) {
     ctx.globalAlpha = alpha;
     const drawS = 136;
     ctx.shadowColor = c.color;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 0;
     ctx.drawImage(spriteImg, W * 0.22 - drawS / 2 + slideX, cy - drawS / 2 - 4, drawS, drawS);
     ctx.restore();
   }
@@ -2890,7 +2891,7 @@ function drawAceCutIn(W, H) {
 
   ctx.font = '900 26px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.shadowColor = '#000';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = 0;
   ctx.fillStyle = '#fffbeb';
   ctx.fillText(c.name, tx, cy + 22);
   ctx.restore();

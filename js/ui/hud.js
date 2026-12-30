@@ -1,12 +1,12 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.8';
-import { renderTutorialHint } from '../core/tutorial.js?v=19.8';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.8';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.8';
-import { SFX } from '../core/audio.js?v=19.8';
-import { ICONS } from './icons.js?v=19.8';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.8';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=19.9';
+import { renderTutorialHint } from '../core/tutorial.js?v=19.9';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=19.9';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=19.9';
+import { SFX } from '../core/audio.js?v=19.9';
+import { ICONS } from './icons.js?v=19.9';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=19.9';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -974,7 +974,10 @@ export function updateUI() {
 
   if (state.stageSpec) {
     if (state.stageSpec.avatarImg) {
-      el.avEnemy.innerHTML = `<img src="${state.stageSpec.avatarImg}" alt="${state.stageSpec.name}" />`;
+      if (el.avEnemy && el.avEnemy.dataset.src !== state.stageSpec.avatarImg) {
+    el.avEnemy.dataset.src = state.stageSpec.avatarImg;
+    el.avEnemy.innerHTML = `<img src="${state.stageSpec.avatarImg}" alt="${state.stageSpec.name}" decoding="async" />`;
+  }
     } else {
       el.avEnemy.textContent = state.stageSpec.icon;
     }
@@ -1123,16 +1126,12 @@ export function updateUI() {
   }
   if (emberLv > lastEmberCount) {
     clearTimeout(emberSurgeTimer);
-    if (el.miniEmberOrb) {
-      el.miniEmberOrb.classList.remove('ember-surge');
-      void el.miniEmberOrb.offsetWidth;
-      el.miniEmberOrb.classList.add('ember-surge');
-    }
-    if (el.btnAllIn) {
-      el.btnAllIn.classList.remove('ember-surge');
-      void el.btnAllIn.offsetWidth;
-      el.btnAllIn.classList.add('ember-surge');
-    }
+    if (el.miniEmberOrb) el.miniEmberOrb.classList.remove('ember-surge');
+    if (el.btnAllIn) el.btnAllIn.classList.remove('ember-surge');
+    requestAnimationFrame(() => {
+      if (el.miniEmberOrb) el.miniEmberOrb.classList.add('ember-surge');
+      if (el.btnAllIn) el.btnAllIn.classList.add('ember-surge');
+    });
     emberSurgeTimer = setTimeout(() => {
       if (el.miniEmberOrb) el.miniEmberOrb.classList.remove('ember-surge');
       if (el.btnAllIn) el.btnAllIn.classList.remove('ember-surge');
@@ -1407,7 +1406,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.8`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=19.9`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
