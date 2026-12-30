@@ -1,10 +1,10 @@
 // 戰間「選單對話式・2 選 1 詭異賭局事件」（v8.4）
 // 與主線共用同一套 AVG 半身立繪對話舞台，讓 NPC 對戲與風險抉擇無縫融合
 
-import { state, saveMeta } from '../core/state.js?v=19.6';
-import { MONSTERS } from './monsters.js?v=19.6';
-import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=19.6';
-import { getChapter } from './chapters/index.js?v=19.6';
+import { state, saveMeta } from '../core/state.js?v=19.7';
+import { MONSTERS } from './monsters.js?v=19.7';
+import { getMutationsForChapter, getMaxMutationSlots } from './evolution.js?v=19.7';
+import { getChapter } from './chapters/index.js?v=19.7';
 
 const P = {
   player: 'assets/portraits/player.png',

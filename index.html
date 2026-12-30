@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=19.6" />
+  <link rel="manifest" href="manifest.json?v=19.7" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=19.6" />
+  <link rel="stylesheet" href="css/style.css?v=19.7" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -209,9 +209,11 @@
         <span class="tut-text"></span>
         <button class="tut-skip-btn" id="btnTutSkip" type="button" title="略過本章引導">略過</button>
       </div>
-      <button class="blind-eject-fab hidden" id="btnBlindEject" type="button"></button>
-      <button class="old-god-fab hidden" id="btnOldGod" type="button"></button>
-      <button class="soul-link-fab hidden" id="btnSoulLink" type="button"></button>
+      <div class="player-skill-rail" id="playerSkillRail">
+        <button class="soul-link-fab hidden" id="btnSoulLink" type="button"></button>
+        <button class="blind-eject-fab hidden" id="btnBlindEject" type="button"></button>
+        <button class="old-god-fab hidden" id="btnOldGod" type="button"></button>
+      </div>
       <div class="arena-toast hidden" id="logBar"></div>
     </section>
 
@@ -390,6 +392,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=19.6"></script>
+  <script type="module" src="js/main.js?v=19.7"></script>
 </body>
 </html>
