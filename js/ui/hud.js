@@ -1,13 +1,13 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=20.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=20.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=20.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=20.0';
-import { SFX } from '../core/audio.js?v=20.0';
-import { ICONS } from './icons.js?v=20.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=20.0';
-import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=20.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta } from '../core/state.js?v=20.1';
+import { renderTutorialHint } from '../core/tutorial.js?v=20.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=20.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=20.1';
+import { SFX } from '../core/audio.js?v=20.1';
+import { ICONS } from './icons.js?v=20.1';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=20.1';
+import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=20.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1412,7 +1412,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=20.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=20.1`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };

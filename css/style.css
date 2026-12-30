@@ -6603,3 +6603,146 @@ body {
   0% { opacity: 0; transform: translate3d(0, 14px, 0); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+
+/* v20.1 第一人稱持槍／伸手互動終局視角（純 GPU 合成） */
+.ec-fpv-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  overflow: hidden;
+  animation: ecFadeUp 0.45s ease forwards;
+}
+.ec-fpv-reticle {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.ec-fpv-reticle.is-shattered {
+  transform: translate3d(-50%, -50%, 0) scale(1.7);
+  opacity: 0;
+}
+.ec-reticle-svg {
+  width: 108px;
+  height: 108px;
+  animation: ecSlowSpin 14s linear infinite;
+}
+.ec-fpv-lock-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fde68a;
+  background: rgba(5, 8, 16, 0.78);
+  border: 1px solid rgba(253, 230, 138, 0.45);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.ec-fpv-stage.theme-throne .ec-fpv-lock-tag {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.48);
+}
+.ec-fpv-hand-wrap {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  width: 82%;
+  max-width: 340px;
+  transform: translate3d(-44%, 0, 0);
+  transform-origin: 55% 95%;
+  pointer-events: none;
+  animation: ecFpvBreath 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+.ec-fpv-hand-wrap.is-hand {
+  width: 84%;
+  transform: translate3d(-46%, 4%, 0);
+}
+.ec-fpv-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.ec-fpv-hand-wrap.is-recoiling {
+  animation: ecFpvRecoil 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ec-fpv-hand-wrap.is-surging {
+  animation: ecFpvSurge 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ecFpvBreath {
+  0%, 100% { transform: translate3d(-44%, 0px, 0) rotate(0deg); }
+  50% { transform: translate3d(-44%, 6px, 0) rotate(-0.8deg); }
+}
+@keyframes ecFpvRecoil {
+  0% { transform: translate3d(-44%, 0, 0) scale(1); }
+  28% { transform: translate3d(-42%, 28px, 0) scale(1.12) rotate(5deg); }
+  100% { transform: translate3d(-44%, 14px, 0) scale(1.04) rotate(1deg); opacity: 0.25; }
+}
+@keyframes ecFpvSurge {
+  0% { transform: translate3d(-46%, 4%, 0) scale(1); }
+  55% { transform: translate3d(-46%, -12%, 0) scale(1.18); }
+  100% { transform: translate3d(-46%, -18%, 0) scale(1.26); opacity: 0.15; }
+}
+.ec-muzzle-flash {
+  position: absolute;
+  top: 4%;
+  left: 48%;
+  width: 170px;
+  height: 170px;
+  transform: translate3d(-50%, -40%, 0) scale(0.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 34%, rgba(249, 115, 22, 0.72) 62%, rgba(249, 115, 22, 0) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.ec-muzzle-flash.is-hand {
+  top: 18%;
+  left: 44%;
+  background: radial-gradient(circle, #ffffff 0%, #5eead4 38%, rgba(56, 189, 248, 0.65) 66%, rgba(56, 189, 248, 0) 100%);
+}
+.ec-muzzle-flash.is-burst {
+  animation: ecMuzzleBurst 0.28s ease-out forwards;
+}
+@keyframes ecMuzzleBurst {
+  0% { opacity: 0; transform: translate3d(-50%, -40%, 0) scale(0.25); }
+  25% { opacity: 1; transform: translate3d(-50%, -40%, 0) scale(1.35); }
+  100% { opacity: 0; transform: translate3d(-50%, -40%, 0) scale(1.85); }
+}
+.ec-fpv-cta {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.88);
+  border: 1.5px solid rgba(253, 230, 138, 0.78);
+  color: #fffbeb;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: ecCtaPulse 1.5s ease-in-out infinite;
+}
+.ec-fpv-stage.theme-throne .ec-fpv-cta {
+  border-color: rgba(94, 234, 212, 0.82);
+  color: #ccfbf1;
+}
+
+@keyframes ecCtaPulse {
+  0%, 100% { transform: translate3d(-50%, 0, 0) scale(1); }
+  50% { transform: translate3d(-50%, 0, 0) scale(1.05); }
+}

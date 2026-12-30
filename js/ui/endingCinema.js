@@ -1,9 +1,9 @@
 // 第五章真結局：2.5D 互動電影劇院（雙結局專屬 CG ＋ Ken Burns 運鏡 ＋ 輕量 Canvas 粒子 ＋ 互動最後一槍）
 // 嚴格按需載入：平常不預載結局 CG，僅於觸發第五章真結局或圖鑑重播時載入；零 backdrop-filter、零 shadowBlur。
 
-import { state } from '../core/state.js?v=20.0';
-import { MONSTERS, starStr } from '../data/monsters.js?v=20.0';
-import { SFX } from '../core/audio.js?v=20.0';
+import { state } from '../core/state.js?v=20.1';
+import { MONSTERS, starStr } from '../data/monsters.js?v=20.1';
+import { SFX } from '../core/audio.js?v=20.1';
 
 const ENDING_BRANCHES = {
   A: {
@@ -397,19 +397,43 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
     // 預先按需載入目標結局 CG（只載入玩家選中的那一張）
     bgNext.src = branch.cg;
     chapterChip.textContent = `${branch.badge} · ${branch.title.replace(/\s+/g, '')}`;
-    setSubtitle(branch.triggerSub, '', false);
+    setSubtitle(branch.id === 'A' ? '準星已鎖定蒼白王座——點擊畫面扣下最後一槍' : '極光權柄共鳴中——點擊畫面伸手接管最高席', '', false);
+
+    const isDawn = branch.id === 'A';
+    const fpvImg = isDawn ? 'assets/ui/fpv_revolver_hand.png' : 'assets/ui/fpv_throne_hand.png';
+    const reticleSvg = isDawn
+      ? `<svg viewBox="0 0 120 120" class="ec-reticle-svg" aria-hidden="true">
+           <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(253,230,138,0.85)" stroke-width="1.6" stroke-dasharray="10 6"/>
+           <circle cx="60" cy="60" r="24" fill="none" stroke="rgba(251,146,60,0.9)" stroke-width="1.4"/>
+           <line x1="60" y1="4" x2="60" y2="28" stroke="#fef08a" stroke-width="2"/>
+           <line x1="60" y1="92" x2="60" y2="116" stroke="#fef08a" stroke-width="2"/>
+           <line x1="4" y1="60" x2="28" y2="60" stroke="#fef08a" stroke-width="2"/>
+           <line x1="92" y1="60" x2="116" y2="60" stroke="#fef08a" stroke-width="2"/>
+           <circle cx="60" cy="60" r="3.5" fill="#fef08a"/>
+         </svg>`
+      : `<svg viewBox="0 0 120 120" class="ec-reticle-svg" aria-hidden="true">
+           <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(94,234,212,0.82)" stroke-width="1.5" stroke-dasharray="8 8"/>
+           <polygon points="60,14 72,48 106,60 72,72 60,106 48,72 14,60 48,48" fill="none" stroke="rgba(253,230,138,0.85)" stroke-width="1.4"/>
+           <circle cx="60" cy="60" r="5" fill="#5eead4"/>
+         </svg>`;
 
     centerSlot.innerHTML = `
-      <button type="button" class="ec-final-trigger ${branch.themeClass}">
-        <span class="ec-ft-ring"></span>
-        <span class="ec-ft-icon">${branch.id === 'A' ? '🔫' : '👑'}</span>
-        <span class="ec-ft-label">${branch.triggerLabel}</span>
-      </button>
+      <div class="ec-fpv-stage ${branch.themeClass}" role="button" tabindex="0" aria-label="${branch.triggerLabel}">
+        <div class="ec-fpv-reticle">
+          ${reticleSvg}
+          <div class="ec-fpv-lock-tag">${isDawn ? 'LOCKED · 擊碎蒼白王座' : 'RESONATE · 執掌最高席'}</div>
+        </div>
+        <div class="ec-fpv-hand-wrap ${isDawn ? 'is-gun' : 'is-hand'}">
+          <div class="ec-muzzle-flash ${isDawn ? 'is-gun' : 'is-hand'}"></div>
+          <img class="ec-fpv-img" src="${fpvImg}" alt="" decoding="async" />
+        </div>
+        <div class="ec-fpv-cta">${branch.triggerLabel}</div>
+      </div>
     `;
 
     SFX.heartbeat();
-    const trigBtn = centerSlot.querySelector('.ec-final-trigger');
-    trigBtn.addEventListener('click', (e) => {
+    const fpvStage = centerSlot.querySelector('.ec-fpv-stage');
+    fpvStage.addEventListener('click', (e) => {
       e.stopPropagation();
       fireFinalShot(branch);
     });
@@ -419,9 +443,15 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
     if (phase !== 'trigger') return;
     phase = 'cinema';
     clearAllTimers();
-    centerSlot.innerHTML = '';
 
-    // 擊發音效 + 白金閃光 + 鏡頭震動 + 日蝕王冠碎裂粒子
+    const handWrap = centerSlot.querySelector('.ec-fpv-hand-wrap');
+    const muzzle = centerSlot.querySelector('.ec-muzzle-flash');
+    const reticle = centerSlot.querySelector('.ec-fpv-reticle');
+    if (handWrap) handWrap.classList.add(branch.id === 'A' ? 'is-recoiling' : 'is-surging');
+    if (muzzle) muzzle.classList.add('is-burst');
+    if (reticle) reticle.classList.add('is-shattered');
+
+    // 擊發音效 + 槍口火光 + 白金閃光 + 鏡頭震動 + 日蝕王冠碎裂粒子
     SFX.finisher();
     safeTimeout(() => SFX.shatter(), 90);
     spawnCrownShatter(branch.id);
@@ -436,6 +466,7 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
 
     // 切換專屬結局 CG 與 Ken Burns 運鏡
     safeTimeout(() => {
+      centerSlot.innerHTML = '';
       bgCurrent.classList.add('is-fading-out');
       bgNext.classList.remove('ken-burns-a', 'ken-burns-b', 'is-active');
       bgNext.classList.add('is-active', branch.id === 'A' ? 'ken-burns-a' : 'ken-burns-b');

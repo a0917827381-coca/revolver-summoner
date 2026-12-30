@@ -1,14 +1,14 @@
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=20.0';
-import { getChapter } from './data/chapters/index.js?v=20.0';
-import { drawRandomCommands } from './data/commands.js?v=20.0';
-import { getBossBanter } from './data/bossDialogue.js?v=20.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=20.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=20.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=20.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=20.0';
-import { ICONS } from './ui/icons.js?v=20.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=20.1';
+import { getChapter } from './data/chapters/index.js?v=20.1';
+import { drawRandomCommands } from './data/commands.js?v=20.1';
+import { getBossBanter } from './data/bossDialogue.js?v=20.1';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=20.1';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=20.1';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=20.1';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=20.1';
+import { ICONS } from './ui/icons.js?v=20.1';
 import {
   el,
   setLog,
@@ -19,7 +19,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=20.0';
+} from './ui/hud.js?v=20.1';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -35,9 +35,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=20.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=20.0';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=20.0';
+} from './core/roulette.js?v=20.1';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=20.1';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=20.1';
 
 let animId = null;
 let lastTs = 0;
