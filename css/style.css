@@ -6114,3 +6114,492 @@ body {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+
+
+/* =========================================================
+   v20.0 第五章真結局：2.5D 互動電影劇院（純 GPU 合成，零 backdrop-filter）
+   ========================================================= */
+.ending-cinema {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: #04060b;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.ending-cinema.is-open {
+  opacity: 1;
+}
+.ec-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+.ec-stage.is-shaking {
+  animation: ecCameraShake 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes ecCameraShake {
+  0% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-7px, 5px, 0) scale(1.03); }
+  36% { transform: translate3d(6px, -6px, 0) scale(1.02); }
+  58% { transform: translate3d(-4px, 3px, 0) scale(1.01); }
+  80% { transform: translate3d(3px, -2px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.ec-bg-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ec-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  will-change: transform, opacity;
+}
+.ec-bg-img.is-intro {
+  opacity: 1;
+  animation: ecIntroDrift 18s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+.ec-bg-img.is-intro.is-fading-out {
+  opacity: 0;
+}
+.ec-bg-img.ec-bg-next {
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.ec-bg-img.ec-bg-next.is-active {
+  opacity: 1;
+}
+.ec-bg-img.ken-burns-a {
+  animation: ecKenBurnsDawn 19s ease-out forwards;
+}
+.ec-bg-img.ken-burns-b {
+  animation: ecKenBurnsThrone 19s ease-out forwards;
+}
+@keyframes ecIntroDrift {
+  0% { transform: scale(1.04) translate3d(0, 0, 0); }
+  100% { transform: scale(1.12) translate3d(0, -1.8%, 0); }
+}
+@keyframes ecKenBurnsDawn {
+  0% { transform: scale(1.17) translate3d(0, -3.5%, 0); }
+  100% { transform: scale(1.02) translate3d(0, 1.5%, 0); }
+}
+@keyframes ecKenBurnsThrone {
+  0% { transform: scale(1.18) translate3d(0, 3.2%, 0); }
+  100% { transform: scale(1.02) translate3d(0, -1.2%, 0); }
+}
+.ec-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(4, 6, 11, 0.78) 0%, rgba(4, 6, 11, 0.08) 24%, rgba(4, 6, 11, 0.14) 68%, rgba(4, 6, 11, 0.88) 100%);
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.ending-cinema.is-epilogue .ec-vignette {
+  background: rgba(4, 6, 11, 0.58);
+}
+.ec-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ec-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fef08a 45%, rgba(254, 240, 138, 0) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.ec-flash.is-firing {
+  animation: ecFlashBurst 0.85s ease-out forwards;
+}
+@keyframes ecFlashBurst {
+  0% { opacity: 0; }
+  14% { opacity: 0.96; }
+  100% { opacity: 0; }
+}
+
+/* 上下電影黑邊 */
+.ec-bar {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  background: #04060b;
+}
+.ec-bar-top {
+  padding: 12px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.14);
+}
+.ec-chapter-chip {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #fde68a;
+  text-transform: uppercase;
+}
+.ec-skip-btn {
+  background: rgba(15, 23, 42, 0.82);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ec-bar-bottom {
+  min-height: 118px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid rgba(253, 230, 138, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ec-sub-box {
+  width: 100%;
+  text-align: center;
+  transition: opacity 0.35s ease;
+}
+.ec-sub-box.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.ec-speaker {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(253, 230, 138, 0.14);
+  border: 1px solid rgba(253, 230, 138, 0.35);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.ec-sub-text {
+  font-size: 14px;
+  line-height: 1.68;
+  color: #f8fafc;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.ec-sub-text.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.ec-tap-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.72);
+  letter-spacing: 0.08em;
+}
+
+/* 中央互動區（命運抉擇 / 最後一槍 / 標題卡 / 榮譽結算） */
+.ec-center-slot {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.ec-center-slot > * {
+  pointer-events: auto;
+}
+.ec-choice-panel {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: ecFadeUp 0.45s ease forwards;
+}
+.ec-choice-kicker {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #fde68a;
+}
+.ec-choice-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(8, 12, 22, 0.88);
+  border: 1.5px solid rgba(253, 230, 138, 0.42);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.ec-choice-card:active {
+  transform: scale(0.97);
+}
+.ec-choice-card.is-dawn {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: linear-gradient(135deg, rgba(30, 20, 10, 0.9), rgba(10, 14, 24, 0.92));
+}
+.ec-choice-card.is-throne {
+  border-color: rgba(94, 234, 212, 0.62);
+  background: linear-gradient(135deg, rgba(10, 26, 36, 0.92), rgba(12, 14, 28, 0.94));
+}
+.ec-cc-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fef3c7;
+  margin-bottom: 4px;
+}
+.ec-choice-card.is-throne .ec-cc-title {
+  color: #99f6e4;
+}
+.ec-cc-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+/* 互動最後一槍按鈕 */
+.ec-final-trigger {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 230, 138, 0.82);
+  background: radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.28), rgba(10, 12, 22, 0.92) 72%);
+  color: #fffbeb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  animation: ecTriggerPulse 1.6s ease-in-out infinite;
+}
+.ec-final-trigger.theme-throne {
+  border-color: rgba(94, 234, 212, 0.85);
+  background: radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.26), rgba(8, 14, 26, 0.94) 72%);
+}
+.ec-ft-ring {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(253, 230, 138, 0.52);
+  animation: ecSlowSpin 10s linear infinite;
+  pointer-events: none;
+}
+.ec-final-trigger.theme-throne .ec-ft-ring {
+  border-color: rgba(94, 234, 212, 0.55);
+}
+.ec-ft-icon {
+  font-size: 34px;
+  line-height: 1;
+}
+.ec-ft-label {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0 12px;
+  text-align: center;
+  line-height: 1.35;
+}
+@keyframes ecTriggerPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes ecSlowSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 結局大標題卡 */
+.ec-fin-card {
+  text-align: center;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: rgba(5, 8, 16, 0.72);
+  border: 1px solid rgba(253, 230, 138, 0.35);
+  animation: ecFadeUp 0.8s ease forwards;
+}
+.ec-fin-card.theme-throne {
+  border-color: rgba(94, 234, 212, 0.42);
+}
+.ec-fin-code {
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: rgba(226, 232, 240, 0.75);
+  margin-bottom: 6px;
+}
+.ec-fin-badge {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fde68a;
+  margin-bottom: 6px;
+}
+.ec-fin-card.theme-throne .ec-fin-badge {
+  color: #5eead4;
+}
+.ec-fin-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #ffffff;
+  text-indent: 0.22em;
+}
+.ec-fin-divider {
+  width: 64px;
+  height: 1.5px;
+  margin: 12px auto 10px;
+  background: linear-gradient(90deg, transparent, #fde68a, transparent);
+}
+.ec-fin-card.theme-throne .ec-fin-divider {
+  background: linear-gradient(90deg, transparent, #5eead4, transparent);
+}
+.ec-fin-sub {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #cbd5e1;
+}
+
+/* 通關榮譽卡 */
+.ec-epilogue-card {
+  width: 100%;
+  max-width: 344px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: rgba(7, 11, 20, 0.9);
+  border: 1.5px solid rgba(253, 230, 138, 0.45);
+  text-align: center;
+  animation: ecFadeUp 0.55s ease forwards;
+}
+.ec-epilogue-card.theme-throne {
+  border-color: rgba(94, 234, 212, 0.48);
+}
+.ec-ep-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fde68a;
+  margin-bottom: 4px;
+}
+.ec-epilogue-card.theme-throne .ec-ep-tag {
+  color: #5eead4;
+}
+.ec-ep-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+.ec-ep-meta {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+.ec-ep-settle {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 12px;
+}
+.ec-squad-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+.ec-squad-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ec-squad-chip {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 10px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ec-squad-chip img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.ec-sq-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.ec-sq-star {
+  font-size: 10px;
+  color: #fbbf24;
+}
+.ec-ep-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ec-btn-alt,
+.ec-btn-primary {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ec-btn-alt {
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+}
+.ec-btn-primary {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0b0f19;
+  border: none;
+}
+.ec-epilogue-card.theme-throne .ec-btn-primary {
+  background: linear-gradient(135deg, #2dd4bf, #0284c7);
+  color: #04131c;
+}
+@keyframes ecFadeUp {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
