@@ -1,5 +1,5 @@
-import { getLoopConfig } from '../data/reincarnation.js?v=23.6';
-import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=23.6';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.7';
+import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=23.7';
 
 // 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
 
@@ -239,7 +239,7 @@ export function loadMeta() {
             };
           })()
         };
-        // v23.6 稱號限定召喚獸完整性檢查：未取得對應稱號時不得提前解鎖或排入出戰
+        // v23.7 稱號限定召喚獸完整性檢查：未取得對應稱號時不得提前解鎖或排入出戰
         const TITLE_MON_GUARD = [
           { id: 'ash_hound', title: 'shield_breaker', fallback: 'golem' },
           { id: 'eclipse_automaton', title: 'loop_revolver', fallback: 'archer' },
@@ -424,7 +424,7 @@ export function saveRunProgress() {
 }
 
 
-/** v23.6 在聖殿切換「設為出戰」時，同步更新當前進行中／暫存遠征的對應梯隊召喚獸（保留星數與異變器官） */
+/** v23.7 在聖殿切換「設為出戰」時，同步更新當前進行中／暫存遠征的對應梯隊召喚獸（保留星數與異變器官） */
 export function syncLoadoutSlotToActiveRun(tIdx, monId) {
   if (typeof tIdx !== 'number' || tIdx < 0 || tIdx > 2 || !monId) return;
   if (Array.isArray(state.roster) && state.roster[tIdx]) {
@@ -648,6 +648,7 @@ export function spawnUltimateFx(type, targetY, opts = {}) {
   const dur = opts.dur || 0.85;
   state.ultimateFx.push({
     type,
+    targetX: typeof opts.targetX === 'number' ? opts.targetX : null,
     targetY,
     count: opts.count || 5,
     color: opts.color || '#f97316',

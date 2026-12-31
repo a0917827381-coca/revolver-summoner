@@ -1,6 +1,6 @@
-// v23.6 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
+// v23.7 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
 
-import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.6';
+import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.7';
 
 const sheetImages = new Map();
 
@@ -28,7 +28,7 @@ export function preloadSpriteSheet(monId) {
   return true;
 }
 
-/** v23.6 背景錯峰預載所有已登錄精靈圖（優先載入目前出戰陣容，其餘每隔 160ms 靜默載入，避免點鑑賞空白等待） */
+/** v23.7 背景錯峰預載所有已登錄精靈圖（優先載入目前出戰陣容，其餘每隔 160ms 靜默載入，避免點鑑賞空白等待） */
 export function preloadAllSpriteSheets(priorityIds = []) {
   if (bgPreloadScheduled) return;
   bgPreloadScheduled = true;

@@ -1,10 +1,10 @@
-import { hasSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.6';
-import { hasDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.6';
+import { hasSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.7';
+import { hasDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.7';
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=23.6';
-import { listChapters } from '../data/chapters/index.js?v=23.6';
+import { MONSTERS } from '../data/monsters.js?v=23.7';
+import { listChapters } from '../data/chapters/index.js?v=23.7';
 
 const imageCache = new Map();
 
@@ -310,7 +310,7 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
 
   const faceDir = u.side === 'enemy' ? -1 : 1;
 
-  // v23.6 高幀率透明精靈圖動畫渲染（實戰戰場＋鑑賞舞台共用，已製作精靈圖的角色優先啟用）
+  // v23.7 高幀率透明精靈圖動畫渲染（實戰戰場＋鑑賞舞台共用，已製作精靈圖的角色優先啟用）
   if (hasSpriteSheet(u.monId) && isSpriteSheetReady(u.monId)) {
     const spec = getSpriteSheetSpec(u.monId);
     const ssSize = baseH * (spec?.battleScale || 1.5);

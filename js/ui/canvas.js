@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.6';
-import { starStr } from '../data/monsters.js?v=23.6';
-import { MUTATIONS } from '../data/evolution.js?v=23.6';
-import { SFX } from '../core/audio.js?v=23.6';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.6';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=23.6';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.7';
+import { starStr } from '../data/monsters.js?v=23.7';
+import { MUTATIONS } from '../data/evolution.js?v=23.7';
+import { SFX } from '../core/audio.js?v=23.7';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.7';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=23.7';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.6';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.7';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.6';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.7';
 }
 
 let canvasEl = null;
@@ -76,11 +76,11 @@ export function initCanvas(canvas, stageWrap) {
 
 export function layoutUnits() {
   const { W, H } = viewport;
-  // v23.6 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
+  // v23.7 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
   const placeCol = (list, isMine) => {
     const n = list.length;
-    const topY = isMine ? H * 0.25 : H * 0.25;
-    const botY = isMine ? H * 0.67 : H * 0.64; // 右排下緣避開右下角按鈕
+    const topY = isMine ? H * 0.19 : H * 0.25;
+    const botY = isMine ? H * 0.58 : H * 0.59; // 左排下緣避開左下召喚師、右排上避 Boss 下避按鈕
     const xOffsets = [0.035, -0.025, 0.015, -0.035]; // 1 號前排主坦站最靠中央
     const baseX = isMine ? W * 0.275 : W * 0.725;
     list.forEach((u, i) => {
@@ -394,8 +394,8 @@ function drawUnitHUD(u, idx) {
 function drawArenaSlots(W, H) {
   if (state.phase !== 'ROULETTE' || state.shotSeq) return;
   const drawColSlots = (isMine) => {
-    const topY = H * 0.25;
-    const botY = isMine ? H * 0.67 : H * 0.64;
+    const topY = isMine ? H * 0.19 : H * 0.25;
+    const botY = isMine ? H * 0.58 : H * 0.59;
     const xOffsets = [0.035, -0.025, 0.015];
     const baseX = isMine ? W * 0.275 : W * 0.725;
     for (let i = 0; i < 3; i++) {
@@ -1191,11 +1191,11 @@ function drawOldGodCompanion(W, H, now) {
 
   const hover = Math.sin(now * 2.6) * 4.5;
   const enterY = (state.oldGod.enterAnim || 0) * 28;
-  const drawH = Math.max(96, Math.min(126, H * 0.25));
+  const drawH = Math.max(88, Math.min(114, H * 0.22));
   const drawW = drawH;
-  // Independent lower-left divine seat (side-by-side with player summoner at W*0.5, zero overlap with monster HP bars or right FABs)
-  const cx = W * 0.22;
-  const cy = H * 0.81 + hover - enterY;
+  // v23.7 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
+  const cx = W * 0.50;
+  const cy = H * 0.855 + hover - enterY;
 
   ctx.save();
   // Rotating sacred pale-gold & cyan halo behind Old God
@@ -1694,18 +1694,23 @@ function drawUltimateFx(W, H) {
     const ty = fx.targetY;
     const seed = fx.seed || 7;
     ctx.save();
+    if (typeof fx.targetX === 'number') {
+      ctx.translate(fx.targetX, ty);
+      ctx.scale(0.56, 1.0);
+      ctx.translate(-W * 0.5, -ty);
+    }
 
-    // 共用電影感暗角與初期閃白脈衝輔助函式
+    // 共用電影感暗角與初期閃白脈衝輔助函式（相容橫向位移縮放）
     const drawVignette = (rgb, strength) => {
-      const vg = ctx.createRadialGradient(W / 2, ty, Math.min(W, H) * 0.16, W / 2, H / 2, Math.max(W, H) * 0.78);
+      const vg = ctx.createRadialGradient(W / 2, ty, Math.min(W, H) * 0.16, W / 2, H / 2, Math.max(W, H) * 0.95);
       vg.addColorStop(0, `rgba(${rgb}, ${strength * 0.18 * fade})`);
       vg.addColorStop(1, `rgba(${rgb}, ${strength * fade})`);
       ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(-W, -H, W * 3, H * 3);
       // 上下極細電影黑邊
       ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * fade})`;
-      ctx.fillRect(0, 0, W, 10);
-      ctx.fillRect(0, H - 10, W, 10);
+      ctx.fillRect(-W, 0, W * 3, 10);
+      ctx.fillRect(-W, H - 10, W * 3, 10);
     };
 
     const drawGroundRing = (cx, cy, rx, ry, color, alpha, lw = 3.5) => {

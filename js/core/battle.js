@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.6';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.7';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.6';
-import { hasEquippedTitle } from '../data/titles.js?v=23.6';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.6';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.6';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.6';
-import { SFX } from './audio.js?v=23.6';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=23.6';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=23.6';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.6';
-import { getBossBanter } from '../data/bossDialogue.js?v=23.6';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.6';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.6';
-import { markTutStepDone } from './tutorial.js?v=23.6';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.7';
+import { hasEquippedTitle } from '../data/titles.js?v=23.7';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.7';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.7';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.7';
+import { SFX } from './audio.js?v=23.7';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=23.7';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=23.7';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.7';
+import { getBossBanter } from '../data/bossDialogue.js?v=23.7';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.7';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.7';
+import { markTutStepDone } from './tutorial.js?v=23.7';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -520,7 +520,7 @@ export function beginBattle() {
     const livingEnemies = state.enemyUnits.filter(eu => eu.hp > 0);
     if (livingEnemies.length > 0) {
       livingEnemies.forEach(eu => {
-        spawnBeam(W * 0.22, H * 0.79, eu.homeX, eu.homeY, '#fef08a', '#5eead4', 16, 0.56, 'laser');
+        spawnBeam(W * 0.50, H * 0.84, eu.homeX, eu.homeY, '#fef08a', '#5eead4', 16, 0.56, 'laser');
         spawnBurst(eu.homeX, eu.homeY, '#fef08a', 18);
         let remDmg = 26;
         if ((eu.shield || 0) > 0) {
@@ -535,8 +535,8 @@ export function beginBattle() {
       state.enemyUnits = state.enemyUnits.filter(eu => eu.hp > 0);
       spawnFloat(W / 2, H * 0.44, '🌟 守衡者・衡平天罰！全敵 -26', '#fef08a', 16);
     } else {
-      spawnBeam(W * 0.22, H * 0.79, W / 2, H * 0.20, '#fef08a', '#5eead4', 18, 0.58, 'laser');
-      spawnBurst(W / 2, H * 0.22, '#fef08a', 26);
+      spawnBeam(W * 0.50, H * 0.84, W * 0.855, H * 0.14, '#fef08a', '#5eead4', 18, 0.58, 'laser');
+      spawnBurst(W * 0.855, H * 0.14, '#fef08a', 26);
       applyEnemyBossDamage(38);
       triggerSummonerAnim('enemy', 'hit', 1.0);
       spawnFloat(W / 2, H * 0.26, '🌟 守衡者直擊 -38 HP！', '#fef08a', 17);
@@ -950,7 +950,7 @@ export function stepBattle(dt) {
         a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
         a.dur = a.timer;
       }
-      // v23.6 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
+      // v23.7 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
       if (hasSpriteSheet(u.monId)) {
         const ssDur = (u.star || 1) >= 3 ? 1.32 : 0.88;
         if (a.timer < ssDur) {
@@ -1086,7 +1086,8 @@ function resolveMonsterStrike(u, anim) {
   const { W, H } = viewport;
   const isMine = u.side === 'mine';
   const star = u.star || 1;
-  const oppLaneY = isMine ? H * 0.27 : H * 0.72;
+  const oppLaneX = isMine ? W * 0.725 : W * 0.275;
+  const oppLaneY = H * 0.42;
   if (anim.blockQte && anim.blockQte.active) { anim.blockQte.active = false; updateUI(); }
 
   let dmg = anim.isEcho ? Math.max(1, Math.round(u.atk * 0.75)) : u.atk;
@@ -1101,7 +1102,7 @@ function resolveMonsterStrike(u, anim) {
     spawnBeam(u.homeX, u.homeY, pU.homeX, pU.homeY, '#fde047', '#ffffff', 12, 0.55, 'laser');
     spawnShock(W / 2, H * 0.52, '#fde047', 145);
     spawnFloat(W / 2, H * 0.52, '⚡ 雙魔合擊・靈魂處決！', '#fef08a', 22);
-    if (anim.isAoe) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.92 });
+    if (anim.isAoe) spawnUltimateFx('seraph_judgment', oppLaneY, { targetX: oppLaneX, dur: 0.92 });
     const ids = [u.monId, pU.monId];
     const hasTank = ids.some(id => ['golem', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor'].includes(id));
     const hasHealer = ids.some(id => ['vampire', 'crimson_nun', 'reaper', 'abyss_jelly'].includes(id));
@@ -1163,7 +1164,7 @@ function resolveMonsterStrike(u, anim) {
     }
     if (resonanceAce) {
       const ultKind = aceUltMap[resonanceAce.monId] || 'seraph_judgment';
-      spawnUltimateFx(ultKind, oppLaneY, { count: 5, dur: 1.0 });
+      spawnUltimateFx(ultKind, oppLaneY, { targetX: oppLaneX, count: 5, dur: 1.0 });
       SFX.cast();
       state.shake = Math.max(state.shake, 0.9);
       const waveDmg = Math.max(14, Math.round(resonanceAce.atk * 0.68));
@@ -1231,7 +1232,7 @@ function resolveMonsterStrike(u, anim) {
     }
   }
   if (u.monId === 'fallen_seraph' && !anim.isBetrayal) {
-    if (star >= 2) spawnUltimateFx('seraph_judgment', oppLaneY, { dur: 0.95 });
+    if (star >= 2) spawnUltimateFx('seraph_judgment', oppLaneY, { targetX: oppLaneX, dur: 0.95 });
     const pDmg = star >= 3 ? 24 : (star === 2 ? 16 : 10);
     if (isMine) applyEnemyBossDamage(pDmg);
     else state.playerHp = Math.max(0, state.playerHp - pDmg);
@@ -1276,7 +1277,7 @@ function resolveMonsterStrike(u, anim) {
     }
   }
   if (u.monId === 'leviathan' && !anim.isBetrayal) {
-    if (star >= 2) spawnUltimateFx('ice_lances', oppLaneY, { dur: 0.95 });
+    if (star >= 2) spawnUltimateFx('ice_lances', oppLaneY, { targetX: oppLaneX, dur: 0.95 });
     const foes = isMine ? state.enemyUnits : state.myUnits;
     if (star >= 3) {
       foes.forEach(f => { if (f.hp > 0) f.shield = 0; });
@@ -1364,33 +1365,33 @@ function resolveMonsterStrike(u, anim) {
   if (!anim.isBetrayal) {
     if (u.monId === 'dragon' && star >= 3) {
       SFX.bangLoud();
-      spawnUltimateFx('meteor_rain', oppLaneY, { count: 5, dur: 0.95 });
+      spawnUltimateFx('meteor_rain', oppLaneY, { targetX: oppLaneX, count: 5, dur: 0.95 });
       state.shake = Math.max(state.shake, 0.92);
     } else if (u.monId === 'titan' && star >= 2) {
       SFX.bang();
-      spawnUltimateFx('thunder_storm', oppLaneY, { count: star >= 3 ? 6 : 3, dur: star >= 3 ? 0.95 : 0.78 });
+      spawnUltimateFx('thunder_storm', oppLaneY, { targetX: oppLaneX, count: star >= 3 ? 6 : 3, dur: star >= 3 ? 0.95 : 0.78 });
       state.shake = Math.max(state.shake, star >= 3 ? 0.9 : 0.65);
     } else if (u.monId === 'reaper' && star >= 3) {
       SFX.slash();
-      spawnUltimateFx('blood_moon', oppLaneY, { dur: 0.95 });
+      spawnUltimateFx('blood_moon', oppLaneY, { targetX: oppLaneX, dur: 0.95 });
       state.shake = Math.max(state.shake, 0.88);
     } else if (u.monId === 'permafrost_mech' && star >= 3) {
       SFX.cast();
-      spawnUltimateFx('ice_lances', oppLaneY, { count: 5, dur: 0.90 });
+      spawnUltimateFx('ice_lances', oppLaneY, { targetX: oppLaneX, count: 5, dur: 0.90 });
       state.shake = Math.max(state.shake, 0.82);
     } else if (u.monId === 'vampire' && star >= 3) {
       SFX.cast();
-      spawnUltimateFx('blood_rain', oppLaneY, { dur: 0.90 });
+      spawnUltimateFx('blood_rain', oppLaneY, { targetX: oppLaneX, dur: 0.90 });
     } else if (u.monId === 'bomber' && star >= 3) {
       SFX.bangLoud();
-      spawnUltimateFx('alch_nuke', oppLaneY, { dur: 0.88 });
+      spawnUltimateFx('alch_nuke', oppLaneY, { targetX: oppLaneX, dur: 0.88 });
       state.shake = Math.max(state.shake, 0.85);
     } else if (u.monId === 'ice_inquisitor' && star >= 3) {
       SFX.cast();
-      spawnUltimateFx('frost_ring', oppLaneY, { dur: 0.85 });
+      spawnUltimateFx('frost_ring', oppLaneY, { targetX: oppLaneX, dur: 0.85 });
     } else if (u.monId === 'golem' && star >= 3) {
       SFX.slash();
-      spawnUltimateFx('dark_cross', oppLaneY, { dur: 0.82 });
+      spawnUltimateFx('dark_cross', oppLaneY, { targetX: oppLaneX, dur: 0.82 });
       state.shake = Math.max(state.shake, 0.72);
     }
   }

@@ -1,8 +1,8 @@
 // v23.1 召喚獸全螢幕 3★ 滿星奧義無限輪播鑑賞舞台
 // 支援正統 DragonBones 5.5 多關節骨骼動畫（於 dragonbonesManifest.js 登錄即自動切換）與原版高畫質立繪＋手繪刀光特效
 
-import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.6';
-import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.6';
+import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.7';
+import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.7';
 
 const SLASH_IDS = new Set(['golem', 'wolf', 'clockwork_knight', 'abyss_anchor', 'reaper', 'titan', 'ash_hound']);
 const BEAM_IDS = new Set(['archer', 'fallen_seraph', 'eclipse_automaton', 'pale_arbiter', 'crimson_nun']);
