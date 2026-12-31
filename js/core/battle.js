@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.7';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.9';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.7';
-import { hasEquippedTitle } from '../data/titles.js?v=23.7';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.7';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.7';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.7';
-import { SFX } from './audio.js?v=23.7';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=23.7';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=23.7';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.7';
-import { getBossBanter } from '../data/bossDialogue.js?v=23.7';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.7';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.7';
-import { markTutStepDone } from './tutorial.js?v=23.7';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.9';
+import { hasEquippedTitle } from '../data/titles.js?v=23.9';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.9';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.9';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.9';
+import { SFX } from './audio.js?v=23.9';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=23.9';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=23.9';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.9';
+import { getBossBanter } from '../data/bossDialogue.js?v=23.9';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.9';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.9';
+import { markTutStepDone } from './tutorial.js?v=23.9';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -950,7 +950,7 @@ export function stepBattle(dt) {
         a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
         a.dur = a.timer;
       }
-      // v23.7 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
+      // v23.9 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
       if (hasSpriteSheet(u.monId)) {
         const ssDur = (u.star || 1) >= 3 ? 1.32 : 0.88;
         if (a.timer < ssDur) {

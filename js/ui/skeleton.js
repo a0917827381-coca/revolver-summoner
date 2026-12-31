@@ -1,10 +1,10 @@
-import { hasSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.7';
-import { hasDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.7';
+import { hasSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.9';
+import { hasDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.9';
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=23.7';
-import { listChapters } from '../data/chapters/index.js?v=23.7';
+import { MONSTERS } from '../data/monsters.js?v=23.9';
+import { listChapters } from '../data/chapters/index.js?v=23.9';
 
 const imageCache = new Map();
 
@@ -308,9 +308,11 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
     rot += (u.side === 'mine' ? -0.14 : 0.14) * u.hitFlash;
   }
 
-  const faceDir = u.side === 'enemy' ? -1 : 1;
+  // 原生靜態立繪朝左的角色清單（左排我方須鏡像朝右、右排敵方維持朝左）
+  const chibiFacesLeft = u.monId === 'fallen_seraph' || u.monId === 'pale_arbiter' || u.monId === 'vampire';
+  const faceDir = u.side === 'enemy' ? (chibiFacesLeft ? 1 : -1) : (chibiFacesLeft ? -1 : 1);
 
-  // v23.7 高幀率透明精靈圖動畫渲染（實戰戰場＋鑑賞舞台共用，已製作精靈圖的角色優先啟用）
+  // v23.9 高幀率透明精靈圖動畫渲染（實戰戰場＋鑑賞舞台共用，修正待機朝向）
   if (hasSpriteSheet(u.monId) && isSpriteSheetReady(u.monId)) {
     const spec = getSpriteSheetSpec(u.monId);
     const ssSize = baseH * (spec?.battleScale || 1.5);
@@ -319,10 +321,12 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
     const timeOrP = u.frozen ? 0 : (useProg ? p : now + (u.wobble || 0) * 0.35);
     const recoilDx = u.hitFlash > 0 ? Math.sin(u.hitFlash * 46) * u.hitFlash * 6 : 0;
     const recoilDy = u.hitFlash > 0 ? (u.side === 'mine' ? 1 : -1) * u.hitFlash * 10 : 0;
+    const baseFlip = u.side === 'enemy';
+    const ssFlipX = (ssAnim === 'idle' && spec?.idleFlipX) ? !baseFlip : baseFlip;
     drawSpriteSheetFrame(ctx, u.monId, u.x + recoilDx, footY + recoilDy, ssSize, ssAnim, timeOrP, {
       useProgress: useProg,
       alignFoot: true,
-      flipX: u.side === 'enemy',
+      flipX: ssFlipX,
       tint: u.frozen ? 'frozen' : 'none',
       flashAmt: u.hitFlash || 0
     });

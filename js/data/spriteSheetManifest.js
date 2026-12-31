@@ -1,4 +1,4 @@
-// v23.7 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
+// v23.9 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
 // 實戰戰場（skeleton.js）與全螢幕 3★ 鑑賞舞台（inspectShowcase.js）共用同一張精靈圖，
 // 每隻召喚獸完成去背壓圖後放進 assets/spritesheets/<id>.webp 並於此登錄即可全面生效！
 
@@ -108,6 +108,7 @@ export const SPRITE_SHEETS = {
     battleScale: 1.82,
     inspectScale: 1.04,
     footRatio: 0.73,
+    idleFlipX: true,     // 待機原圖朝左、攻擊動作朝右，實戰待機時自動鏡像面向敵陣
     anims: {
       idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
       windup: { start: 5,  end: 13, fps: 10, pingPong: false },
@@ -156,6 +157,7 @@ export const SPRITE_SHEETS = {
     battleScale: 1.82,
     inspectScale: 1.04,
     footRatio: 0.73,
+    idleFlipX: true,     // 待機原圖朝左、攻擊動作朝右，實戰待機時自動鏡像面向敵陣
     anims: {
       idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
       windup: { start: 5,  end: 13, fps: 10, pingPong: false },
@@ -250,6 +252,86 @@ export const SPRITE_SHEETS = {
     frameW: 256,
     frameH: 256,
     battleScale: 1.80,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 36, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  clockwork_knight: {
+    src: 'assets/spritesheets/clockwork_knight.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.80,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 36, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  abyss_anchor: {
+    src: 'assets/spritesheets/abyss_anchor.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 36, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  abyss_jelly: {
+    src: 'assets/spritesheets/abyss_jelly.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 36, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  bomber: {
+    src: 'assets/spritesheets/bomber.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 12, fps: 10, pingPong: false },
+      strike: { start: 13, end: 35, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 44, fps: 14, pingPong: false }
+    }
+  },
+  crimson_nun: {
+    src: 'assets/spritesheets/crimson_nun.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
     inspectScale: 1.04,
     footRatio: 0.73,
     anims: {

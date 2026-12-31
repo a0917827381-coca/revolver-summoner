@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.7';
-import { starStr } from '../data/monsters.js?v=23.7';
-import { MUTATIONS } from '../data/evolution.js?v=23.7';
-import { SFX } from '../core/audio.js?v=23.7';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.7';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=23.7';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.9';
+import { starStr } from '../data/monsters.js?v=23.9';
+import { MUTATIONS } from '../data/evolution.js?v=23.9';
+import { SFX } from '../core/audio.js?v=23.9';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.9';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=23.9';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.7';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.9';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.7';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.9';
 }
 
 let canvasEl = null;
@@ -76,7 +76,7 @@ export function initCanvas(canvas, stageWrap) {
 
 export function layoutUnits() {
   const { W, H } = viewport;
-  // v23.7 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
+  // v23.9 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
   const placeCol = (list, isMine) => {
     const n = list.length;
     const topY = isMine ? H * 0.19 : H * 0.25;
@@ -1193,7 +1193,7 @@ function drawOldGodCompanion(W, H, now) {
   const enterY = (state.oldGod.enterAnim || 0) * 28;
   const drawH = Math.max(88, Math.min(114, H * 0.22));
   const drawW = drawH;
-  // v23.7 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
+  // v23.9 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
   const cx = W * 0.50;
   const cy = H * 0.855 + hover - enterY;
 
