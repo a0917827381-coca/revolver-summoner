@@ -18,14 +18,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=22.1';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.1';
+} from '../core/state.js?v=22.2';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.2';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=22.1';
+} from '../data/chapters/index.js?v=22.2';
 import {
   TALENTS,
   MUTATIONS,
@@ -34,12 +34,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=22.1';
-import { SFX } from '../core/audio.js?v=22.1';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.1';
-import { getLoopConfig } from '../data/reincarnation.js?v=22.1';
-import { ICONS } from './icons.js?v=22.1';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.1';
+} from '../data/evolution.js?v=22.2';
+import { SFX } from '../core/audio.js?v=22.2';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.2';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.2';
+import { ICONS } from './icons.js?v=22.2';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.2';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -799,7 +799,8 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
       hintEl.textContent = '點擊鑑賞';
       spriteWrapEl.appendChild(hintEl);
     }
-    spriteWrapEl.onclick = () => {
+    spriteWrapEl.onclick = (ev) => {
+      ev.stopPropagation();
       SFX.click();
       openMonsterInspectLightbox(m, tm, unlocked, lv);
     };
@@ -1094,7 +1095,7 @@ function renderTalentsTab(container) {
 function openTitleCategoryModal(catId) {
   const cat = TITLE_CATEGORIES.find(c => c.id === catId);
   if (!cat) return;
-  const host = document.getElementById('sanctumOverlay') || document.body;
+  const host = document.querySelector('.phone') || document.body;
   const prev = host.querySelector('.title-cat-modal');
   if (prev) prev.remove();
 
