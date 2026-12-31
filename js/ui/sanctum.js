@@ -19,16 +19,16 @@ import {
   hasSeenStory,
   resetSeenStories,
   syncLoadoutSlotToActiveRun
-} from '../core/state.js?v=23.9';
-import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=23.9';
-import { startInspectShowcase } from './inspectShowcase.js?v=23.9';
-import { preloadSpriteSheet, preloadAllSpriteSheets } from './spriteSheetEngine.js?v=23.9';
+} from '../core/state.js?v=24.0';
+import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=24.0';
+import { startInspectShowcase } from './inspectShowcase.js?v=24.0';
+import { preloadSpriteSheet, preloadAllSpriteSheets } from './spriteSheetEngine.js?v=24.0';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=23.9';
+} from '../data/chapters/index.js?v=24.0';
 import {
   TALENTS,
   MUTATIONS,
@@ -37,12 +37,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=23.9';
-import { SFX } from '../core/audio.js?v=23.9';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=23.9';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.9';
-import { ICONS } from './icons.js?v=23.9';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=23.9';
+} from '../data/evolution.js?v=24.0';
+import { SFX } from '../core/audio.js?v=24.0';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=24.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.0';
+import { ICONS } from './icons.js?v=24.0';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=24.0';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
