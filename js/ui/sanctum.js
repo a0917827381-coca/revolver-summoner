@@ -19,15 +19,16 @@ import {
   hasSeenStory,
   resetSeenStories,
   syncLoadoutSlotToActiveRun
-} from '../core/state.js?v=23.4';
-import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=23.4';
-import { startInspectShowcase } from './inspectShowcase.js?v=23.4';
+} from '../core/state.js?v=23.6';
+import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=23.6';
+import { startInspectShowcase } from './inspectShowcase.js?v=23.6';
+import { preloadSpriteSheet, preloadAllSpriteSheets } from './spriteSheetEngine.js?v=23.6';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=23.4';
+} from '../data/chapters/index.js?v=23.6';
 import {
   TALENTS,
   MUTATIONS,
@@ -36,12 +37,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=23.4';
-import { SFX } from '../core/audio.js?v=23.4';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=23.4';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.4';
-import { ICONS } from './icons.js?v=23.4';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=23.4';
+} from '../data/evolution.js?v=23.6';
+import { SFX } from '../core/audio.js?v=23.6';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=23.6';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.6';
+import { ICONS } from './icons.js?v=23.6';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=23.6';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -146,6 +147,7 @@ function wireMonsterDetailClose() {
 }
 
 export function renderSanctum() {
+  preloadAllSpriteSheets(state.meta?.loadout || []);
   const overlayEl = document.getElementById('sanctumOverlay');
   const bodyEl = document.getElementById('sanctumBody');
   const soulsEl = document.getElementById('sanctumSouls');
@@ -786,6 +788,7 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
   if (cardEl) cardEl.style.setProperty('--mon-col', m.color || '#f59e0b');
   if (auraEl) auraEl.style.background = `radial-gradient(circle, ${m.color || '#f59e0b'}55 0%, transparent 70%)`;
   if (badgeEl) badgeEl.textContent = `${tm.title} · ${m.isAoe ? '全場 AOE' : tm.badge}`;
+  preloadSpriteSheet(monId);
   if (spriteEl) {
     spriteEl.src = m.sprite;
     spriteEl.alt = m.name;

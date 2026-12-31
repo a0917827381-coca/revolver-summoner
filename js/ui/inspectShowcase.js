@@ -1,8 +1,8 @@
 // v23.1 召喚獸全螢幕 3★ 滿星奧義無限輪播鑑賞舞台
 // 支援正統 DragonBones 5.5 多關節骨骼動畫（於 dragonbonesManifest.js 登錄即自動切換）與原版高畫質立繪＋手繪刀光特效
 
-import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.4';
-import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.4';
+import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.6';
+import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.6';
 
 const SLASH_IDS = new Set(['golem', 'wolf', 'clockwork_knight', 'abyss_anchor', 'reaper', 'titan', 'ash_hound']);
 const BEAM_IDS = new Set(['archer', 'fallen_seraph', 'eclipse_automaton', 'pale_arbiter', 'crimson_nun']);
@@ -106,9 +106,10 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
 
   let rafId = 0;
   let stopped = false;
-  const startTs = performance.now();
+  let startTs = performance.now();
   let lastTs = startTs;
   let firedUltInCycle = -1;
+  let ssStarted = useSS && isSpriteSheetReady(mon.id);
 
   function drawRuneRing(radius, rot, alpha, lineWidth, dashed = false) {
     ctx.save();
@@ -237,6 +238,12 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
     if (stopped) return;
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
+    const ssReady = useSS && isSpriteSheetReady(mon.id);
+    if (ssReady && !ssStarted) {
+      ssStarted = true;
+      startTs = now;
+      firedUltInCycle = -1;
+    }
     const elapsed = (now - startTs) / 1000;
     const cycleIdx = Math.floor(elapsed / CYCLE);
     const t = elapsed % CYCLE;
@@ -306,8 +313,8 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
       ctx.fill();
     }
 
-    // 4. 繪製角色（精靈圖動畫最優先 → DragonBones 骨骼 → 原版高畫質立繪）
-    if (useSS && isSpriteSheetReady(mon.id)) {
+    // 4. 繪製角色（精靈圖動畫最優先 → 若尚在下載則先顯示原版立繪呼吸＋載入提示，下載完自動從第 0 格起播）
+    if (ssReady) {
       const spec = getSpriteSheetSpec(mon.id);
       const ssSize = W * (spec?.inspectScale || 1.0);
       const isCast = phase === 'cast';
@@ -316,6 +323,25 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
         alignFoot: false,
         tint: unlocked ? 'none' : 'locked'
       });
+    } else if (useSS) {
+      const breath = Math.sin(elapsed * 3.2);
+      drawMonsterSprite(cx, cy - breath * 3, 1 - breath * 0.015, 1 + breath * 0.024, 0, 0.92, 0);
+      ctx.save();
+      ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = '載入精靈圖動畫中...';
+      const tw = ctx.measureText(label).width + 22;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx - tw * 0.5, H - 30, tw, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(label, cx, H - 19);
+      ctx.restore();
     } else if (useDB && isDragonBonesReady(mon.id)) {
       const dbState = phase === 'charge' ? 'windup' : (phase === 'cast' ? 'ult' : 'idle');
       const phaseTime = phase === 'charge' ? t : (phase === 'cast' ? (t - T_CHARGE) : elapsed);
@@ -340,7 +366,7 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
       drawMonsterSprite(cx + dx, cy + dy, sx, sy, rot, 1, flash);
     }
 
-    if (phase === 'cast' && !(useSS && isSpriteSheetReady(mon.id))) {
+    if (phase === 'cast' && !useSS) {
       drawUltVfx(p);
     }
 

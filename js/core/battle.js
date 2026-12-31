@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.4';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=23.6';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.4';
-import { hasEquippedTitle } from '../data/titles.js?v=23.4';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.4';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.4';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.4';
-import { SFX } from './audio.js?v=23.4';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=23.4';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=23.4';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.4';
-import { getBossBanter } from '../data/bossDialogue.js?v=23.4';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.4';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.4';
-import { markTutStepDone } from './tutorial.js?v=23.4';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=23.6';
+import { hasEquippedTitle } from '../data/titles.js?v=23.6';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.6';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=23.6';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=23.6';
+import { SFX } from './audio.js?v=23.6';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=23.6';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=23.6';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=23.6';
+import { getBossBanter } from '../data/bossDialogue.js?v=23.6';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=23.6';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=23.6';
+import { markTutStepDone } from './tutorial.js?v=23.6';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -204,8 +204,8 @@ export function triggerBattleBlock() {
   }
   state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 550);
 
-  const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.homeX : W / 2);
-  const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.homeY : H - 64);
+  const bx = a.isAoe ? W * 0.275 : (a.targetUnit ? a.targetUnit.homeX : W * 0.145);
+  const by = a.isAoe ? H * 0.46 : (a.targetUnit ? a.targetUnit.homeY : H - 52);
 
   if (isCounter) {
     // 🔥 破綻彈反：減傷 75%，減免的傷害在命中瞬間 100% 直接反傷給破綻敵怪 ＋ 友軍 +15 護盾 ＋ 灰燼 +1
@@ -789,10 +789,11 @@ export function stepBattle(dt) {
     const pick = pickTargetFor(next);
     const isRanged = !!RANGED_STYLES[next.monId];
     const targetUnit = pick.targetUnit;
-    const targetX = targetUnit ? targetUnit.homeX : W / 2;
-    const targetY = targetUnit ? targetUnit.homeY : (pick.hitEnemySummoner ? 28 : H - 28);
-    const dirY = targetY < next.homeY ? -1 : 1;
-    const meleeStopY = targetUnit ? targetUnit.homeY - dirY * 46 : (pick.hitEnemySummoner ? 40 : H - 40);
+    const targetX = targetUnit ? targetUnit.homeX : (pick.hitEnemySummoner ? W * 0.855 : W * 0.145);
+    const targetY = targetUnit ? targetUnit.homeY : (pick.hitEnemySummoner ? H * 0.14 : H - 46);
+    const dirX = next.side === 'mine' ? 1 : -1;
+    const meleeStopX = targetUnit ? targetUnit.homeX - dirX * 56 : (pick.hitEnemySummoner ? W * 0.72 : W * 0.28);
+    const meleeStopY = targetY;
 
     const evolvedSkill = getMonsterSkill(next.monId, next.star || 1);
     let skillName = pick.isBetrayal ? '👁️ 瘋狂反噬！' : evolvedSkill.name;
@@ -831,7 +832,8 @@ export function stepBattle(dt) {
       ((next.star || 1) >= 3 && star3AoeIds.has(next.monId))
     );
     const isEnemyStrike = next.side === 'enemy' && !pick.isBetrayal;
-    const oppLaneY = next.side === 'mine' ? H * 0.27 : H * 0.72;
+    const oppLaneX = next.side === 'mine' ? W * 0.725 : W * 0.275;
+    const oppLaneY = H * 0.45;
     const windupDur = isAoe
       ? (isEnemyStrike ? 0.96 : 0.46)
       : (isEnemyStrike ? 0.82 : (hasSpriteSheet(next.monId) ? (isEcho || isFrenzy ? 0.34 : 0.44) : (isEcho || isFrenzy ? 0.24 : (attackStyle === 'slam' || attackStyle === 'beam' ? 0.36 : 0.30))));
@@ -852,10 +854,10 @@ export function stepBattle(dt) {
       stage: 'windup',
       timer: windupDur,
       dur: windupDur,
-      tx: isAoe && !isRanged ? W / 2 : targetX,
-      ty: isAoe && !isRanged ? (targetUnit ? oppLaneY - dirY * 32 : meleeStopY) : (isRanged ? targetY : meleeStopY),
-      hitX: isAoe ? W / 2 : targetX,
-      hitY: isAoe ? (targetUnit ? oppLaneY : targetY) : targetY,
+      tx: isAoe && !isRanged ? (oppLaneX - dirX * 52) : (isRanged ? targetX : meleeStopX),
+      ty: isAoe && !isRanged ? oppLaneY : (isRanged ? targetY : meleeStopY),
+      hitX: isAoe ? oppLaneX : targetX,
+      hitY: isAoe ? oppLaneY : targetY,
       blockQte: isEnemyStrike
         ? {
             active: true,
@@ -875,12 +877,13 @@ export function stepBattle(dt) {
   const a = state.activeAnim;
   const u = a.unit;
   const dir = u.side === 'mine' ? -1 : 1;
+  const dirX = u.side === 'mine' ? 1 : -1;
   a.timer -= dt;
 
   if (a.stage === 'windup') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
-    u.x = u.homeX;
-    u.y = u.homeY - dir * ((a.attackStyle === 'slam' ? 10 : 15) * p);
+    u.x = u.homeX - dirX * ((a.attackStyle === 'slam' ? 10 : 14) * p);
+    u.y = u.homeY;
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));
@@ -900,30 +903,30 @@ export function stepBattle(dt) {
           a.timer = 0.40;
           a.dur = 0.40;
         } else if (a.attackStyle === 'beam') {
-          const beamEndY = u.side === 'mine' ? 24 : H - 24;
+          const beamEndX = u.side === 'mine' ? W - 18 : 18;
           if (a.isAoe) {
-            [W * 0.16, W * 0.50, W * 0.84].forEach((bx) => {
-              spawnBeam(u.homeX, u.homeY + dir * 14, bx, beamEndY, '#f97316', '#fef08a', (u.star || 1) >= 3 ? 30 : 22, 0.48, 'laser');
+            [H * 0.26, H * 0.45, H * 0.64].forEach((by) => {
+              spawnBeam(u.homeX + dirX * 18, u.homeY - 6, beamEndX, by, '#f97316', '#fef08a', (u.star || 1) >= 3 ? 28 : 20, 0.52, 'laser');
             });
-            spawnShock(W / 2, a.hitY, '#f59e0b', 165);
-            spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 26);
+            spawnShock(a.hitX, a.hitY, '#f59e0b', 155);
+            spawnBurst(u.homeX + dirX * 18, u.homeY - 6, '#fde047', 26);
             state.shake = Math.max(state.shake, 0.65);
           } else {
-            spawnBeam(u.homeX, u.homeY + dir * 14, a.hitX, beamEndY, fxColor, '#fef9c3', (u.star || 1) >= 3 ? 28 : 20, 0.44, 'laser');
-            spawnBurst(u.homeX, u.homeY + dir * 14, '#fde047', 16);
+            spawnBeam(u.homeX + dirX * 18, u.homeY - 6, beamEndX, a.hitY, fxColor, '#fef9c3', (u.star || 1) >= 3 ? 26 : 18, 0.46, 'laser');
+            spawnBurst(u.homeX + dirX * 18, u.homeY - 6, '#fde047', 16);
             state.shake = Math.max(state.shake, 0.42);
           }
           a.stage = 'cast';
           a.timer = a.isAoe ? 0.38 : 0.34;
           a.dur = a.timer;
         } else if (a.attackStyle === 'frost_wave') {
-          const beamEndY = u.side === 'mine' ? 24 : H - 24;
-          [W * 0.16, W * 0.50, W * 0.84].forEach((bx) => {
-            spawnBeam(u.homeX, u.homeY + dir * 14, bx, beamEndY, '#0ea5e9', '#e0f2fe', (u.star || 1) >= 3 ? 28 : 20, 0.48, 'laser');
+          const beamEndX = u.side === 'mine' ? W - 18 : 18;
+          [H * 0.26, H * 0.45, H * 0.64].forEach((by) => {
+            spawnBeam(u.homeX + dirX * 18, u.homeY - 6, beamEndX, by, '#0ea5e9', '#e0f2fe', (u.star || 1) >= 3 ? 26 : 18, 0.52, 'laser');
           });
-          spawnShock(W / 2, a.hitY, '#38bdf8', 175);
-          spawnBurst(W / 2, a.hitY, '#bae6fd', 32);
-          spawnGroundCrack(W / 2, a.hitY + 12, '#38bdf8', 90);
+          spawnShock(a.hitX, a.hitY, '#38bdf8', 165);
+          spawnBurst(a.hitX, a.hitY, '#bae6fd', 32);
+          spawnGroundCrack(a.hitX, a.hitY + 12, '#38bdf8', 84);
           state.shake = Math.max(state.shake, 0.62);
           a.stage = 'cast';
           a.timer = 0.38;
@@ -947,7 +950,7 @@ export function stepBattle(dt) {
         a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
         a.dur = a.timer;
       }
-      // v23.4 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
+      // v23.6 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
       if (hasSpriteSheet(u.monId)) {
         const ssDur = (u.star || 1) >= 3 ? 1.32 : 0.88;
         if (a.timer < ssDur) {
@@ -1027,8 +1030,8 @@ export function stepBattle(dt) {
     }
   } else if (a.stage === 'cast') {
     const p = Math.max(0, Math.min(1, 1 - a.timer / a.dur));
-    u.x = u.homeX;
-    u.y = u.homeY + dir * (12 * (1 - p));
+    u.x = u.homeX - dirX * (10 * (1 - p));
+    u.y = u.homeY;
     if (a.timer <= 0) {
       const def = MONSTERS[u.monId] || MONSTERS.blood;
       const fxColor = a.isBetrayal ? '#e879f9' : ((u.star || 1) >= 3 ? '#fbbf24' : (def.accent || def.color));

@@ -1,6 +1,6 @@
-// v23.4 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
+// v23.6 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
 
-import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.4';
+import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.6';
 
 const sheetImages = new Map();
 
@@ -12,16 +12,33 @@ export function getSpriteSheetSpec(monId) {
   return SPRITE_SHEETS[monId] || null;
 }
 
+let bgPreloadScheduled = false;
+
 export function preloadSpriteSheet(monId) {
   const spec = SPRITE_SHEETS[monId];
   if (!spec) return false;
-  if (!sheetImages.has(monId)) {
+  const existing = sheetImages.get(monId);
+  // 若尚未載入、或前次因網路瞬斷失敗（complete 但寬度為 0），重新發起載入
+  if (!existing || (existing.complete && existing.naturalWidth === 0)) {
     const img = new Image();
     img.decoding = 'async';
     img.src = spec.src;
     sheetImages.set(monId, img);
   }
   return true;
+}
+
+/** v23.6 背景錯峰預載所有已登錄精靈圖（優先載入目前出戰陣容，其餘每隔 160ms 靜默載入，避免點鑑賞空白等待） */
+export function preloadAllSpriteSheets(priorityIds = []) {
+  if (bgPreloadScheduled) return;
+  bgPreloadScheduled = true;
+  const allIds = Object.keys(SPRITE_SHEETS);
+  const prio = Array.isArray(priorityIds) ? priorityIds.filter(id => SPRITE_SHEETS[id]) : [];
+  const rest = allIds.filter(id => !prio.includes(id));
+  prio.forEach(id => preloadSpriteSheet(id));
+  rest.forEach((id, idx) => {
+    setTimeout(() => preloadSpriteSheet(id), 180 * (idx + 1));
+  });
 }
 
 export function isSpriteSheetReady(monId) {

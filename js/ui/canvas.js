@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.4';
-import { starStr } from '../data/monsters.js?v=23.4';
-import { MUTATIONS } from '../data/evolution.js?v=23.4';
-import { SFX } from '../core/audio.js?v=23.4';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.4';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=23.4';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=23.6';
+import { starStr } from '../data/monsters.js?v=23.6';
+import { MUTATIONS } from '../data/evolution.js?v=23.6';
+import { SFX } from '../core/audio.js?v=23.6';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=23.6';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=23.6';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.4';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=23.6';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.4';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=23.6';
 }
 
 let canvasEl = null;
@@ -76,21 +76,26 @@ export function initCanvas(canvas, stageWrap) {
 
 export function layoutUnits() {
   const { W, H } = viewport;
-  const placeRow = (list, yPos) => {
+  // v23.6 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
+  const placeCol = (list, isMine) => {
     const n = list.length;
-    const gap = Math.min(114, (W - 26) / Math.max(1, n));
-    const startX = W / 2 - ((n - 1) * gap) / 2;
+    const topY = isMine ? H * 0.25 : H * 0.25;
+    const botY = isMine ? H * 0.67 : H * 0.64; // 右排下緣避開右下角按鈕
+    const xOffsets = [0.035, -0.025, 0.015, -0.035]; // 1 號前排主坦站最靠中央
+    const baseX = isMine ? W * 0.275 : W * 0.725;
     list.forEach((u, i) => {
-      u.homeX = startX + i * gap;
-      u.homeY = yPos;
+      const ratio = n === 1 ? 0.5 : (i / (n - 1));
+      const xShift = (xOffsets[i % xOffsets.length] || 0) * W * (isMine ? 1 : -1);
+      u.homeX = baseX + xShift;
+      u.homeY = topY + (botY - topY) * ratio;
       if (!state.activeAnim || state.activeAnim.unit !== u) {
         u.x = u.homeX;
         u.y = u.homeY;
       }
     });
   };
-  placeRow(state.enemyUnits, H * 0.305);
-  placeRow(state.myUnits, H * 0.555);
+  placeCol(state.myUnits, true);
+  placeCol(state.enemyUnits, false);
 }
 
 let qteHandlers = { onHeartbeatQte: null, onBattleBlock: null };
@@ -117,11 +122,11 @@ export function handleCanvasTap(clientX, clientY) {
   if (state.phase === 'BATTLE') {
     const a = state.activeAnim;
     if (a && a.blockQte && a.blockQte.active && (a.stage === 'windup' || a.stage === 'lunge' || a.stage === 'cast')) {
-      const bx = a.isAoe ? W / 2 : (a.targetUnit ? a.targetUnit.x : W / 2);
-      const by = a.isAoe ? H * 0.72 : (a.targetUnit ? a.targetUnit.y : H - 64);
+      const bx = a.isAoe ? W * 0.28 : (a.targetUnit ? a.targetUnit.x : W * 0.145);
+      const by = a.isAoe ? H * 0.46 : (a.targetUnit ? a.targetUnit.y : H - 52);
       const hitBlock = a.isAoe
-        ? (y >= H * 0.40)
-        : (Math.hypot(x - bx, y - by) <= 112 || y >= H * 0.48);
+        ? (x <= W * 0.65)
+        : (Math.hypot(x - bx, y - by) <= 118 || x <= W * 0.55);
       if (hitBlock && qteHandlers.onBattleBlock) {
         qteHandlers.onBattleBlock();
         return null;
@@ -191,7 +196,7 @@ export function handleCanvasTap(clientX, clientY) {
   // 3. 點擊底部玩家召喚師本體 → 快速開啟「出戰怪獸編隊與異變」視窗
   const pFootY = H - 6;
   const pH = Math.max(74, Math.min(100, H * 0.195));
-  if (Math.hypot(x - W * 0.5, y - (pFootY - pH * 0.5)) <= 46) {
+  if (Math.hypot(x - W * 0.145, y - (pFootY - pH * 0.5)) <= 48) {
     const peekBtn = document.getElementById('btnPeekRoster');
     if (peekBtn) peekBtn.click();
     return null;
@@ -388,24 +393,28 @@ function drawUnitHUD(u, idx) {
 
 function drawArenaSlots(W, H) {
   if (state.phase !== 'ROULETTE' || state.shotSeq) return;
-  const drawRowSlots = (yPos, isMine) => {
-    const gap = Math.min(82, (W - 44) / 4);
-    const startX = W / 2 - 1.5 * gap;
-    for (let i = 0; i < 4; i++) {
-      const sx = startX + i * gap;
+  const drawColSlots = (isMine) => {
+    const topY = H * 0.25;
+    const botY = isMine ? H * 0.67 : H * 0.64;
+    const xOffsets = [0.035, -0.025, 0.015];
+    const baseX = isMine ? W * 0.275 : W * 0.725;
+    for (let i = 0; i < 3; i++) {
+      const ratio = i / 2;
+      const sx = baseX + xOffsets[i] * W * (isMine ? 1 : -1);
+      const sy = topY + (botY - topY) * ratio;
       ctx.save();
       ctx.strokeStyle = isMine
-        ? (i === 0 ? 'rgba(52, 211, 153, 0.28)' : 'rgba(148, 163, 184, 0.14)')
-        : 'rgba(248, 113, 113, 0.14)';
-      ctx.lineWidth = i === 0 && isMine ? 1.6 : 1;
+        ? (i === 0 ? 'rgba(52, 211, 153, 0.34)' : 'rgba(148, 163, 184, 0.16)')
+        : (i === 0 ? 'rgba(248, 113, 113, 0.28)' : 'rgba(248, 113, 113, 0.14)');
+      ctx.lineWidth = i === 0 ? 1.6 : 1;
       ctx.beginPath();
-      ctx.ellipse(sx, yPos + 32, 26, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, sy + 30, 28, 9, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
   };
-  drawRowSlots(H * 0.34, false);
-  drawRowSlots(H * 0.60, true);
+  drawColSlots(true);
+  drawColSlots(false);
 }
 
 function drawCylinder(cx, cy, R) {
@@ -1231,15 +1240,16 @@ function drawSummonerDuelist(side, W, H, now, chCfg) {
     ? Math.max(74, Math.min(100, H * 0.195))
     : Math.max(70, Math.min(96, H * 0.185));
   const footY = isMine
-    ? H - 6
-    : Math.max(drawH + 4, H * 0.195);
+    ? H - 8
+    : Math.max(drawH + 6, H * 0.205);
+  const sumX = isMine ? W * 0.145 : W * 0.855;
   const hpRatio = isMine
     ? (state.playerHp / Math.max(1, state.playerMaxHp))
     : (state.enemyHp / Math.max(1, state.enemyMaxHp));
   const isTurn = state.phase === 'ROULETTE' && !state.shotSeq && state.turn === side;
   drawSkeletalSummoner(ctx, {
     spriteUrl,
-    x: W * 0.5,
+    x: sumX,
     footY,
     height: drawH,
     side,
