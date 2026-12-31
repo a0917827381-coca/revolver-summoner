@@ -18,14 +18,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=22.2';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.2';
+} from '../core/state.js?v=22.3';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.3';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=22.2';
+} from '../data/chapters/index.js?v=22.3';
 import {
   TALENTS,
   MUTATIONS,
@@ -34,12 +34,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=22.2';
-import { SFX } from '../core/audio.js?v=22.2';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.2';
-import { getLoopConfig } from '../data/reincarnation.js?v=22.2';
-import { ICONS } from './icons.js?v=22.2';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.2';
+} from '../data/evolution.js?v=22.3';
+import { SFX } from '../core/audio.js?v=22.3';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.3';
+import { ICONS } from './icons.js?v=22.3';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.3';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -792,18 +792,21 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
   const spriteWrapEl = document.getElementById('mdSpriteWrap');
   if (spriteWrapEl) {
     spriteWrapEl.classList.add('inspectable');
+    const triggerInspect = (ev) => {
+      if (ev) ev.stopPropagation();
+      SFX.click();
+      openMonsterInspectLightbox(m, tm, unlocked, lv);
+    };
     let hintEl = spriteWrapEl.querySelector('.md-zoom-hint');
     if (!hintEl) {
-      hintEl = document.createElement('span');
+      hintEl = document.createElement('button');
+      hintEl.type = 'button';
       hintEl.className = 'md-zoom-hint';
       hintEl.textContent = '點擊鑑賞';
       spriteWrapEl.appendChild(hintEl);
     }
-    spriteWrapEl.onclick = (ev) => {
-      ev.stopPropagation();
-      SFX.click();
-      openMonsterInspectLightbox(m, tm, unlocked, lv);
-    };
+    hintEl.onclick = triggerInspect;
+    spriteWrapEl.onclick = triggerInspect;
   }
   if (nameEl) nameEl.textContent = m.name;
   if (lvPillEl) {
@@ -1470,4 +1473,39 @@ function renderSaveTab(container) {
     renderSanctum();
     updateUI();
   };
+}
+
+// v22.3 召喚獸全螢幕收藏鑑賞燈箱（position: fixed 掛載於 document.body，確保絕對浮於詳情視窗之上）
+function openMonsterInspectLightbox(m, tm, unlocked, lv) {
+  const host = document.body;
+  const prev = host.querySelector('.md-inspect-modal');
+  if (prev) prev.remove();
+
+  const modal = document.createElement('div');
+  modal.className = 'md-inspect-modal';
+  modal.style.setProperty('--mon-col', m.color || '#f59e0b');
+  modal.innerHTML = `
+    <div class="mdi-stage">
+      <button type="button" class="mdi-close" aria-label="關閉">×</button>
+      <div class="mdi-kicker">${tm.title} · ${m.isAoe ? '全場 AOE' : tm.badge}</div>
+      <div class="mdi-art-box">
+        <div class="mdi-halo"></div>
+        <div class="mdi-pedestal"></div>
+        <img class="mdi-art ${unlocked ? '' : 'locked-sil'}" src="${m.sprite}" alt="${m.name}" />
+      </div>
+      <div class="mdi-name-row">
+        <span class="mdi-name">${m.name}</span>
+        <span class="mdi-lv ${unlocked ? '' : 'locked'}">${unlocked ? `Lv.${lv}` : '未解鎖'}</span>
+      </div>
+      ${m.lore ? `<p class="mdi-lore">${m.lore}</p>` : ''}
+      <div class="mdi-tip">點擊任意處返回</div>
+    </div>
+  `;
+  const close = (ev) => {
+    if (ev) ev.stopPropagation();
+    SFX.click();
+    modal.remove();
+  };
+  modal.onclick = close;
+  host.appendChild(modal);
 }

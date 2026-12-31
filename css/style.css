@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=22.2') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=22.3') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -7747,16 +7747,17 @@ body {
   position: absolute;
   right: 8px;
   bottom: 6px;
-  z-index: 4;
-  padding: 3px 8px;
+  z-index: 5;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(10, 14, 26, 0.84);
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(10, 14, 26, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.6);
   color: #fde68a;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.4px;
-  pointer-events: none;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 @media (max-height: 700px) {
@@ -7768,9 +7769,9 @@ body {
 
 /* 全螢幕收藏鑑賞燈箱 */
 .md-inspect-modal {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 250;
+  z-index: 9999;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--mon-col, #f59e0b) 24%, #090d18) 0%, rgba(4, 6, 12, 0.96) 72%);
   display: flex;
   align-items: center;
