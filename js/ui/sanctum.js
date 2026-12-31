@@ -17,16 +17,17 @@ import {
   importSaveCode,
   resetAllSaves,
   hasSeenStory,
-  resetSeenStories
-} from '../core/state.js?v=23.3';
-import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=23.3';
-import { startInspectShowcase } from './inspectShowcase.js?v=23.3';
+  resetSeenStories,
+  syncLoadoutSlotToActiveRun
+} from '../core/state.js?v=23.4';
+import { MONSTERS, TIER_POOLS, getMonsterSkill } from '../data/monsters.js?v=23.4';
+import { startInspectShowcase } from './inspectShowcase.js?v=23.4';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=23.3';
+} from '../data/chapters/index.js?v=23.4';
 import {
   TALENTS,
   MUTATIONS,
@@ -35,12 +36,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=23.3';
-import { SFX } from '../core/audio.js?v=23.3';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=23.3';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.3';
-import { ICONS } from './icons.js?v=23.3';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=23.3';
+} from '../data/evolution.js?v=23.4';
+import { SFX } from '../core/audio.js?v=23.4';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=23.4';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.4';
+import { ICONS } from './icons.js?v=23.4';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=23.4';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -985,6 +986,7 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
       btnEquip.disabled = equipped;
       btnEquip.onclick = () => {
         state.meta.loadout[tIdx] = monId;
+        syncLoadoutSlotToActiveRun(tIdx, monId);
         saveMeta();
         SFX.click();
         renderSanctum();

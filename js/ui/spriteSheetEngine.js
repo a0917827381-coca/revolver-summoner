@@ -1,6 +1,6 @@
-// v23.3 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
+// v23.4 通用高幀率透明精靈圖動畫引擎（實戰戰場＋全螢幕鑑賞舞台雙端共用，零 shadowBlur，60fps）
 
-import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.3';
+import { SPRITE_SHEETS } from '../data/spriteSheetManifest.js?v=23.4';
 
 const sheetImages = new Map();
 

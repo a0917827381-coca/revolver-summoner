@@ -1,5 +1,5 @@
-import { getLoopConfig } from '../data/reincarnation.js?v=23.3';
-import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=23.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.4';
+import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=23.4';
 
 // 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
 
@@ -239,6 +239,19 @@ export function loadMeta() {
             };
           })()
         };
+        // v23.4 稱號限定召喚獸完整性檢查：未取得對應稱號時不得提前解鎖或排入出戰
+        const TITLE_MON_GUARD = [
+          { id: 'ash_hound', title: 'shield_breaker', fallback: 'golem' },
+          { id: 'eclipse_automaton', title: 'loop_revolver', fallback: 'archer' },
+          { id: 'pale_arbiter', title: 'dual_ending', fallback: 'dragon' }
+        ];
+        TITLE_MON_GUARD.forEach((g) => {
+          if (!state.meta.unlockedTitles.includes(g.title)) {
+            state.meta.unlocked = state.meta.unlocked.filter(x => x !== g.id);
+            state.meta.loadout = state.meta.loadout.map(x => (x === g.id ? g.fallback : x));
+          }
+        });
+
         state.meta.unlockedCh2 = state.meta.unlockedChapters.includes(2);
         state.meta.unlockedCh3 = state.meta.unlockedChapters.includes(3);
         state.meta.unlockedCh4 = state.meta.unlockedChapters.includes(4);
@@ -407,6 +420,25 @@ export function saveRunProgress() {
       savedAt: Date.now()
     };
     localStorage.setItem(RUN_KEY, JSON.stringify(payload));
+  } catch (_) {}
+}
+
+
+/** v23.4 在聖殿切換「設為出戰」時，同步更新當前進行中／暫存遠征的對應梯隊召喚獸（保留星數與異變器官） */
+export function syncLoadoutSlotToActiveRun(tIdx, monId) {
+  if (typeof tIdx !== 'number' || tIdx < 0 || tIdx > 2 || !monId) return;
+  if (Array.isArray(state.roster) && state.roster[tIdx]) {
+    state.roster[tIdx].id = monId;
+  }
+  try {
+    const raw = localStorage.getItem(RUN_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.roster) && p.roster[tIdx]) {
+        p.roster[tIdx].id = monId;
+        localStorage.setItem(RUN_KEY, JSON.stringify(p));
+      }
+    }
   } catch (_) {}
 }
 

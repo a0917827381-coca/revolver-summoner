@@ -1,4 +1,4 @@
-// v23.3 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
+// v23.4 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
 // 實戰戰場（skeleton.js）與全螢幕 3★ 鑑賞舞台（inspectShowcase.js）共用同一張精靈圖，
 // 每隻召喚獸完成去背壓圖後放進 assets/spritesheets/<id>.webp 並於此登錄即可全面生效！
 
@@ -128,6 +128,22 @@ export const SPRITE_SHEETS = {
       idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
       windup: { start: 5,  end: 13, fps: 11, pingPong: false },
       strike: { start: 14, end: 35, fps: 16, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  eclipse_automaton: {
+    src: 'assets/spritesheets/eclipse_automaton.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 11, pingPong: false },
+      strike: { start: 14, end: 36, fps: 15, pingPong: false },
       ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
     }
   }

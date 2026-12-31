@@ -1,9 +1,9 @@
 // 6 招「瀕死灰燼」古神禁術池（集滿 3 格灰燼時隨機抽 3 招供玩家 3 選 1，完全不碰子彈、純戰術翻盤！）
 
-import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=23.3';
-import { MONSTERS } from './monsters.js?v=23.3';
-import { SFX } from '../core/audio.js?v=23.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=23.3';
+import { state, spawnBurst, spawnShock, spawnFloat } from '../core/state.js?v=23.4';
+import { MONSTERS } from './monsters.js?v=23.4';
+import { SFX } from '../core/audio.js?v=23.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=23.4';
 
 export const ELDRITCH_COMMANDS = [
   {
