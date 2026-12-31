@@ -1,18 +1,18 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=22.3';
-import { hasEquippedTitle } from '../data/titles.js?v=22.3';
-import { getLoopConfig } from '../data/reincarnation.js?v=22.3';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=22.3';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=22.3';
-import { SFX } from './audio.js?v=22.3';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=22.3';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=22.3';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=22.3';
-import { getBossBanter } from '../data/bossDialogue.js?v=22.3';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=22.3';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=22.3';
-import { markTutStepDone } from './tutorial.js?v=22.3';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=22.4';
+import { hasEquippedTitle } from '../data/titles.js?v=22.4';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.4';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=22.4';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=22.4';
+import { SFX } from './audio.js?v=22.4';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=22.4';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=22.4';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=22.4';
+import { getBossBanter } from '../data/bossDialogue.js?v=22.4';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=22.4';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=22.4';
+import { markTutStepDone } from './tutorial.js?v=22.4';
 
 const RANGED_STYLES = {
   archer: 'arrow',

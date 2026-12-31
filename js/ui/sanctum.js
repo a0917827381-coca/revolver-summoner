@@ -18,14 +18,15 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=22.3';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.3';
+} from '../core/state.js?v=22.4';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.4';
+import { startInspectShowcase } from './inspectShowcase.js?v=22.4';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=22.3';
+} from '../data/chapters/index.js?v=22.4';
 import {
   TALENTS,
   MUTATIONS,
@@ -34,12 +35,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=22.3';
-import { SFX } from '../core/audio.js?v=22.3';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.3';
-import { getLoopConfig } from '../data/reincarnation.js?v=22.3';
-import { ICONS } from './icons.js?v=22.3';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.3';
+} from '../data/evolution.js?v=22.4';
+import { SFX } from '../core/audio.js?v=22.4';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.4';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.4';
+import { ICONS } from './icons.js?v=22.4';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.4';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -1475,11 +1476,16 @@ function renderSaveTab(container) {
   };
 }
 
-// v22.3 召喚獸全螢幕收藏鑑賞燈箱（position: fixed 掛載於 document.body，確保絕對浮於詳情視窗之上）
+// v22.4 召喚獸全螢幕 3★ 滿星奧義無限輪播鑑賞燈箱（放完大招停頓 1 秒，無限循環）
 function openMonsterInspectLightbox(m, tm, unlocked, lv) {
   const host = document.body;
   const prev = host.querySelector('.md-inspect-modal');
-  if (prev) prev.remove();
+  if (prev) {
+    if (typeof prev._stopShowcase === 'function') prev._stopShowcase();
+    prev.remove();
+  }
+
+  const ultSkill = getMonsterSkill(m.id, 3) || (Array.isArray(m.skills) && m.skills[2]) || { name: '滿星終焉奧義', desc: '' };
 
   const modal = document.createElement('div');
   modal.className = 'md-inspect-modal';
@@ -1489,23 +1495,41 @@ function openMonsterInspectLightbox(m, tm, unlocked, lv) {
       <button type="button" class="mdi-close" aria-label="關閉">×</button>
       <div class="mdi-kicker">${tm.title} · ${m.isAoe ? '全場 AOE' : tm.badge}</div>
       <div class="mdi-art-box">
-        <div class="mdi-halo"></div>
-        <div class="mdi-pedestal"></div>
-        <img class="mdi-art ${unlocked ? '' : 'locked-sil'}" src="${m.sprite}" alt="${m.name}" />
+        <canvas class="mdi-canvas"></canvas>
+      </div>
+      <div class="mdi-ult-banner">
+        <span class="mdi-ult-stars">★★★</span>
+        <span class="mdi-ult-name">${ultSkill.name || '滿星奧義'}</span>
       </div>
       <div class="mdi-name-row">
         <span class="mdi-name">${m.name}</span>
         <span class="mdi-lv ${unlocked ? '' : 'locked'}">${unlocked ? `Lv.${lv}` : '未解鎖'}</span>
       </div>
       ${m.lore ? `<p class="mdi-lore">${m.lore}</p>` : ''}
-      <div class="mdi-tip">點擊任意處返回</div>
+      <div class="mdi-tip">滿星 3★ 奧義輪播鑑賞中 · 點擊任意處返回</div>
     </div>
   `;
+
+  host.appendChild(modal);
+
+  const canvas = modal.querySelector('.mdi-canvas');
+  const ultBanner = modal.querySelector('.mdi-ult-banner');
+  const stopShowcase = startInspectShowcase(canvas, m, {
+    unlocked,
+    onUltTrigger: () => {
+      if (!ultBanner) return;
+      ultBanner.classList.remove('pulse');
+      void ultBanner.offsetWidth;
+      ultBanner.classList.add('pulse');
+    }
+  });
+  modal._stopShowcase = stopShowcase;
+
   const close = (ev) => {
     if (ev) ev.stopPropagation();
+    if (typeof modal._stopShowcase === 'function') modal._stopShowcase();
     SFX.click();
     modal.remove();
   };
   modal.onclick = close;
-  host.appendChild(modal);
 }
