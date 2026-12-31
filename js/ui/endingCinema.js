@@ -1,9 +1,9 @@
 // 第五章真結局：2.5D 互動電影劇院（雙結局專屬 CG ＋ Ken Burns 運鏡 ＋ 輕量 Canvas 粒子 ＋ 互動最後一槍）
 // 嚴格按需載入：平常不預載結局 CG，僅於觸發第五章真結局或圖鑑重播時載入；零 backdrop-filter、零 shadowBlur。
 
-import { state, recordEndingUnlocked } from '../core/state.js?v=22.0';
-import { MONSTERS, starStr } from '../data/monsters.js?v=22.0';
-import { SFX } from '../core/audio.js?v=22.0';
+import { state, recordEndingUnlocked } from '../core/state.js?v=22.1';
+import { MONSTERS, starStr } from '../data/monsters.js?v=22.1';
+import { SFX } from '../core/audio.js?v=22.1';
 
 const ENDING_BRANCHES = {
   A: {

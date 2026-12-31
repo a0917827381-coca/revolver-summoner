@@ -18,14 +18,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=22.0';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.0';
+} from '../core/state.js?v=22.1';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.1';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=22.0';
+} from '../data/chapters/index.js?v=22.1';
 import {
   TALENTS,
   MUTATIONS,
@@ -34,12 +34,12 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=22.0';
-import { SFX } from '../core/audio.js?v=22.0';
-import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.0';
-import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
-import { ICONS } from './icons.js?v=22.0';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.0';
+} from '../data/evolution.js?v=22.1';
+import { SFX } from '../core/audio.js?v=22.1';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.1';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.1';
+import { ICONS } from './icons.js?v=22.1';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.1';
 
 let activeTab = 'campaign';
 let activeTalentsSubTab = 'talents';
@@ -788,6 +788,21 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
     spriteEl.src = m.sprite;
     spriteEl.alt = m.name;
     spriteEl.classList.toggle('locked-sil', !unlocked);
+  }
+  const spriteWrapEl = document.getElementById('mdSpriteWrap');
+  if (spriteWrapEl) {
+    spriteWrapEl.classList.add('inspectable');
+    let hintEl = spriteWrapEl.querySelector('.md-zoom-hint');
+    if (!hintEl) {
+      hintEl = document.createElement('span');
+      hintEl.className = 'md-zoom-hint';
+      hintEl.textContent = '點擊鑑賞';
+      spriteWrapEl.appendChild(hintEl);
+    }
+    spriteWrapEl.onclick = () => {
+      SFX.click();
+      openMonsterInspectLightbox(m, tm, unlocked, lv);
+    };
   }
   if (nameEl) nameEl.textContent = m.name;
   if (lvPillEl) {
