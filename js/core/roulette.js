@@ -4,16 +4,16 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=23.2';
-import { hasEquippedTitle } from '../data/titles.js?v=23.2';
-import { getLoopConfig } from '../data/reincarnation.js?v=23.2';
-import { MONSTERS, starMult } from '../data/monsters.js?v=23.2';
-import { getChapter } from '../data/chapters/index.js?v=23.2';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=23.2';
-import { SFX } from './audio.js?v=23.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=23.2';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=23.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=23.2';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=23.3';
+import { hasEquippedTitle } from '../data/titles.js?v=23.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=23.3';
+import { MONSTERS, starMult } from '../data/monsters.js?v=23.3';
+import { getChapter } from '../data/chapters/index.js?v=23.3';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=23.3';
+import { SFX } from './audio.js?v=23.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=23.3';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=23.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=23.3';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;

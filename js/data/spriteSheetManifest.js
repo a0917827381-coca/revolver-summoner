@@ -1,4 +1,4 @@
-// v23.2 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
+// v23.3 全角色高幀率透明精靈圖（Animated Sprite Sheet）登錄表
 // 實戰戰場（skeleton.js）與全螢幕 3★ 鑑賞舞台（inspectShowcase.js）共用同一張精靈圖，
 // 每隻召喚獸完成去背壓圖後放進 assets/spritesheets/<id>.webp 並於此登錄即可全面生效！
 
@@ -17,6 +17,118 @@ export const SPRITE_SHEETS = {
       windup: { start: 6,  end: 11, fps: 10, pingPong: false },
       strike: { start: 12, end: 29, fps: 16, pingPong: false },
       ult:    { start: 6,  end: 47, fps: 14, pingPong: false }
+    }
+  },
+  golem: {
+    src: 'assets/spritesheets/golem.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.48,
+    inspectScale: 1.02,
+    footRatio: 0.78,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 11, fps: 10, pingPong: false },
+      strike: { start: 12, end: 29, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  archer: {
+    src: 'assets/spritesheets/archer.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.52,
+    inspectScale: 1.02,
+    footRatio: 0.78,
+    anims: {
+      idle:   { start: 0,  end: 3,  fps: 6,  pingPong: true  },
+      windup: { start: 4,  end: 10, fps: 11, pingPong: false },
+      strike: { start: 11, end: 32, fps: 16, pingPong: false },
+      ult:    { start: 4,  end: 46, fps: 14, pingPong: false }
+    }
+  },
+  dragon: {
+    src: 'assets/spritesheets/dragon.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.72,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 34, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 46, fps: 14, pingPong: false }
+    }
+  },
+  slime: {
+    src: 'assets/spritesheets/slime.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.80,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 12, fps: 10, pingPong: false },
+      strike: { start: 13, end: 35, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  vampire: {
+    src: 'assets/spritesheets/vampire.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.80,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 12, fps: 10, pingPong: false },
+      strike: { start: 13, end: 35, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  fallen_seraph: {
+    src: 'assets/spritesheets/fallen_seraph.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.82,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 10, pingPong: false },
+      strike: { start: 14, end: 35, fps: 15, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
+    }
+  },
+  ash_hound: {
+    src: 'assets/spritesheets/ash_hound.webp',
+    cols: 8,
+    rows: 6,
+    frameW: 256,
+    frameH: 256,
+    battleScale: 1.80,
+    inspectScale: 1.04,
+    footRatio: 0.73,
+    anims: {
+      idle:   { start: 0,  end: 4,  fps: 6,  pingPong: true  },
+      windup: { start: 5,  end: 13, fps: 11, pingPong: false },
+      strike: { start: 14, end: 35, fps: 16, pingPong: false },
+      ult:    { start: 5,  end: 45, fps: 14, pingPong: false }
     }
   }
 };
