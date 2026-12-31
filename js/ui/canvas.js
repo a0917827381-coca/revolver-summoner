@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.0';
-import { starStr } from '../data/monsters.js?v=24.0';
-import { MUTATIONS } from '../data/evolution.js?v=24.0';
-import { SFX } from '../core/audio.js?v=24.0';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.0';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=24.0';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.1';
+import { starStr } from '../data/monsters.js?v=24.1';
+import { MUTATIONS } from '../data/evolution.js?v=24.1';
+import { SFX } from '../core/audio.js?v=24.1';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.1';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=24.1';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.0';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.1';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.0';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.1';
 }
 
 let canvasEl = null;
@@ -76,7 +76,7 @@ export function initCanvas(canvas, stageWrap) {
 
 export function layoutUnits() {
   const { W, H } = viewport;
-  // v24.0 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
+  // v24.1 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
   const placeCol = (list, isMine) => {
     const n = list.length;
     const topY = isMine ? H * 0.19 : H * 0.25;
@@ -211,15 +211,15 @@ export function handleCanvasTap(clientX, clientY) {
 
 function drawStatusBadges(u, topY) {
   const badges = [];
-  if (u.madness) badges.push('👁️瘋狂');
-  if (u.overkill) badges.push('🩸貫穿');
-  if (u.deathVengeance) badges.push('⏳怨魂');
-  if (u.phantom) badges.push('🪞幻影');
-  if (u.vuln) badges.push('💔脆弱');
-  if (u.shaken) badges.push('💫失魂');
-  if (u.frozen) badges.push('❄️凍結');
-  if (u.frostbite) badges.push('🧊凍傷');
-  if (u.overheated) badges.push('🔥過載');
+  if (u.madness) badges.push('👁️');
+  if (u.overkill) badges.push('🩸');
+  if (u.deathVengeance) badges.push('⏳');
+  if (u.phantom) badges.push('🪞');
+  if (u.vuln) badges.push('💔');
+  if (u.shaken) badges.push('💫');
+  if (u.frozen) badges.push('❄️');
+  if (u.frostbite) badges.push('🧊');
+  if (u.overheated) badges.push('🔥');
   if (badges.length === 0) return;
 
   ctx.save();
@@ -250,7 +250,8 @@ function drawUnitHUD(u, idx) {
 
   // 血條精準對齊放大後怪獸的雙腳正下方，絕不遮擋靴子或臉部！
   const footY = u.y + (isPng ? Math.round(spriteH * 0.42 + 4) : 28);
-  const label = `⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
+  const tankPrefix = (u.side === 'mine' && idx === 0) ? '🛡️' : '';
+  const label = `${tankPrefix}⚔${u.atk} ♥${Math.ceil(u.hp)}${u.shield > 0 ? `+${u.shield}` : ''}`;
 
   ctx.save();
   ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
@@ -268,7 +269,7 @@ function drawUnitHUD(u, idx) {
   ctx.strokeStyle = u.side === 'mine' ? 'rgba(52, 211, 153, 0.35)' : 'rgba(248, 113, 113, 0.35)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(u.x - tw / 2, plateTop, tw, 21, 6);
+  ctx.roundRect(u.x - tw / 2, plateTop, tw, 19, 6);
   ctx.fill();
   ctx.stroke();
 
@@ -284,7 +285,7 @@ function drawUnitHUD(u, idx) {
   }
 
   // 攻血數值文字（銘牌下半）
-  const textY = plateTop + 14.5;
+  const textY = plateTop + 13.5;
   ctx.fillStyle = '#f8fafc';
   ctx.fillText(label, u.x, textY);
 
@@ -300,13 +301,13 @@ function drawUnitHUD(u, idx) {
   if (u.injuredStun) {
     ctx.font = '900 10.5px sans-serif';
     ctx.fillStyle = '#fca5a5';
-    ctx.fillText('🩸重傷停動', u.x, Math.max(10, topCursor));
+    ctx.fillText('🩸停', u.x, Math.max(10, topCursor));
     topCursor -= 13;
   }
   if (u.fervor) {
     ctx.font = '900 10px sans-serif';
     ctx.fillStyle = '#fde047';
-    ctx.fillText('🔥狂熱', u.x, Math.max(10, topCursor));
+    ctx.fillText('🔥', u.x, Math.max(10, topCursor));
     topCursor -= 13;
   }
   // 登場就定位時，名字與星級放大彈跳發光一次
@@ -344,13 +345,8 @@ function drawUnitHUD(u, idx) {
     }
   }
 
-  // 我方 1 號位標記「🛡️1號坦」
-  const tagY = Math.min(H - 6, plateTop + 28);
-  if (u.side === 'mine' && idx === 0 && (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')) {
-    ctx.font = '900 9px sans-serif';
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.95)';
-    ctx.fillText('🛡️1號坦', u.x, tagY);
-  }
+  // v24.1 1 號坦盾徽已整合至血條左側，釋放下方垂直空間
+  const tagY = Math.min(H - 6, plateTop + 24);
 
   // 換位選取金環
   if (state.selectedUnitUid === u.uid && (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')) {
@@ -1193,7 +1189,7 @@ function drawOldGodCompanion(W, H, now) {
   const enterY = (state.oldGod.enterAnim || 0) * 28;
   const drawH = Math.max(88, Math.min(114, H * 0.22));
   const drawW = drawH;
-  // v24.0 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
+  // v24.1 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
   const cx = W * 0.50;
   const cy = H * 0.855 + hover - enterY;
 
@@ -1231,6 +1227,82 @@ function drawOldGodCompanion(W, H, now) {
   }
 }
 
+function drawEnemyAltarPedestal(cx, footY, drawH, now, chCfg) {
+  // v24.1 全章節通用「高位暗金祭壇光座」：徹底消除右上角敵方召喚師懸空像阿飄的違和感
+  const theme = chCfg?.ambientTheme || 'ember';
+  const pal = theme === 'snow'
+    ? { rim: '#38bdf8', inner: 'rgba(56, 189, 248, 0.42)', core: 'rgba(186, 230, 253, 0.22)', mote: '186, 230, 253' }
+    : theme === 'aurora'
+    ? { rim: '#fbbf24', inner: 'rgba(251, 191, 36, 0.42)', core: 'rgba(192, 132, 252, 0.24)', mote: '254, 240, 138' }
+    : { rim: '#f43f5e', inner: 'rgba(244, 63, 94, 0.44)', core: 'rgba(251, 191, 36, 0.22)', mote: '253, 164, 175' };
+
+  const rx = drawH * 0.54;
+  const ry = drawH * 0.16;
+  const pulse = 1 + Math.sin(now * 2.8) * 0.04;
+
+  ctx.save();
+  ctx.translate(cx, footY + 2);
+
+  // 1. 祭壇石座底影（把人物穩穩釘在背景空間裡）
+  const shadowG = ctx.createRadialGradient(0, 6, 4, 0, 6, rx * 1.25);
+  shadowG.addColorStop(0, 'rgba(2, 4, 10, 0.88)');
+  shadowG.addColorStop(0.68, 'rgba(4, 6, 14, 0.52)');
+  shadowG.addColorStop(1, 'rgba(4, 6, 14, 0)');
+  ctx.fillStyle = shadowG;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, rx * 1.25, ry * 1.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. 暗曜石浮雕石台（有厚度的立體階面）
+  ctx.fillStyle = '#11131e';
+  ctx.strokeStyle = 'rgba(217, 179, 108, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, rx * 0.94, ry * 0.96, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#1b1d2b';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.88, ry * 0.86, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. 祭壇發光法陣內暈（章節主題色）
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, rx * 1.05 * pulse);
+  glow.addColorStop(0, pal.core);
+  glow.addColorStop(0.55, pal.inner);
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 1.05 * pulse, ry * 1.05 * pulse, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. 旋轉暗金符文外環
+  ctx.strokeStyle = pal.rim;
+  ctx.globalAlpha = 0.72;
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([7, 5]);
+  ctx.lineDashOffset = now * 18;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.98 * pulse, ry * 0.98 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 5. 4 顆緩慢升騰的祭壇微光火星
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 4; i++) {
+    const ph = (now * 0.55 + i * 0.25) % 1;
+    const mx = Math.cos(i * 1.7 + now * 0.9) * rx * 0.72;
+    const my = -ph * drawH * 0.58;
+    const ma = Math.sin(ph * Math.PI) * 0.65;
+    ctx.fillStyle = `rgba(${pal.mote}, ${ma})`;
+    ctx.beginPath();
+    ctx.arc(mx, my, 1.8 * (1 - ph * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawSummonerDuelist(side, W, H, now, chCfg) {
   const isMine = side === 'mine';
   const spriteUrl = isMine
@@ -1241,8 +1313,11 @@ function drawSummonerDuelist(side, W, H, now, chCfg) {
     : Math.max(70, Math.min(96, H * 0.185));
   const footY = isMine
     ? H - 8
-    : Math.max(drawH + 6, H * 0.205);
+    : Math.max(drawH + 10, H * 0.222);
   const sumX = isMine ? W * 0.145 : W * 0.855;
+  if (!isMine) {
+    drawEnemyAltarPedestal(sumX, footY, drawH, now, chCfg);
+  }
   const hpRatio = isMine
     ? (state.playerHp / Math.max(1, state.playerMaxHp))
     : (state.enemyHp / Math.max(1, state.enemyMaxHp));
@@ -2607,45 +2682,33 @@ function drawSoulLinkOverlay(W, H, now) {
     const a = state.myUnits.find(u => u.uid === state.soulLink.aUid && u.hp > 0);
     const b = state.myUnits.find(u => u.uid === state.soulLink.bUid && u.hp > 0);
     if (a && b) {
+      // v24.1 雙魔合擊改為腳底微光法陣＋極細金絲連線，徹底不再遮擋怪獸臉部與血條
       ctx.save();
-      const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-      grad.addColorStop(0, '#fde047');
-      grad.addColorStop(0.5, '#f43f5e');
-      grad.addColorStop(1, '#fde047');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 4.5 + Math.sin(now * 10) * 1.2;
-      ctx.shadowColor = '#fde047';
-      ctx.shadowBlur = 0;
-      ctx.setLineDash([10, 6]);
-      ctx.lineDashOffset = -now * 48;
+      const footOff = Math.round(getUnitSpriteHeight(a, H, state.myUnits.length) * 0.40);
+      const ay = a.y + footOff;
+      const by = b.y + footOff;
+      const pulse = 1 + Math.sin(now * 5.2) * 0.05;
+
+      // 極細半透明金絲連線（只連兩隻腳底，不跨臉）
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.46)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]);
+      ctx.lineDashOffset = -now * 24;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 22, b.x, b.y);
+      ctx.moveTo(a.x, ay);
+      ctx.lineTo(b.x, by);
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // 腳底淡金色呼吸光環
       [a, b].forEach(u => {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2.4;
+        const uy = u.y + footOff;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(u.x, u.y + 8, 34, 0, Math.PI * 2);
+        ctx.ellipse(u.x, uy, 32 * pulse, 9.5 * pulse, 0, 0, Math.PI * 2);
         ctx.stroke();
       });
-
-      const mx = (a.x + b.x) / 2;
-      const my = (a.y + b.y) / 2 - 18;
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(15, 10, 24, 0.88)';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(mx - 44, my - 10, 88, 20, 999);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fef08a';
-      ctx.fillText('⚡ 雙魔合擊', mx, my + 3.5);
       ctx.restore();
     }
   }

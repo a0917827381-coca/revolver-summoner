@@ -4,16 +4,16 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=24.0';
-import { hasEquippedTitle } from '../data/titles.js?v=24.0';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=24.0';
-import { getChapter } from '../data/chapters/index.js?v=24.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=24.0';
-import { SFX } from './audio.js?v=24.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=24.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=24.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=24.0';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=24.1';
+import { hasEquippedTitle } from '../data/titles.js?v=24.1';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.1';
+import { MONSTERS, starMult } from '../data/monsters.js?v=24.1';
+import { getChapter } from '../data/chapters/index.js?v=24.1';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=24.1';
+import { SFX } from './audio.js?v=24.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=24.1';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=24.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=24.1';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -171,9 +171,8 @@ export function summonOldGodTrigger() {
   // 進場神威 3：神眼洞察當前槍膛彈種
   const curSlot = state.chambers?.[state.chamberIdx];
   const peekLabel = curSlot === 'tide' ? '萬能潮汐神彈' : (curSlot === 'live' ? '實彈' : (curSlot === 'blank' ? '空彈' : '待裝填'));
-  spawnFloat(W / 2, H * 0.68, `🌟 守衡者降臨！下發：【${peekLabel}】`, '#fef08a', 16, { life: 2.0, vy: -18 });
   showStatusBanner(
-    `🌟 守衡者降臨 · 協戰 3 回合！`,
+    `🌟 守衡者降臨 · 下發${peekLabel}`,
     `洞察下發：【${peekLabel}】 ｜ ${brokenCount > 0 ? '震碎敵方全盾・' : ''}全隊 +18 盾・每戰天罰轟炸・代受半數反噬`,
     'gold',
     4200

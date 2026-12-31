@@ -2,7 +2,7 @@
 // 支援任意 20+ 關節父子階層矩陣運算、translateFrame/rotateFrame/scaleFrame 與舊版 frame.transform、
 // Cubic-Bezier 曲線插值、slot 層級排序、多動作狀態機（idle / windup / attack / ult / hit）。
 
-import { DRAGONBONES_RIGS } from '../data/dragonbonesManifest.js?v=24.0';
+import { DRAGONBONES_RIGS } from '../data/dragonbonesManifest.js?v=24.1';
 
 const DEG2RAD = Math.PI / 180;
 const rigCache = new Map(); // monId -> { status, cfg, ske, tex, img, armature, subTexMap, boneOrder, animMap }

@@ -1,16 +1,16 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=24.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=24.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=24.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=24.0';
-import { SFX } from '../core/audio.js?v=24.0';
-import { ICONS } from './icons.js?v=24.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=24.0';
-import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=24.0';
-import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=24.0';
-import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=24.0';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=24.1';
+import { renderTutorialHint } from '../core/tutorial.js?v=24.1';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=24.1';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=24.1';
+import { SFX } from '../core/audio.js?v=24.1';
+import { ICONS } from './icons.js?v=24.1';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=24.1';
+import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=24.1';
+import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=24.1';
+import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=24.1';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.1';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -124,7 +124,7 @@ function clearStoryBg() {
 }
 
 /** 觸發式極簡狀態橫幅（不常駐介面，觸發連開獎勵／三連生還／50% 命運反殺時才跳出） */
-export function showStatusBanner(title, desc = '', tone = 'gold', duration = 2900) {
+export function showStatusBanner(title, desc = '', tone = 'gold', duration = 1550) {
   if (!el.statusBanner || !title) return;
   hideEnemyBubble();
   if (el.logBar) {
@@ -132,17 +132,16 @@ export function showStatusBanner(title, desc = '', tone = 'gold', duration = 290
     el.logBar.classList.remove('show');
     el.logBar.classList.add('hidden');
   }
+  // v24.1 單行極簡戰報條：只顯示精簡標題、不堆疊長篇說明文，徹底清空戰場視野
+  const compactDur = Math.min(1650, Math.max(950, duration));
   el.statusBanner.className = `status-banner show tone-${tone}`;
-  el.statusBanner.innerHTML = `
-    <div class="sb-title">${title}</div>
-    ${desc ? `<div class="sb-desc">${desc}</div>` : ''}
-  `;
+  el.statusBanner.innerHTML = `<div class="sb-title">${title}</div>`;
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => {
     if (!el.statusBanner) return;
     el.statusBanner.classList.remove('show');
     el.statusBanner.classList.add('hidden');
-  }, duration);
+  }, compactDur);
 }
 
 export function setLog(msg, duration = 2300) {
@@ -1504,7 +1503,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=24.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=24.1`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };

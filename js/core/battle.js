@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.0';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.1';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.0';
-import { hasEquippedTitle } from '../data/titles.js?v=24.0';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.0';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.0';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.0';
-import { SFX } from './audio.js?v=24.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=24.0';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=24.0';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=24.0';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.0';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.0';
-import { markTutStepDone } from './tutorial.js?v=24.0';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.1';
+import { hasEquippedTitle } from '../data/titles.js?v=24.1';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.1';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.1';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.1';
+import { SFX } from './audio.js?v=24.1';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=24.1';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=24.1';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.1';
+import { getBossBanter } from '../data/bossDialogue.js?v=24.1';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.1';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.1';
+import { markTutStepDone } from './tutorial.js?v=24.1';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -533,7 +533,7 @@ export function beginBattle() {
         spawnFloat(eu.homeX, eu.homeY - 40, `🌟 -26`, '#fef08a', 16);
       });
       state.enemyUnits = state.enemyUnits.filter(eu => eu.hp > 0);
-      spawnFloat(W / 2, H * 0.44, '🌟 守衡者・衡平天罰！全敵 -26', '#fef08a', 16);
+      setLog('🌟 守衡者 · 衡平天罰', 1200);
     } else {
       spawnBeam(W * 0.50, H * 0.84, W * 0.855, H * 0.14, '#fef08a', '#5eead4', 18, 0.58, 'laser');
       spawnBurst(W * 0.855, H * 0.14, '#fef08a', 26);
@@ -803,7 +803,7 @@ export function stepBattle(dt) {
 
     setLog(pick.isBetrayal
       ? `👁️【${next.name}】陷入瘋狂，調轉武器狠劈自家陣營！`
-      : `${next.icon}【${next.name}】蓄力施放「${skillName}」！`);
+      : `${next.icon} ${skillName}`);
 
     const attackStyle = ATTACK_STYLES[next.monId] || (isRanged ? 'volley' : 'dash');
     // ⚡ 第三章解鎖「一筆劃雙魔合擊（靈魂血契）」：輪到連線中的任一我方怪獸時，雙魔同步合體發動！
@@ -950,7 +950,7 @@ export function stepBattle(dt) {
         a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
         a.dur = a.timer;
       }
-      // v24.0 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
+      // v24.1 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
       if (hasSpriteSheet(u.monId)) {
         const ssDur = (u.star || 1) >= 3 ? 1.32 : 0.88;
         if (a.timer < ssDur) {
@@ -1102,23 +1102,23 @@ function resolveMonsterStrike(u, anim) {
     dmg = Math.round((u.atk + pU.atk) * 1.35);
     spawnBeam(u.homeX, u.homeY, pU.homeX, pU.homeY, '#fde047', '#ffffff', 12, 0.55, 'laser');
     spawnShock(W / 2, H * 0.52, '#fde047', 145);
-    spawnFloat(W / 2, H * 0.52, '⚡ 雙魔合擊・靈魂處決！', '#fef08a', 22);
+    setLog('⚡ 雙魔合擊！', 1100);
     if (anim.isAoe) spawnUltimateFx('seraph_judgment', oppLaneY, { targetX: oppLaneX, dur: 0.92 });
     const ids = [u.monId, pU.monId];
     const hasTank = ids.some(id => ['golem', 'slime', 'frost_guard', 'clockwork_knight', 'abyss_anchor'].includes(id));
     const hasHealer = ids.some(id => ['vampire', 'crimson_nun', 'reaper', 'abyss_jelly'].includes(id));
     if (hasTank) {
       state.myUnits.forEach(ally => { if (ally.hp > 0) ally.shield = (ally.shield || 0) + 16; });
-      spawnFloat(W / 2, H * 0.66, '🛡️ 合擊共振！全隊 +16 護盾', '#fde68a', 16);
+      state.myUnits.forEach(ally => { if (ally.hp > 0) spawnFloat(ally.homeX, ally.homeY - 36, '+16 🛡️', '#fde68a', 13); });
     }
     if (hasHealer) {
       state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18);
-      spawnFloat(W / 2, H * 0.78, '🩸 合擊血契！本體 +18 HP', '#86efac', 16);
+      spawnFloat(W * 0.145, H - 72, '+18 💚', '#86efac', 14);
     }
     if (!hasTank && !hasHealer) {
       applyEnemyBossDamage(22);
       spawnShock(W / 2, 30, '#fde047', 95);
-      spawnFloat(W / 2, 40, '⚡ 雙輸出連攜貫穿 -22！', '#fde047', 18);
+      spawnFloat(W * 0.855, H * 0.16, '-22 ⚡', '#fde047', 16);
     }
 
     // 方案 F：雙魔合擊「血契降神」＆「王牌共鳴升星」
@@ -1875,7 +1875,7 @@ export function checkStageEnd() {
       spawnBurst(W / 2, 36, '#fde047', 42);
       spawnBurst(W / 2, 36, '#f97316', 28);
       spawnGroundCrack(W / 2, 42, '#fbbf24', 86);
-      spawnFloat(W / 2, H * 0.34, '💀 終 結 一 擊 ！', '#fde047', 27);
+      spawnFloat(W / 2, H * 0.36, '💀 終結！', '#fde047', 24);
       state.enemyUnits.forEach(u => {
         if (u.hp > 0) {
           u.hp = 0;

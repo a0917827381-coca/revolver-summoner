@@ -904,7 +904,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
 .sanctum-bg {
   position: absolute;
   inset: 0;
-  background: url('../assets/bg/sanctum_bg.jpg?v=24.0') center center / cover no-repeat;
+  background: url('../assets/bg/sanctum_bg.jpg?v=24.1') center center / cover no-repeat;
   filter: brightness(0.36) contrast(1.08);
   transition: filter 0.35s ease;
   z-index: 0;
@@ -2735,26 +2735,25 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
    ========================================================================== */
 .status-banner {
   position: absolute;
-  top: 43%;
+  top: 8px;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.95);
+  transform: translate(-50%, -6px) scale(0.96);
   z-index: 26;
-  width: min(82%, 296px);
-  padding: 7px 12px;
-  border-radius: 11px;
+  width: auto;
+  max-width: min(86%, 272px);
+  padding: 4px 14px;
+  border-radius: 999px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  background: rgba(8, 9, 16, 0.82);
-  /* v19.9 perf: removed heavy blur */
-  /* v19.9 perf: removed heavy blur */
+  background: rgba(8, 9, 16, 0.86);
   border: 1px solid rgba(251, 191, 36, 0.62);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .status-banner.show {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, 0) scale(1);
 }
 .status-banner.hidden {
   display: none;
@@ -2768,7 +2767,7 @@ canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-actio
   background: rgba(18, 8, 28, 0.78);
 }
 .sb-title {
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #fde68a;
