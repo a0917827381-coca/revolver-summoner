@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.1';
-import { starStr } from '../data/monsters.js?v=24.1';
-import { MUTATIONS } from '../data/evolution.js?v=24.1';
-import { SFX } from '../core/audio.js?v=24.1';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.1';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=24.1';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.2';
+import { starStr } from '../data/monsters.js?v=24.2';
+import { MUTATIONS } from '../data/evolution.js?v=24.2';
+import { SFX } from '../core/audio.js?v=24.2';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.2';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=24.2';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.1';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.2';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.1';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.2';
 }
 
 let canvasEl = null;
@@ -76,7 +76,7 @@ export function initCanvas(canvas, stageWrap) {
 
 export function layoutUnits() {
   const { W, H } = viewport;
-  // v24.1 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
+  // v24.2 方案 B：暗黑地牢左右橫向對峙（左排我方朝右、右排敵方朝左，縱向錯位不遮血條）
   const placeCol = (list, isMine) => {
     const n = list.length;
     const topY = isMine ? H * 0.19 : H * 0.25;
@@ -106,7 +106,17 @@ export function setCanvasQteHandlers(handlers) {
 
 /** 畫布互動點擊：開槍心跳壓槍 QTE、戰中格擋／破綻彈反、戰前換位／集火 */
 export function handleCanvasTap(clientX, clientY) {
-  if (!canvasEl || state.snipe?.active || state.phase === 'FINISHING') return null;
+  if (!canvasEl || state.snipe?.active) return null;
+  if (state.phase === 'FINISHING') {
+    const pend = state.stageEndPending;
+    // 餘韻緩衝期間點一下畫面可立刻跳進結算，不拖慢老手節奏
+    if (pend && (pend.inBuffer || pend.elapsed >= (pend.slowDur || 0.42) + 0.45)) {
+      pend.inBuffer = true;
+      pend.bufferLeft = 0;
+      pend.timer = 0;
+    }
+    return null;
+  }
   const rect = canvasEl.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
@@ -345,7 +355,7 @@ function drawUnitHUD(u, idx) {
     }
   }
 
-  // v24.1 1 號坦盾徽已整合至血條左側，釋放下方垂直空間
+  // v24.2 1 號坦盾徽已整合至血條左側，釋放下方垂直空間
   const tagY = Math.min(H - 6, plateTop + 24);
 
   // 換位選取金環
@@ -1189,7 +1199,7 @@ function drawOldGodCompanion(W, H, now) {
   const enterY = (state.oldGod.enterAnim || 0) * 28;
   const drawH = Math.max(88, Math.min(114, H * 0.22));
   const drawW = drawH;
-  // v24.1 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
+  // v24.2 守衡者置於下方正中央（左下召喚師與右下按鈕正中間，與左排 3 隻怪完全零重疊）
   const cx = W * 0.50;
   const cy = H * 0.855 + hover - enterY;
 
@@ -1228,7 +1238,7 @@ function drawOldGodCompanion(W, H, now) {
 }
 
 function drawEnemyAltarPedestal(cx, footY, drawH, now, chCfg) {
-  // v24.1 全章節通用「高位暗金祭壇光座」：徹底消除右上角敵方召喚師懸空像阿飄的違和感
+  // v24.2 全章節通用「高位暗金祭壇光座」：徹底消除右上角敵方召喚師懸空像阿飄的違和感
   const theme = chCfg?.ambientTheme || 'ember';
   const pal = theme === 'snow'
     ? { rim: '#38bdf8', inner: 'rgba(56, 189, 248, 0.42)', core: 'rgba(186, 230, 253, 0.22)', mote: '186, 230, 253' }
@@ -1441,7 +1451,7 @@ export function drawCanvas() {
   const getAnimState = u => {
     if (!anim || anim.unit !== u) return 'idle';
     if (anim.stage === 'windup') return 'windup';
-    if (anim.stage === 'lunge' || anim.stage === 'cast') return 'strike';
+    if (anim.stage === 'lunge' || anim.stage === 'cast' || anim.stage === 'finisher_strike') return 'strike';
     return 'idle';
   };
 
@@ -2658,17 +2668,38 @@ function drawBulletTimeSnipe(W, H, now) {
 function drawFinishingOverlay(W, H) {
   const pend = state.stageEndPending;
   if (!pend) return;
-  const p = 1 - Math.max(0, Math.min(1, pend.timer / Math.max(0.1, pend.maxTimer || 1.15)));
+  const elapsed = pend.elapsed || 0;
+  const fadeIn = Math.min(1, elapsed / 0.55);
+  const bufAlpha = pend.inBuffer
+    ? Math.min(1, (1 - Math.max(0, (pend.bufferLeft || 0) / Math.max(0.1, pend.bufferDur || 0.85))) * 3.2)
+    : 0;
   ctx.save();
   if (pend.outcome === 'win') {
-    const grad = ctx.createRadialGradient(W / 2, H * 0.3, 20, W / 2, H * 0.4, Math.max(W, H) * 0.8);
-    grad.addColorStop(0, `rgba(253, 224, 71, ${Math.max(0, 0.24 * (1 - p))})`);
-    grad.addColorStop(1, `rgba(4, 6, 14, ${p * 0.58})`);
+    const grad = ctx.createRadialGradient(W * 0.82, H * 0.18, 16, W / 2, H * 0.45, Math.max(W, H) * 0.85);
+    grad.addColorStop(0, `rgba(253, 224, 71, ${Math.max(0, 0.22 * (1 - fadeIn))})`);
+    grad.addColorStop(1, `rgba(4, 6, 14, ${fadeIn * 0.44 + bufAlpha * 0.18})`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
   } else {
-    ctx.fillStyle = `rgba(30, 4, 8, ${0.18 + p * 0.52})`;
+    ctx.fillStyle = `rgba(30, 4, 8, ${0.16 + fadeIn * 0.45 + bufAlpha * 0.14})`;
     ctx.fillRect(0, 0, W, H);
+  }
+
+  // 進入餘韻緩衝階段時浮出乾淨俐落的「勝 利」／「殞 落」印記，不擋住最後一招特效
+  if (pend.inBuffer && bufAlpha > 0.02) {
+    ctx.globalAlpha = bufAlpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const title = pend.outcome === 'win' ? '勝  利' : '殞  落';
+    ctx.font = '900 32px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillText(title, W / 2, H * 0.44 + 2);
+    ctx.fillStyle = pend.outcome === 'win' ? '#fde047' : '#fca5a5';
+    ctx.fillText(title, W / 2, H * 0.44);
+
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+    ctx.fillText('點擊繼續', W / 2, H * 0.44 + 30);
   }
   ctx.restore();
 }
@@ -2682,7 +2713,7 @@ function drawSoulLinkOverlay(W, H, now) {
     const a = state.myUnits.find(u => u.uid === state.soulLink.aUid && u.hp > 0);
     const b = state.myUnits.find(u => u.uid === state.soulLink.bUid && u.hp > 0);
     if (a && b) {
-      // v24.1 雙魔合擊改為腳底微光法陣＋極細金絲連線，徹底不再遮擋怪獸臉部與血條
+      // v24.2 雙魔合擊改為腳底微光法陣＋極細金絲連線，徹底不再遮擋怪獸臉部與血條
       ctx.save();
       const footOff = Math.round(getUnitSpriteHeight(a, H, state.myUnits.length) * 0.40);
       const ay = a.y + footOff;

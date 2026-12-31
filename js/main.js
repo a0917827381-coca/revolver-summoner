@@ -1,16 +1,16 @@
-import { hasEquippedTitle } from './data/titles.js?v=24.1';
-import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.1';
+import { hasEquippedTitle } from './data/titles.js?v=24.2';
+import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.2';
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.1';
-import { getChapter } from './data/chapters/index.js?v=24.1';
-import { drawRandomCommands } from './data/commands.js?v=24.1';
-import { getBossBanter } from './data/bossDialogue.js?v=24.1';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.1';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.1';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.1';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.1';
-import { ICONS } from './ui/icons.js?v=24.1';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.2';
+import { getChapter } from './data/chapters/index.js?v=24.2';
+import { drawRandomCommands } from './data/commands.js?v=24.2';
+import { getBossBanter } from './data/bossDialogue.js?v=24.2';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.2';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.2';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.2';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.2';
+import { ICONS } from './ui/icons.js?v=24.2';
 import {
   el,
   setLog,
@@ -21,7 +21,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=24.1';
+} from './ui/hud.js?v=24.2';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -37,9 +37,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=24.1';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.1';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.1';
+} from './core/roulette.js?v=24.2';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, triggerFinisherShatter, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.2';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.2';
 
 let animId = null;
 let lastTs = 0;
@@ -339,11 +339,60 @@ function loop(ts) {
 
   let dt = rawDt;
   if (state.phase === 'FINISHING' && state.stageEndPending) {
-    dt = rawDt * 0.35;
-    state.stageEndPending.timer -= rawDt;
-    if (state.stageEndPending.timer <= 0) {
-      const outcome = state.stageEndPending.outcome;
-      finalizeStageEnd(outcome);
+    const pend = state.stageEndPending;
+    pend.elapsed = (pend.elapsed || 0) + rawDt;
+
+    // 階段一a：命中頓點 0.42s 短慢動作 (0.28x)；之後立即恢復 1.0x 原速完整演完大絕與收招！
+    if (pend.elapsed < pend.slowDur) {
+      dt = rawDt * 0.28;
+    } else {
+      dt = rawDt;
+      if (!pend.shattered) {
+        triggerFinisherShatter();
+      }
+    }
+
+    // 推進最後一擊的怪獸收招動畫並平順歸位
+    const fa = state.activeAnim;
+    if (fa && fa.stage === 'finisher_strike') {
+      fa.timer -= dt;
+      if (fa.timer <= 0 && fa.unit) {
+        fa.stage = 'finisher_return';
+        fa.dur = 0.26;
+        fa.timer = 0.26;
+      }
+    } else if (fa && fa.stage === 'finisher_return' && fa.unit) {
+      fa.timer -= rawDt;
+      const rp = Math.max(0, Math.min(1, 1 - fa.timer / Math.max(0.01, fa.dur)));
+      fa.unit.x += (fa.unit.homeX - fa.unit.x) * Math.min(1, rp * 0.45 + 0.12);
+      fa.unit.y += (fa.unit.homeY - fa.unit.y) * Math.min(1, rp * 0.45 + 0.12);
+      if (fa.timer <= 0) {
+        fa.unit.x = fa.unit.homeX;
+        fa.unit.y = fa.unit.homeY;
+        state.activeAnim = null;
+      }
+    }
+
+    // 等最後一招動畫＋場上大絕特效全部演完（或滿 1.85s 上限），才開始 0.85s 乾淨餘韻緩衝
+    const vfxDone = !state.activeAnim && (!state.ultimateFx || state.ultimateFx.length === 0);
+    if (!pend.inBuffer && ((pend.elapsed >= pend.slowDur + 0.35 && vfxDone) || pend.elapsed >= 1.85)) {
+      pend.inBuffer = true;
+      pend.bufferLeft = pend.bufferDur || 0.85;
+      if (state.activeAnim && state.activeAnim.unit) {
+        state.activeAnim.unit.x = state.activeAnim.unit.homeX;
+        state.activeAnim.unit.y = state.activeAnim.unit.homeY;
+        state.activeAnim = null;
+      }
+    }
+    if (pend.inBuffer) {
+      pend.bufferLeft -= rawDt;
+      pend.timer = Math.max(0, pend.bufferLeft);
+      if (pend.bufferLeft <= 0) {
+        const outcome = pend.outcome;
+        finalizeStageEnd(outcome);
+      }
+    } else {
+      pend.timer = Math.max(0.1, pend.maxTimer - pend.elapsed);
     }
   } else if (state.phase === 'BATTLE' && state.snipe?.active) {
     dt = rawDt * 0.04;

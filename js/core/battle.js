@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.1';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.2';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.1';
-import { hasEquippedTitle } from '../data/titles.js?v=24.1';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.1';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.1';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.1';
-import { SFX } from './audio.js?v=24.1';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=24.1';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=24.1';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.1';
-import { getBossBanter } from '../data/bossDialogue.js?v=24.1';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.1';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.1';
-import { markTutStepDone } from './tutorial.js?v=24.1';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.2';
+import { hasEquippedTitle } from '../data/titles.js?v=24.2';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.2';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.2';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.2';
+import { SFX } from './audio.js?v=24.2';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=24.2';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=24.2';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.2';
+import { getBossBanter } from '../data/bossDialogue.js?v=24.2';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.2';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.2';
+import { markTutStepDone } from './tutorial.js?v=24.2';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -950,7 +950,7 @@ export function stepBattle(dt) {
         a.timer = a.attackStyle === 'slam' ? 0.32 : (a.attackStyle === 'jelly' ? 0.29 : 0.24);
         a.dur = a.timer;
       }
-      // v24.1 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
+      // v24.2 精靈圖角色放慢出招節奏，讓每格斬擊／射擊／吐息動作都清晰可辨
       if (hasSpriteSheet(u.monId)) {
         const ssDur = (u.star || 1) >= 3 ? 1.32 : 0.88;
         if (a.timer < ssDur) {
@@ -1861,39 +1861,70 @@ export function checkStageEnd() {
     state.shotSeq = null;
     state.pendingCounterShot = null;
     state.busy = false;
-    state.activeAnim = null;
     state.battleQueue = [];
+
+    // v24.2 保留最後一擊的出招動畫，讓揮斬／吐息／大絕完整演完再滑順回位，不再腰斬硬切！
+    if (state.activeAnim && state.activeAnim.unit) {
+      state.activeAnim.stage = 'finisher_strike';
+      state.activeAnim.dur = 0.72;
+      state.activeAnim.timer = 0.72;
+      state.activeAnim.blockQte = null;
+    }
+
     state.phase = 'FINISHING';
-    state.stageEndPending = { outcome, timer: 1.15, maxTimer: 1.15 };
+    state.stageEndPending = {
+      outcome,
+      elapsed: 0,
+      slowDur: 0.42,      // 階段一a：0.42s 命中頓點慢動作 (0.28x)
+      resolveDur: 0.78,   // 階段一b：恢復 1.0x 原速讓最後一招與大絕特效完整播完
+      bufferDur: 0.85,    // 階段二：0.85s 乾淨勝利餘韻緩衝（可點擊隨時略過）
+      bufferLeft: 0.85,
+      inBuffer: false,
+      shattered: false,
+      maxTimer: 2.05,
+      timer: 2.05
+    };
     SFX.finisher();
-    state.hitstop = 0.07;
+    state.hitstop = 0.06;
     state.shake = Math.max(state.shake, 0.85);
 
+    const bossX = W * 0.855;
+    const bossY = Math.max(58, H * 0.14);
+    const playerX = W * 0.145;
+    const playerY = H - 46;
+
     if (outcome === 'win') {
-      spawnShock(W / 2, 36, '#fde047', 180);
-      spawnShock(W / 2, 36, '#ef4444', 120);
-      spawnBurst(W / 2, 36, '#fde047', 42);
-      spawnBurst(W / 2, 36, '#f97316', 28);
-      spawnGroundCrack(W / 2, 42, '#fbbf24', 86);
-      spawnFloat(W / 2, H * 0.36, '💀 終結！', '#fde047', 24);
-      state.enemyUnits.forEach(u => {
-        if (u.hp > 0) {
-          u.hp = 0;
-          spawnSkeletalDebris(u);
-          spawnBurst(u.x, u.y, '#fbbf24', 14);
-        }
-      });
-      state.enemyUnits = [];
+      spawnShock(bossX, bossY, '#fde047', 165);
+      spawnShock(bossX, bossY, '#ef4444', 110);
+      spawnBurst(bossX, bossY, '#fde047', 38);
+      spawnBurst(bossX, bossY, '#f97316', 24);
+      spawnGroundCrack(bossX, bossY + 26, '#fbbf24', 76);
     } else {
       state.bloodVignette = 1.0;
-      spawnShock(W / 2, H - 36, '#ef4444', 175);
-      spawnBurst(W / 2, H - 36, '#ef4444', 38);
-      spawnFloat(W / 2, H * 0.62, '🩸 召 喚 師 殞 落 …', '#fca5a5', 25);
+      spawnShock(playerX, playerY, '#ef4444', 165);
+      spawnBurst(playerX, playerY, '#ef4444', 36);
     }
     updateUI();
     return true;
   }
   return false;
+}
+
+
+/** v24.2 命中慢動作結束瞬間引爆殘存敵陣，配合三段式終結節奏 */
+export function triggerFinisherShatter() {
+  if (!state.stageEndPending || state.stageEndPending.shattered) return;
+  state.stageEndPending.shattered = true;
+  if (state.stageEndPending.outcome === 'win') {
+    state.enemyUnits.forEach(u => {
+      if (u.hp > 0) {
+        u.hp = 0;
+        spawnSkeletalDebris(u);
+        spawnBurst(u.x, u.y, '#fbbf24', 16);
+      }
+    });
+    state.enemyUnits = [];
+  }
 }
 
 export function finalizeStageEnd(outcome) {

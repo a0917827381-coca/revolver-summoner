@@ -1,7 +1,7 @@
 // 第五章〈蒼白雲城・最高席終局〉熱插拔章節模組（v19.0）
 // 特色：3 空 3 實＋空槍額外充能＋解鎖第四神位「🌟 舊神降臨（守衡者協戰，全章永久沿用）」＋雙重真結局
 
-import { state, saveMeta } from '../../core/state.js?v=24.1';
+import { state, saveMeta } from '../../core/state.js?v=24.2';
 
 const P = {
   player: 'assets/portraits/player_ch5.png',
