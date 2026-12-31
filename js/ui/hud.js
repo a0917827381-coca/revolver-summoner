@@ -1,16 +1,16 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=24.2';
-import { renderTutorialHint } from '../core/tutorial.js?v=24.2';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=24.2';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=24.2';
-import { SFX } from '../core/audio.js?v=24.2';
-import { ICONS } from './icons.js?v=24.2';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=24.2';
-import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=24.2';
-import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=24.2';
-import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=24.2';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=24.3';
+import { renderTutorialHint } from '../core/tutorial.js?v=24.3';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=24.3';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=24.3';
+import { SFX } from '../core/audio.js?v=24.3';
+import { ICONS } from './icons.js?v=24.3';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=24.3';
+import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=24.3';
+import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=24.3';
+import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=24.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.3';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
@@ -1267,7 +1267,7 @@ export function updateUI() {
 
   const cBtn = el.btnCenterTrigger;
   const rBtn = el.btnRightAction;
-  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe', 'mode-passive', 'mode-enemy-fast', 'mode-tide');
+  cBtn.classList.remove('mode-pull', 'mode-danger', 'mode-allin', 'mode-command', 'mode-fight', 'mode-snipe', 'mode-snipe-cancel', 'mode-passive', 'mode-enemy-fast', 'mode-tide');
   rBtn.classList.remove('mode-keep', 'mode-block-ready', 'mode-counter-ready');
 
   if (state.phase === 'FINISHING') {
@@ -1278,16 +1278,21 @@ export function updateUI() {
     el.centerMain.textContent = state.stageEndPending?.outcome === 'win' ? '💀 終結' : '🩸 殞落';
     el.centerSub.textContent = '結算中…';
   } else if (state.phase === 'BATTLE') {
+    const snipeActive = Boolean(state.snipe?.active);
     const snipeReady = isSnipeUnlocked() && state.embers >= 1;
-    const blockReady = !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
+    const blockReady = !snipeActive && !!(state.activeAnim && state.activeAnim.blockQte && state.activeAnim.blockQte.active);
     const isCounter = !!(blockReady && state.activeAnim.blockQte.isWeakpointCounter);
     setLeftEmberOrb(emberLv >= 3 ? '滿載 3/3' : `灰燼 ${emberLv}/3`, true);
-    cBtn.disabled = !snipeReady;
+    cBtn.disabled = !snipeActive && !snipeReady;
     rBtn.disabled = !blockReady;
-    if (snipeReady) {
+    if (snipeActive) {
+      cBtn.classList.add('mode-snipe-cancel');
+      el.centerMain.textContent = '✖ 取消狙擊';
+      el.centerSub.textContent = '點擊目標開火 · 不扣灰燼';
+    } else if (snipeReady) {
       cBtn.classList.add('mode-snipe');
       el.centerMain.textContent = '🎯 狙擊';
-      el.centerSub.textContent = `往上拖 · 灰燼×${emberLv}`;
+      el.centerSub.textContent = `點此瞄準 · 灰燼×${emberLv}`;
     } else {
       cBtn.classList.add('mode-passive');
       if (isCounter) {
@@ -1341,9 +1346,16 @@ export function updateUI() {
     el.btnAllIn.classList.toggle('active', shootFoeHot || tideShootReady);
     el.btnAllIn.classList.toggle('ready-hot', shootFoeHot && !tideShootReady);
     el.btnAllIn.classList.toggle('mode-tide-ready', tideShootReady);
+    const sniperBoost = hasEquippedTitle(state.meta, 'cold_sniper') ? 1.25 : 1;
+    const expShootDmg = Math.round(32 * sniperBoost);
+    const expTideDmg = Math.round(42 * sniperBoost);
     if (el.allInIco) el.allInIco.innerHTML = ICONS.crosshair;
     if (el.allInTxt) {
-      el.allInTxt.textContent = tideShootReady ? '必中-42' : '射敵';
+      if (tideShootReady) {
+        el.allInTxt.innerHTML = `必中-${expTideDmg}<span class="ds-sub">全敵破盾</span>`;
+      } else {
+        el.allInTxt.innerHTML = `射敵 ${pct}%<span class="ds-sub">-${expShootDmg}破盾</span>`;
+      }
     }
     const qteReady = !!(state.shotSeq && state.shotSeq.shooter === 'mine' && !state.shotSeq.resolved && state.shotSeq.qte?.active);
     const enemyShooting = !!(state.shotSeq && state.shotSeq.shooter === 'enemy' && (!state.shotSeq.resolved || state.shotSeq.bullet === 'blank'));
@@ -1374,12 +1386,13 @@ export function updateUI() {
         ? '賭命連開'
         : (state.myShotsThisTurn === 0 ? '扣扳機' : '再一槍');
       const livingMyCount = (state.myUnits || []).filter(u => u.hp > 0).length;
-      if (livingMyCount >= 4) {
-        el.centerSub.textContent = '空彈升星 · 回血';
-      } else if (state.myShotsThisTurn === 0) {
-        el.centerSub.textContent = '賭空彈 · 召怪獸';
+      const blankPct = Math.max(0, 100 - pct);
+      if (pct >= 50) {
+        el.centerSub.textContent = `⚠️ 實彈${pct}% · ${livingMyCount >= 4 ? '空彈升星' : '賭召怪'}`;
+      } else if (livingMyCount >= 4) {
+        el.centerSub.textContent = `空彈${blankPct}% · 升星回血`;
       } else {
-        el.centerSub.textContent = `賭空彈 · 實彈${pct}%`;
+        el.centerSub.textContent = `空彈${blankPct}% · 召怪獸`;
       }
     }
     rBtn.disabled = !canAct || state.myShotsThisTurn === 0;
@@ -1427,8 +1440,13 @@ export function updateUI() {
     }
   }
 
+  if (el.btnPeekRoster) {
+    const hideRoster = state.phase === 'BATTLE' || state.phase === 'FINISHING';
+    el.btnPeekRoster.classList.toggle('hidden', hideRoster);
+  }
+
   if (el.btnOldGod) {
-    const showOldGod = (state.phase === 'ROULETTE' || state.phase === 'BATTLE' || state.phase === 'PRE_BATTLE')
+    const showOldGod = (state.phase === 'ROULETTE' || state.phase === 'PRE_BATTLE')
       && isOldGodUnlocked()
       && !state.shotSeq
       && !state.busy;
@@ -1476,6 +1494,12 @@ export function updateUI() {
     }
   }
 
+  const skillRail = document.getElementById('playerSkillRail');
+  if (skillRail) {
+    const anyVisible = [el.btnSoulLink, el.btnBlindEject, el.btnOldGod].some(b => b && !b.classList.contains('hidden'));
+    skillRail.classList.toggle('rail-empty', !anyVisible);
+  }
+
   renderTutorialHint();
 }
 
@@ -1503,7 +1527,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=24.2`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=24.3`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };

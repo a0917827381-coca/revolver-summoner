@@ -1,16 +1,16 @@
-import { hasEquippedTitle } from './data/titles.js?v=24.2';
-import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.2';
+import { hasEquippedTitle } from './data/titles.js?v=24.3';
+import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.3';
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.2';
-import { getChapter } from './data/chapters/index.js?v=24.2';
-import { drawRandomCommands } from './data/commands.js?v=24.2';
-import { getBossBanter } from './data/bossDialogue.js?v=24.2';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.2';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.2';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.2';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.2';
-import { ICONS } from './ui/icons.js?v=24.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.3';
+import { getChapter } from './data/chapters/index.js?v=24.3';
+import { drawRandomCommands } from './data/commands.js?v=24.3';
+import { getBossBanter } from './data/bossDialogue.js?v=24.3';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.3';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.3';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.3';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.3';
+import { ICONS } from './ui/icons.js?v=24.3';
 import {
   el,
   setLog,
@@ -21,7 +21,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=24.2';
+} from './ui/hud.js?v=24.3';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -37,9 +37,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=24.2';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, triggerFinisherShatter, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.2';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.2';
+} from './core/roulette.js?v=24.3';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, triggerFinisherShatter, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.3';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.3';
 
 let animId = null;
 let lastTs = 0;
@@ -121,6 +121,9 @@ function startStage() {
   }
   if (state.altarAffix?.id === 'ember_ascension') {
     state.embers = Math.min(3, (state.embers || 0) + 1);
+  }
+  if (state.chapter === 2 && state.stage === 1) {
+    state.embers = Math.max(state.embers || 0, 1);
   }
   state.stageStartSnapshot = {
     chapter: state.chapter,
@@ -537,15 +540,7 @@ function updateSnipePointer(clientX, clientY) {
   const r = el.canvas.getBoundingClientRect();
   const cx = clientX - r.left;
   const cy = clientY - r.top;
-  if (cy > viewport.H - 14) {
-    sn.inCancelZone = true;
-    sn.x = Math.max(12, Math.min(viewport.W - 12, cx));
-    sn.y = viewport.H - 10;
-    sn.targetType = null;
-    sn.targetUnit = null;
-    sn.lastLockKey = null;
-    return;
-  }
+  if (cx < 0 || cx > viewport.W || cy < 0 || cy > viewport.H) return;
   sn.inCancelZone = false;
   sn.x = Math.max(12, Math.min(viewport.W - 12, cx));
   sn.y = Math.max(14, Math.min(viewport.H - 14, cy));
@@ -558,51 +553,41 @@ function updateSnipePointer(clientX, clientY) {
   sn.lastLockKey = hit.lockKey;
 }
 
-el.btnCenterTrigger.addEventListener('pointerdown', e => {
-  if (state.phase !== 'BATTLE' || state.stageEndPending || !isSnipeUnlocked() || state.embers < 1) return;
-  e.preventDefault();
-  unlockAudio();
-  state.snipe = {
-    active: true,
-    pointerId: e.pointerId,
-    x: viewport.W / 2,
-    y: viewport.H - 10,
-    inCancelZone: true,
-    targetType: null,
-    targetUnit: null,
-    lastLockKey: null,
-    timer: 11.0,
-    maxTimer: 11.0
-  };
-  SFX.snipeEnter();
+el.canvas.addEventListener('pointermove', e => {
+  if (!state.snipe?.active) return;
   updateSnipePointer(e.clientX, e.clientY);
 });
 
-window.addEventListener('pointermove', e => {
-  if (!state.snipe?.active) return;
-  if (state.snipe.pointerId != null && e.pointerId !== state.snipe.pointerId) return;
-  e.preventDefault();
-  updateSnipePointer(e.clientX, e.clientY);
-}, { passive: false });
-
-function finishSnipePointer(e, isCancel = false) {
-  const sn = state.snipe;
-  if (!sn || !sn.active) return;
-  if (sn.pointerId != null && e.pointerId !== sn.pointerId) return;
-  if (!isCancel) updateSnipePointer(e.clientX, e.clientY);
-  if (isCancel || sn.inCancelZone || !sn.targetType || sn.targetType === 'none') {
-    state.snipe = null;
-    SFX.click();
+el.btnCenterTrigger.addEventListener('click', () => {
+  if (state.phase === 'FINISHING') return;
+  if (state.phase === 'BATTLE') {
+    if (state.stageEndPending) return;
+    if (state.snipe?.active) {
+      state.snipe = null;
+      SFX.click();
+      updateUI();
+      return;
+    }
+    if (!isSnipeUnlocked() || state.embers < 1) return;
+    unlockAudio();
+    const isCh2Tut = state.chapter === 2 && state.stage === 1;
+    const dur = isCh2Tut ? 18.0 : 11.0;
+    state.snipe = {
+      active: true,
+      mode: 'tap',
+      x: viewport.W * 0.62,
+      y: viewport.H * 0.42,
+      inCancelZone: false,
+      targetType: null,
+      targetUnit: null,
+      lastLockKey: null,
+      timer: dur,
+      maxTimer: dur
+    };
+    SFX.snipeEnter();
+    updateUI();
     return;
   }
-  executeSnipeShot(sn);
-}
-
-window.addEventListener('pointerup', e => finishSnipePointer(e, false));
-window.addEventListener('pointercancel', e => finishSnipePointer(e, true));
-
-el.btnCenterTrigger.addEventListener('click', () => {
-  if (state.phase === 'BATTLE' || state.phase === 'FINISHING') return;
   if (state.shotSeq && state.shotSeq.shooter === 'enemy') {
     if (fastForwardEnemyShot()) {
       state.triggerGuardUntil = Math.max(state.triggerGuardUntil || 0, performance.now() + 750);
@@ -660,7 +645,7 @@ el.btnAllIn.addEventListener('click', () => {
   if (state.phase === 'BATTLE') {
     SFX.click();
     if (state.embers >= 3) {
-      setLog('🔥 灰燼球已滿載 3/3！下回合備戰期可發動古神禁術，或往上拖中鈕發動狙擊！');
+      setLog('🔥 灰燼球已滿載 3/3！下回合備戰期可發動古神禁術，或點擊【🎯 狙擊】精準狙殺！');
     } else {
       setLog(`🔥 灰燼集氣 ${state.embers}/3：抓準破綻敵怪攻擊時按右鈕彈反可 +1 灰燼並直接反傷！`);
     }
@@ -847,6 +832,16 @@ window.addEventListener('pointercancel', () => {
 
 el.canvas.addEventListener('click', e => {
   if (suppressNextCanvasClick) { suppressNextCanvasClick = false; return; }
+  if (state.phase === 'BATTLE' && state.snipe?.active) {
+    updateSnipePointer(e.clientX, e.clientY);
+    if (state.snipe.targetType && state.snipe.targetType !== 'none') {
+      executeSnipeShot(state.snipe);
+    } else {
+      SFX.dryClick();
+      setLog('🎯 請直接點擊發光的敵怪或右上角 Boss 開槍（或點下方取消）', 2000);
+    }
+    return;
+  }
   if (state.phase === 'ROULETTE' && state.shotSeq && state.shotSeq.shooter === 'enemy') {
     if (fastForwardEnemyShot()) {
       SFX.click();

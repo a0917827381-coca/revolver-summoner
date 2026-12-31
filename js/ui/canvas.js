@@ -1,19 +1,19 @@
 // 戰場畫布：黑曜石古神祭壇、點擊換位／集火標記、第一人稱槍口逼近特寫與聚光燈戰鬥
 
-import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.2';
-import { starStr } from '../data/monsters.js?v=24.2';
-import { MUTATIONS } from '../data/evolution.js?v=24.2';
-import { SFX } from '../core/audio.js?v=24.2';
-import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.2';
-import { getChapter, listChapters } from '../data/chapters/index.js?v=24.2';
+import { state, spawnFloat, spawnShock, isSoulLinkUnlocked, isSoulLinkReady } from '../core/state.js?v=24.3';
+import { starStr } from '../data/monsters.js?v=24.3';
+import { MUTATIONS } from '../data/evolution.js?v=24.3';
+import { SFX } from '../core/audio.js?v=24.3';
+import { drawSkeletalMonster, drawSkeletalSummoner, hasPngSkeleton, getRigScale, getUnitSpriteHeight, getMonsterPartImages } from './skeleton.js?v=24.3';
+import { getChapter, listChapters } from '../data/chapters/index.js?v=24.3';
 
 let summonCircleImg = null;
 let oldGodImg = null;
 if (typeof Image !== 'undefined') {
   summonCircleImg = new Image();
-  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.2';
+  summonCircleImg.src = 'assets/ui/summon_circle.png?v=24.3';
   oldGodImg = new Image();
-  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.2';
+  oldGodImg.src = 'assets/sprites/summoners/old_god_arbiter.png?v=24.3';
 }
 
 let canvasEl = null;
@@ -1456,13 +1456,16 @@ export function drawCanvas() {
   };
 
   if (inAction) {
+    ctx.save();
+    ctx.globalAlpha = 0.78;
     state.enemyUnits.forEach((u, i) => {
       if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); }
     });
     state.myUnits.forEach((u, i) => {
       if (u !== anim.unit && u !== anim.targetUnit) { drawSkeletalMonster(ctx, u, 'idle', H, null, u.side === 'mine' ? state.myUnits.length : state.enemyUnits.length); drawUnitHUD(u, i); }
     });
-    ctx.fillStyle = 'rgba(4, 7, 15, 0.48)';
+    ctx.restore();
+    ctx.fillStyle = 'rgba(4, 7, 15, 0.50)';
     ctx.fillRect(0, 0, W, H);
 
     if (anim.isAoe && !anim.isBetrayal) {
@@ -2499,20 +2502,18 @@ function drawBulletTimeSnipe(W, H, now) {
   ctx.fillRect(0, 0, W, 12);
   ctx.fillRect(0, H - 12, W, 12);
 
-  // 2. 直接在場上敵方召喚師本體周圍繪製可狙擊光圈與鎖定括號（不再用文字方框遮擋角色）
+  // 2. 直接在右上角敵方召喚師本體周圍繪製可狙擊光圈與鎖定括號
   const bossLocked = sn.targetType === 'boss';
   const eDrawH = Math.max(70, Math.min(96, H * 0.185));
-  const eFootY = Math.max(eDrawH + 4, H * 0.195);
-  const bossX = W * 0.5;
+  const eFootY = Math.max(eDrawH + 10, H * 0.222);
+  const bossX = W * 0.855;
   const bossY = eFootY - eDrawH * 0.5;
   ctx.save();
   ctx.translate(bossX, bossY);
   if (bossLocked) {
-    const boxR = eDrawH * 0.52 + Math.sin(now * 20) * 2.5;
+    const boxR = eDrawH * 0.50 + Math.sin(now * 20) * 2.5;
     ctx.strokeStyle = '#e879f9';
     ctx.lineWidth = 3.5;
-    ctx.shadowColor = '#c084fc';
-    ctx.shadowBlur = 0;
     const arm = 14;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
       ctx.beginPath();
@@ -2522,31 +2523,41 @@ function drawBulletTimeSnipe(W, H, now) {
       ctx.stroke();
     });
   } else {
-    ctx.strokeStyle = 'rgba(232, 121, 249, 0.52)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(232, 121, 249, 0.82)';
+    ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 5]);
     ctx.beginPath();
-    ctx.arc(0, 0, eDrawH * 0.50 + Math.sin(now * 10) * 2.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, eDrawH * 0.48 + Math.sin(now * 10) * 2.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5d0fe';
+  ctx.fillText('💀 直擊', 0, eDrawH * 0.52 + 12);
   ctx.restore();
 
-  // 3. 標示可「打斷」的蓄力敵怪與可「融冰」的冰凍我方
+  // 3. 標示所有可點狙擊目標（敵怪貫穿、蓄力打斷 1.5×、冰凍融冰）
   const anim = state.activeAnim;
-  if (anim && anim.unit && anim.unit.side === 'enemy' && anim.unit.hp > 0 &&
-      (anim.stage === 'windup' || anim.stage === 'lunge' || anim.stage === 'cast')) {
-    const u = anim.unit;
+  const castingEnemy = (anim && anim.unit && anim.unit.side === 'enemy' && anim.unit.hp > 0 &&
+    (anim.stage === 'windup' || anim.stage === 'lunge' || anim.stage === 'cast')) ? anim.unit : null;
+  state.enemyUnits.forEach(u => {
+    if (u.hp <= 0) return;
+    const isCast = u === castingEnemy;
     ctx.save();
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = isCast ? '#fde047' : 'rgba(248, 113, 113, 0.85)';
+    ctx.lineWidth = isCast ? 3.2 : 2.2;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
-    ctx.arc(u.x, u.y, 44 + Math.sin(now * 16) * 3, 0, Math.PI * 2);
+    ctx.arc(u.x, u.y, (isCast ? 44 : 38) + Math.sin(now * (isCast ? 16 : 11)) * 2.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isCast ? '#fef08a' : (u.shield > 0 ? '#7dd3fc' : '#fecaca');
+    ctx.fillText(isCast ? '⚡ 打斷1.5×' : (u.shield > 0 ? '🎯 破盾貫穿' : '🎯 點擊狙擊'), u.x, u.y - 44);
     ctx.restore();
-  }
+  });
   state.myUnits.forEach(u => {
     if (u.hp > 0 && u.frozen) {
       ctx.save();
@@ -2557,9 +2568,36 @@ function drawBulletTimeSnipe(W, H, now) {
       ctx.arc(u.x, u.y, 42 + Math.sin(now * 14) * 3, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillText('🔥 融冰狂熱', u.x, u.y - 46);
       ctx.restore();
     }
   });
+
+  // 頂部子彈時間操作橫條 + 倒數條
+  const barRatio = Math.max(0, Math.min(1, sn.timer / Math.max(0.1, sn.maxTimer || 11)));
+  ctx.save();
+  const pillW = Math.min(W - 24, 274);
+  const pillX = (W - pillW) / 2;
+  const pillY = 16;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, 30, 999);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+  ctx.beginPath();
+  ctx.roundRect(pillX + 2, pillY + 2, Math.max(8, (pillW - 4) * barRatio), 26, 999);
+  ctx.fill();
+  ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText(`🎯 子彈時間 · 點擊發光目標開槍 (${sn.timer.toFixed(1)}s)`, W / 2, pillY + 19);
+  ctx.restore();
 
   // 4. 瞄準配色
   const palette = {
@@ -2567,7 +2605,7 @@ function drawBulletTimeSnipe(W, H, now) {
     enemy:   { main: '#ef4444', glow: '#f87171', label: '🎯 無視護盾貫穿狙擊' },
     thaw:    { main: '#fb923c', glow: '#f97316', label: '🔥 火彈融冰 +25% 狂熱' },
     boss:    { main: '#e879f9', glow: '#c084fc', label: '💀 直擊敵方本體真傷' },
-    none:    { main: '#cbd5e1', glow: '#94a3b8', label: '拖至目標放手開火' }
+    none:    { main: '#cbd5e1', glow: '#94a3b8', label: '點擊發光目標開槍' }
   };
   const pal = palette[sn.targetType || 'none'] || palette.none;
 

@@ -1,19 +1,19 @@
-import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.2';
+import { hasSpriteSheet } from '../ui/spriteSheetEngine.js?v=24.3';
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.2';
-import { hasEquippedTitle } from '../data/titles.js?v=24.2';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.2';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.2';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.2';
-import { SFX } from './audio.js?v=24.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=24.2';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=24.2';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=24.2';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.2';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.2';
-import { markTutStepDone } from './tutorial.js?v=24.2';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=24.3';
+import { hasEquippedTitle } from '../data/titles.js?v=24.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.3';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=24.3';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=24.3';
+import { SFX } from './audio.js?v=24.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=24.3';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=24.3';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=24.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=24.3';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=24.3';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=24.3';
+import { markTutStepDone } from './tutorial.js?v=24.3';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -253,16 +253,17 @@ export function triggerBattleBlock() {
   return true;
 }
 
-/** 子彈時間狙擊目標鎖定：依準星位置判定 Boss 本體 / 蓄力敵怪打斷 / 一般敵怪 / 我方冰凍解凍 */
+/** 子彈時間狙擊目標鎖定：依點擊／準星位置判定右上角敵方召喚師 / 蓄力敵怪打斷 / 一般敵怪 / 我方冰凍解凍 */
 export function resolveSnipeTarget(cx, cy) {
   const eDrawH = Math.max(70, Math.min(96, viewport.H * 0.185));
-  const eFootY = Math.max(eDrawH + 4, viewport.H * 0.195);
+  const eFootY = Math.max(eDrawH + 10, viewport.H * 0.222);
+  const bossCx = viewport.W * 0.855;
   const bossCy = eFootY - eDrawH * 0.5;
-  if (cy <= 54 || Math.hypot(cx - viewport.W * 0.5, cy - bossCy) <= 58) {
+  if (Math.hypot(cx - bossCx, cy - bossCy) <= 68 || (cx >= viewport.W * 0.68 && cy <= eFootY + 12)) {
     return { targetType: 'boss', targetUnit: null, lockKey: 'boss' };
   }
   let bestEnemy = null;
-  let bestEnemyDist = 66;
+  let bestEnemyDist = 74;
   for (const u of state.enemyUnits) {
     if (u.hp <= 0) continue;
     const d = Math.hypot(cx - u.x, cy - u.y);
@@ -283,7 +284,7 @@ export function resolveSnipeTarget(cx, cy) {
     };
   }
   let bestFrozen = null;
-  let bestFrozenDist = 68;
+  let bestFrozenDist = 74;
   for (const u of state.myUnits) {
     if (u.hp <= 0 || !u.frozen) continue;
     const d = Math.hypot(cx - u.x, cy - u.y);
@@ -343,16 +344,16 @@ export function executeSnipeShot(snipe) {
     spawnBeam(W / 2, H - 12, targetUnit.x, targetUnit.y, '#fde047', '#ffffff', 16, 0.34, 'laser');
     spawnShock(targetUnit.x, targetUnit.y, '#fde047', 120);
     spawnBurst(targetUnit.x, targetUnit.y, '#fbbf24', 32);
-    spawnFloat(targetUnit.homeX, targetUnit.homeY - 70, `⚡ 狙擊打斷！-${dmg}`, '#fde047', 22);
+    spawnFloat(targetUnit.homeX, targetUnit.homeY - 70, `⚡ 狙擊打斷 -${dmg}!`, '#fde047', 27);
   } else if (targetType === 'enemy') {
     const dmg = baseDmg;
     targetUnit.hp = Math.max(0, targetUnit.hp - dmg);
     targetUnit.hitFlash = 1;
     targetUnit.recoilY = -22;
-    spawnBeam(W / 2, H - 12, targetUnit.x, targetUnit.y, '#ef4444', '#fef08a', 14, 0.3, 'laser');
+    spawnBeam(W * 0.145, H - 36, targetUnit.x, targetUnit.y, '#ef4444', '#fef08a', 14, 0.3, 'laser');
     spawnShock(targetUnit.x, targetUnit.y, '#ef4444', 96);
     spawnBurst(targetUnit.x, targetUnit.y, '#fca5a5', 24);
-    spawnFloat(targetUnit.homeX, targetUnit.homeY - 64, `🎯 鎮魂狙擊 -${dmg}！`, '#fca5a5', 20);
+    spawnFloat(targetUnit.homeX, targetUnit.homeY - 64, `🎯 貫穿 -${dmg}!`, '#fbbf24', 25);
   } else if (targetType === 'thaw') {
     targetUnit.frozen = false;
     targetUnit.frostbite = false;
@@ -360,21 +361,25 @@ export function executeSnipeShot(snipe) {
     targetUnit.powerFlash = 1.0;
     SFX.shatter();
     SFX.upgrade();
-    spawnBeam(W / 2, H - 12, targetUnit.x, targetUnit.y, '#f97316', '#fef08a', 14, 0.3, 'laser');
+    spawnBeam(W * 0.145, H - 36, targetUnit.x, targetUnit.y, '#f97316', '#fef08a', 14, 0.3, 'laser');
     spawnShock(targetUnit.x, targetUnit.y, '#fb923c', 105);
     spawnBurst(targetUnit.x, targetUnit.y, '#bae6fd', 26);
     spawnBurst(targetUnit.x, targetUnit.y, '#fdba74', 18);
-    spawnFloat(targetUnit.homeX, targetUnit.homeY - 66, '🔥 鎮魂融冰！+25% 狂熱', '#fdba74', 19);
+    spawnFloat(targetUnit.homeX, targetUnit.homeY - 66, '🔥 融冰狂熱 +25%', '#4ade80', 19);
   } else if (targetType === 'boss') {
     const dmg = Math.round(baseDmg * 0.85);
+    const eDrawH = Math.max(70, Math.min(96, H * 0.185));
+    const eFootY = Math.max(eDrawH + 10, H * 0.222);
+    const bossX = W * 0.855;
+    const bossY = eFootY - eDrawH * 0.5;
     applyEnemyBossDamage(dmg);
-    spawnBeam(W / 2, H - 12, W / 2, 26, '#c084fc', '#fef08a', 16, 0.32, 'laser');
-    spawnShock(W / 2, 28, '#c084fc', 112);
-    spawnBurst(W / 2, 28, '#fde047', 28);
-    spawnGroundCrack(W / 2, 34, '#c084fc', 56);
-    markTutStepDone('ch2_snipe');
-    spawnFloat(W / 2, 46, `💀 鎮魂狙殺 -${dmg}！`, '#e9d5ff', 21);
+    spawnBeam(W * 0.145, H - 36, bossX, bossY, '#c084fc', '#fef08a', 16, 0.32, 'laser');
+    spawnShock(bossX, bossY, '#c084fc', 112);
+    spawnBurst(bossX, bossY, '#fde047', 28);
+    spawnGroundCrack(bossX, eFootY, '#c084fc', 56);
+    spawnFloat(bossX - 10, bossY - 26, `💀 狙殺 -${dmg}!`, '#fde047', 26);
   }
+  markTutStepDone('ch2_snipe');
 
   cleanupDead();
   updateUI();
@@ -389,6 +394,16 @@ export function beginBattle() {
   if (bLoopCfg.evenRoundShield && (state.roundNum || 1) % 2 === 0) {
     state.enemyUnits.forEach(eu => { if (eu.hp > 0) eu.shield = (eu.shield || 0) + 16; });
     spawnFloat(viewport.W / 2, viewport.H * 0.28, '↻ 輪迴律令 · 敵方全體 +16 盾', '#f59e0b', 15);
+  }
+  // v24.3 第二章第 1 關「做球給狙擊」：首回合敵方先鋒架起厚冰盾（並確保玩家至少有 1 顆灰燼可實戰體驗無視護盾狙擊）
+  if (state.chapter === 2 && state.stage === 1 && (state.roundNum || 1) === 1) {
+    state.embers = Math.max(state.embers || 0, 1);
+    const frontFoe = state.enemyUnits.find(eu => eu.hp > 0);
+    if (frontFoe) {
+      frontFoe.shield = (frontFoe.shield || 0) + 24;
+      spawnShock(frontFoe.homeX, frontFoe.homeY, '#38bdf8', 86);
+      spawnFloat(frontFoe.homeX, frontFoe.homeY - 54, '🛡️ 檢票冰盾 +24', '#7dd3fc', 16);
+    }
   }
   if (bLoopCfg.enemyBlock && (state.enemyEmbers || 0) >= 1) {
     state.enemyEmbers = Math.max(0, state.enemyEmbers - 1);
@@ -1194,7 +1209,7 @@ function resolveMonsterStrike(u, anim) {
     dmg = Math.round(dmg * 1.25);
     const heal = Math.max(4, Math.round(dmg * 0.35));
     if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
-    spawnFloat(u.homeX, u.homeY - 64, `🍷 猩紅聖杯 +${heal} HP`, '#fda4af', 15);
+    spawnFloat(u.homeX, u.homeY - 64, `🍷 +${heal} HP`, '#4ade80', 17);
   }
   if (u.mutations?.includes('eclipse_halo') && isMine) {
     applyEnemyBossDamage(12);
@@ -1216,13 +1231,13 @@ function resolveMonsterStrike(u, anim) {
     if (star === 1) {
       if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 10);
       else state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 10);
-      spawnFloat(u.homeX, u.homeY - 58, '🩸 猩紅香爐 +10 HP', '#fda4af', 15);
+      spawnFloat(u.homeX, u.homeY - 58, '🩸 +10 HP', '#4ade80', 17);
     } else if (star === 2) {
       const allies = (isMine ? state.myUnits : state.enemyUnits).filter(x => x.hp > 0);
       if (allies.length > 0) {
         const hurt = allies.reduce((best, c) => (c.hp < best.hp ? c : best), allies[0]);
         hurt.hp = Math.min(hurt.maxHp, hurt.hp + 18);
-        spawnFloat(hurt.homeX, hurt.homeY - 52, '🩸 血淚聖療 +18 HP', '#fda4af', 15);
+        spawnFloat(hurt.homeX, hurt.homeY - 52, '🩸 +18 HP', '#4ade80', 17);
       }
     } else {
       if (isMine) state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 18);
@@ -1312,7 +1327,7 @@ function resolveMonsterStrike(u, anim) {
     } else if (u.monId === 'vampire') {
       const vampHeal = Math.max(4, Math.round(dmg * 0.15));
       state.playerHp = Math.min(state.playerMaxHp, state.playerHp + vampHeal);
-      spawnFloat(u.homeX, u.homeY - 64, `🦇 血契汲取 +${vampHeal} HP`, '#fda4af', 14);
+      spawnFloat(u.homeX, u.homeY - 64, `🦇 +${vampHeal} HP`, '#4ade80', 17);
     } else if (u.monId === 'blood') {
       dmg = Math.round(dmg * 1.35);
     }
@@ -1512,12 +1527,13 @@ function resolveMonsterStrike(u, anim) {
         target.hp = Math.max(0, target.hp - effectiveDmg);
         target.hitFlash = 1;
         spawnBurst(target.homeX, target.homeY, '#f43f5e', 20);
-        spawnFloat(target.homeX, target.homeY - 48, `-${effectiveDmg}`, '#fb7185', 24);
+        spawnFloat(target.homeX, target.homeY - 48, `💥 -${effectiveDmg}!`, '#fbbf24', 27);
         const vamp = Math.max(1, Math.round(effectiveDmg * 0.50));
         state.playerHp = Math.min(state.playerMaxHp, state.playerHp + vamp);
-        spawnFloat(W / 2, H * 0.72, `🩸 日蝕吸血 +${vamp}`, '#fda4af', 14);
+        spawnFloat(W * 0.145, H - 72, `+${vamp} 💚`, '#4ade80', 17);
       } else {
-        damageUnit(target, effectiveDmg);
+        const isBigHit = Boolean(target.vuln || u.fervor || u.soulLinkBoost || (star >= 3) || effectiveDmg >= 34);
+        damageUnit(target, effectiveDmg, { crit: isBigHit });
       }
       if (isMine && hadShieldBefore && (target.shield || 0) <= 0) {
         state.stageShieldBreaks = (state.stageShieldBreaks || 0) + 1;
@@ -1734,10 +1750,12 @@ function resolveMonsterStrike(u, anim) {
   updateUI();
 }
 
-function damageUnit(u, amount) {
+function damageUnit(u, amount, opts = {}) {
   let dmg = amount;
+  let shieldBroken = false;
   if (u.shield > 0) {
     const shattered = dmg >= u.shield;
+    shieldBroken = shattered;
     const ab = Math.min(u.shield, dmg);
     u.shield -= ab;
     dmg -= ab;
@@ -1755,7 +1773,14 @@ function damageUnit(u, amount) {
   u.hitFlash = 1;
   spawnBurst(u.homeX, u.homeY, u.color, 18);
   spawnBurst(u.homeX, u.homeY, '#1e1b4b', 10);
-  spawnFloat(u.homeX, u.homeY - 48, u.vuln ? `-${amount}!` : `-${amount}`, u.vuln ? '#fde047' : '#ffffff', 24);
+  const isCrit = Boolean(u.vuln || opts.crit);
+  if (shieldBroken) {
+    spawnFloat(u.homeX, u.homeY - 50, `🛡️破盾 -${amount}`, '#38bdf8', 23);
+  } else if (isCrit) {
+    spawnFloat(u.homeX, u.homeY - 50, `💥 -${amount}!`, '#fbbf24', 27);
+  } else {
+    spawnFloat(u.homeX, u.homeY - 46, `-${amount}`, '#ffffff', 20);
+  }
 }
 
 function spawnSkeletalDebris(u) {

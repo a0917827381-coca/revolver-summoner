@@ -1,6 +1,6 @@
 // 輕量「邊玩邊教」每章第 1 關新手引導（非阻塞浮動提示條、每章僅觸發一次、可隨時略過或重播）
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=24.2';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady } from './state.js?v=24.3';
 
 const TUT_KEY = 'rs_tut_done_v1';
 
@@ -138,10 +138,19 @@ export function getActiveTutorialTip() {
       markTutStepDone('ch2_intro');
     }
     if (state.phase === 'BATTLE' && isSnipeUnlocked() && state.embers >= 1 && !doneSet.has('ch2_snipe')) {
+      if (state.snipe?.active) {
+        return {
+          id: 'ch2_snipe_aim',
+          badge: '狙擊教學 2/2',
+          text: '時間已暫停！直接點擊發光的【敵怪】（無視護盾／蓄力打斷 1.5×）或右上角 Boss 開槍！'
+        };
+      }
       return {
         id: 'ch2_snipe',
-        badge: '新操作：子彈時間',
-        text: '有灰燼時按住中央【🎯 狙擊】往上拖，可慢動作精準狙殺！'
+        badge: '狙擊教學 1/2',
+        text: '敵方架起厚冰盾！點下方【🎯 狙擊】進入子彈時間，無視護盾直接貫穿！',
+        targetBtn: 'center',
+        arrowLabel: '點這裡開狙擊！'
       };
     }
     return null;
@@ -154,7 +163,7 @@ export function getActiveTutorialTip() {
       return {
         id: 'ch3_soullink',
         badge: '新操作：雙魔合擊',
-        text: '點右側【⚡ 雙魔合擊】或在兩隻我方怪之間畫線，開戰觸發【血契降神】！'
+        text: '點血條上方【⚡ 雙魔合擊】或在兩隻我方怪之間畫線，開戰觸發【血契降神】！'
       };
     }
     if (state.soulLink) {

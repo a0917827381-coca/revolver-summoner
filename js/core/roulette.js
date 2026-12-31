@@ -4,16 +4,16 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=24.2';
-import { hasEquippedTitle } from '../data/titles.js?v=24.2';
-import { getLoopConfig } from '../data/reincarnation.js?v=24.2';
-import { MONSTERS, starMult } from '../data/monsters.js?v=24.2';
-import { getChapter } from '../data/chapters/index.js?v=24.2';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=24.2';
-import { SFX } from './audio.js?v=24.2';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=24.2';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=24.2';
-import { getBossBanter } from '../data/bossDialogue.js?v=24.2';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=24.3';
+import { hasEquippedTitle } from '../data/titles.js?v=24.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.3';
+import { MONSTERS, starMult } from '../data/monsters.js?v=24.3';
+import { getChapter } from '../data/chapters/index.js?v=24.3';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=24.3';
+import { SFX } from './audio.js?v=24.3';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=24.3';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=24.3';
+import { getBossBanter } from '../data/bossDialogue.js?v=24.3';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -735,7 +735,7 @@ export function startRouletteRound() {
   if (state.roundNum === 1 && state.stageSpec.quotes && state.stageSpec.quotes.intro) {
     showEnemyBubble(state.stageSpec.quotes.intro, 3200);
   }
-  if (state.turn === 'enemy') state.aiTimer = 1.0;
+  if (state.turn === 'enemy') state.aiTimer = 0.58;
   updateUI();
 }
 
@@ -753,13 +753,14 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
   const isBurstShot = shooter === 'mine' && (fromBurst || state.isTripleBurst);
 
   const isEnemyShot = shooter === 'enemy';
+  const isFollowupPlayerShot = !isEnemyShot && ((state.myShotsThisTurn || 0) >= 1 || isBurstShot);
   const resolveT = isEnemyShot
-    ? (state.enemyShotsThisTurn === 0 ? 0.68 : 0.52)
-    : (isBurstShot ? 0.82 : 1.30);
+    ? (state.enemyShotsThisTurn === 0 ? 0.44 : 0.34)
+    : (isFollowupPlayerShot ? 0.86 : 1.18);
   state.shotSeq = {
     shooter,
     bullet,
-    isBurstShot,
+    isBurstShot: isBurstShot || isFollowupPlayerShot,
     remBefore,
     remLiveBefore,
     liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
@@ -773,8 +774,8 @@ export function pullSelfTrigger(shooter = 'mine', fromBurst = false) {
       active: true,
       hit: false,
       missed: false,
-      sweetMin: isBurstShot ? 0.40 : 0.62,
-      sweetMax: isBurstShot ? 0.72 : 1.08,
+      sweetMin: isFollowupPlayerShot ? 0.36 : 0.54,
+      sweetMax: isFollowupPlayerShot ? 0.72 : 0.98,
       resolvedT: 0
     } : null
   };
@@ -1047,20 +1048,17 @@ export function stepCounterShot(dt) {
   }
 }
 
-/** 玩家在對手開槍演出時點擊畫面／按鈕可立即加速，減少罰站等待 */
+/** 玩家在對手開槍演出時點擊畫面／按鈕可立即加速跳過，減少罰站等待 */
 export function fastForwardEnemyShot() {
   const seq = state.shotSeq;
   if (!seq || seq.shooter !== 'enemy') return false;
-  const resolveT = seq.resolveT || 0.68;
+  const resolveT = seq.resolveT || 0.44;
   if (!seq.resolved) {
     seq.t = Math.max(seq.t, resolveT);
     return true;
   }
-  if (seq.bullet === 'blank') {
-    seq.t = Math.max(seq.t, resolveT + 0.38);
-    return true;
-  }
-  return false;
+  seq.t = Math.max(seq.t, resolveT + 2.0);
+  return true;
 }
 
 export function stepShotSequence(dt) {
@@ -1076,12 +1074,14 @@ export function stepShotSequence(dt) {
   const isEnemyShot = seq.shooter === 'enemy';
   const isAimEnemy = seq.target === 'enemy';
   const isAimPlayer = seq.target === 'mine' && isEnemyShot;
-  const resolveT = seq.resolveT || (isEnemyShot ? 0.68 : (fast ? 0.82 : 1.30));
+  const resolveT = seq.resolveT || (isEnemyShot ? 0.44 : (fast ? 0.86 : 1.18));
   const endT = (isAimEnemy || isAimPlayer)
-    ? ((seq.bullet === 'live' || seq.bullet === 'tide') ? 1.85 : 1.55)
+    ? (isEnemyShot
+      ? ((seq.bullet === 'live' || seq.bullet === 'tide') ? 1.25 : 1.05)
+      : ((seq.bullet === 'live' || seq.bullet === 'tide') ? 1.55 : 1.30))
     : (seq.bullet === 'live'
-      ? (resolveT + 1.35)
-      : (resolveT + (seq.bullet === 'tide' ? 0.85 : (isEnemyShot ? 0.38 : 0.65))));
+      ? (resolveT + (isEnemyShot ? 0.88 : 1.18))
+      : (resolveT + (seq.bullet === 'tide' ? 0.72 : (isEnemyShot ? 0.24 : (fast ? 0.44 : 0.56)))));
 
   if (seq.t >= (isEnemyShot ? 0.12 : 0.25) && seq.t < resolveT - (isEnemyShot ? 0.16 : 0.35)) {
     const targetTicks = Math.floor((seq.t - (isEnemyShot ? 0.12 : 0.25)) / 0.07) + 1;
@@ -1139,7 +1139,7 @@ export function stepShotSequence(dt) {
       }
       if (bullet === 'live' || bullet === 'tide') {
         state.turn = 'enemy';
-        state.aiTimer = 0.55;
+        state.aiTimer = 0.34;
         updateUI();
         return;
       }
@@ -1180,7 +1180,7 @@ export function stepShotSequence(dt) {
         if (onBeginBattleCb) onBeginBattleCb();
       } else {
         state.turn = 'enemy';
-        state.aiTimer = 0.50;
+        state.aiTimer = 0.32;
         updateUI();
       }
       return;
@@ -1221,7 +1221,7 @@ export function stepShotSequence(dt) {
       if (onBeginBattleCb) onBeginBattleCb();
       return;
     }
-    if (shooter === 'enemy') state.aiTimer = 0.42;
+    if (shooter === 'enemy') state.aiTimer = 0.26;
     updateUI();
   }
 }
@@ -1408,7 +1408,7 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       const res = spawnMonster('mine', entry.id, entry.star + bonusStar, 1, bonusShield, entry.mutations || [], { ritualTag });
       const livingAfter = state.myUnits.filter(u => u.hp > 0).length;
       if (isSoulLinkUnlocked() && state.myRoundBlanks >= 1 && !state.soulLink && livingAfter >= 2 && (state.myRoundBlanks === 1 || livingAfter === 2)) {
-        spawnFloat(viewport.W / 2, viewport.H * 0.56, '⚡ 雙魔合擊充能完成！點右側按鈕或拖曳結契', '#fde047', 14);
+        spawnFloat(viewport.W / 2, viewport.H * 0.56, '⚡ 雙魔合擊已充能！', '#fde047', 14);
       }
       if (boostedByProb && res.unit) {
         const boostLabel = tierIdx === 2 ? '🔥 高危直召王牌！' : '⚡ 險境直召菁英！';
@@ -1540,7 +1540,7 @@ export function passGun(who = 'mine') {
       return;
     }
     state.turn = 'enemy';
-    state.aiTimer = 0.48;
+    state.aiTimer = 0.30;
     const foeName = state.stageSpec.name || '對手';
     const foeDisp = foeName.startsWith('【') ? foeName : `【${foeName}】`;
     setLog(`✋ 你把左輪遞給了${foeDisp}，看對手敢不敢繼續賭！`);
@@ -1586,7 +1586,7 @@ function aiShootPlayerTrigger() {
     remLiveBefore,
     liveProbBefore: remBefore > 0 ? remLiveBefore / remBefore : 1,
     t: 0,
-    resolveT: 0.96,
+    resolveT: 0.62,
     resolved: false,
     ticksDone: 0,
     hb2Played: false,

@@ -9,7 +9,7 @@ import {
   ALTAR_AFFIXES,
   CH2_AFFIXES,
   CH3_AFFIXES
-} from '../stages.js?v=24.2';
+} from '../stages.js?v=24.3';
 
 import {
   STORY_ORDER,
@@ -18,9 +18,9 @@ import {
   STORY_SCENES_CH2,
   STORY_ORDER_CH3,
   STORY_SCENES_CH3
-} from '../story.js?v=24.2';
-import { CHAPTER_4_CONFIG } from './ch4.js?v=24.2';
-import { CHAPTER_5_CONFIG } from './ch5.js?v=24.2';
+} from '../story.js?v=24.3';
+import { CHAPTER_4_CONFIG } from './ch4.js?v=24.3';
+import { CHAPTER_5_CONFIG } from './ch5.js?v=24.3';
 
 export const CHAPTERS = {};
 
@@ -197,7 +197,7 @@ registerChapter({
     bg: 'assets/ui/clear_ch1.jpg',
     theme: 'ch1',
     unlockTitle: '新章節與系統永久解鎖',
-    unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・拖曳狙擊」',
+    unlockDesc: '解鎖第二章《極寒列車》 · 永久開放「子彈時間・精準狙擊」',
     replayLabel: '再戰六膛鎮魂場'
   },
   preloadAssets: [
@@ -215,7 +215,7 @@ registerChapter({
   title: '第二章 · 極寒列車',
   iconKey: 'ch2',
   themeClass: 'chapter-2',
-  perk: '子彈時間・拖曳狙擊',
+  perk: '子彈時間・精準狙擊',
   lockHint: '通關第一章第 6 戰開啟',
   chambers: {
     total: 6,

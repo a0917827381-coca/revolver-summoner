@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=24.2" />
+  <link rel="manifest" href="manifest.json?v=24.3" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=24.2" />
+  <link rel="stylesheet" href="css/style.css?v=24.3" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -211,16 +211,16 @@
         <span class="tut-text"></span>
         <button class="tut-skip-btn" id="btnTutSkip" type="button" title="略過本章引導">略過</button>
       </div>
-      <div class="player-skill-rail" id="playerSkillRail">
-        <button class="soul-link-fab hidden" id="btnSoulLink" type="button"></button>
-        <button class="blind-eject-fab hidden" id="btnBlindEject" type="button"></button>
-        <button class="old-god-fab hidden" id="btnOldGod" type="button"></button>
-      </div>
       <div class="arena-toast hidden" id="logBar"></div>
     </section>
 
     <!-- Bottom Slim Player Strip + 6-Chamber Circular Revolver Trigger Dock -->
     <section class="thumb-zone dock-v8">
+      <div class="player-skill-rail rail-empty" id="playerSkillRail">
+        <button class="soul-link-fab hidden" id="btnSoulLink" type="button"></button>
+        <button class="blind-eject-fab hidden" id="btnBlindEject" type="button"></button>
+        <button class="old-god-fab hidden" id="btnOldGod" type="button"></button>
+      </div>
       <div class="player-bar-v8 player-bar-v17">
         <div class="hp-banner player" id="playerHpBanner">
           <div class="hp-trail player" id="playerHpTrail" style="width:100%;"></div>
@@ -230,7 +230,7 @@
             <span class="hp-banner-val player" id="playerHpTxt">100 / 100</span>
           </div>
         </div>
-        <div class="ember-group v8 ember-mini-group" id="emberMiniWrap" title="灰燼能量（滿 3/3 可於備戰期施放古神禁術；戰鬥中往上拖中鈕消耗 1 格狙擊）">
+        <div class="ember-group v8 ember-mini-group" id="emberMiniWrap" title="灰燼能量（滿 3/3 可於備戰期施放古神禁術；戰鬥中點擊【🎯 狙擊】消耗 1 格進入子彈時間瞄準）">
           <div class="mini-ember-orb" id="miniEmberOrb" data-level="0">
             <span class="orb-lava"></span>
             <span class="orb-wave"></span>
@@ -394,6 +394,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=24.2"></script>
+  <script type="module" src="js/main.js?v=24.3"></script>
 </body>
 </html>
