@@ -1,8 +1,9 @@
+import { hasRig, isRigReady, evalRigPose, drawRiggedMonster } from './rigEngine.js?v=23.0';
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=22.5';
-import { listChapters } from '../data/chapters/index.js?v=22.5';
+import { MONSTERS } from '../data/monsters.js?v=23.0';
+import { listChapters } from '../data/chapters/index.js?v=23.0';
 
 const imageCache = new Map();
 
@@ -307,6 +308,19 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
   }
 
   const faceDir = u.side === 'enemy' ? -1 : 1;
+
+  // v23.0 真 2D 多關節階層骨骼渲染（已完成拆件綁骨的角色自動啟用）
+  if (!u.frozen && hasRig(u.monId) && isRigReady(u.monId)) {
+    const rigState = u.hitFlash > 0.12 ? 'hit' : (animState === 'strike' ? 'strike' : (animState === 'windup' ? 'windup' : 'idle'));
+    const rigP = rigState === 'hit' ? Math.min(1, u.hitFlash) : p;
+    const pose = evalRigPose(u.monId, rigState, rigP, t);
+    drawRiggedMonster(ctx, u.monId, u.x, u.y - baseH * 0.04, baseH * 1.02, pose, {
+      flipX: u.side === 'enemy',
+      flashAmt: u.hitFlash || 0
+    });
+    ctx.restore();
+    return;
+  }
 
   ctx.translate(u.x + dx, footY + dy);
   ctx.rotate(rot);
