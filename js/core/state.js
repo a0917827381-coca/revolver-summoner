@@ -1,4 +1,5 @@
-import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=21.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
+import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=22.0';
 
 // 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
 
@@ -22,6 +23,8 @@ const DEFAULT_META = {
   unlockedCh5: false,
   unlockedStages: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
   loop: 0,
+  lastLoopBackupCode: '',
+  seenLoopPrologueFor: 0,
   unlockedTitles: [],
   equippedTitles: [],
   unlockedEndings: [],
@@ -98,6 +101,8 @@ export const state = {
   aiTimer: 0,
   // Tactical Depth Systems
   embers: 0,
+  enemyEmbers: 0,
+  enemyBlockCharges: 0,
   allIn: false,
   tripleBurstLeft: 0,
   isTripleBurst: false,
@@ -211,6 +216,8 @@ export function loadMeta() {
             return out;
           })(),
           loop: Math.max(0, Math.floor(Number(parsed.loop) || 0)),
+          lastLoopBackupCode: typeof parsed.lastLoopBackupCode === 'string' ? parsed.lastLoopBackupCode : '',
+          seenLoopPrologueFor: Math.max(0, Math.floor(Number(parsed.seenLoopPrologueFor) || 0)),
           unlockedTitles: Array.isArray(parsed.unlockedTitles) ? Array.from(new Set(parsed.unlockedTitles)) : [],
           equippedTitles: Array.isArray(parsed.equippedTitles) ? Array.from(new Set(parsed.equippedTitles)) : [],
           unlockedEndings: Array.isArray(parsed.unlockedEndings) ? Array.from(new Set(parsed.unlockedEndings.filter(x => x === 'A' || x === 'B'))) : [],
@@ -764,8 +771,9 @@ export function recordEndingUnlocked(branchId) {
   ensureCareer();
   if (!state.meta.unlockedEndings.includes(branchId)) {
     state.meta.unlockedEndings.push(branchId);
-    saveMeta();
   }
+  state.meta.clearedCh5ThisLoop = true;
+  saveMeta();
   if (branchId === 'A') unlockTitle('dawn_witness');
   if (branchId === 'B') unlockTitle('throne_sovereign');
   if (state.meta.unlockedEndings.includes('A') && state.meta.unlockedEndings.includes('B')) {
@@ -778,4 +786,48 @@ export function checkCollectionTitles() {
   if ((state.meta.unlocked || []).length >= 12) unlockTitle('beast_lord');
   if ((state.meta.career.seenMutations || []).length >= 12) unlockTitle('abyss_collector');
   if ((state.meta.career.seenEvents || []).length >= 10) unlockTitle('event_connoisseur');
+}
+
+
+// ===== v22.0 夢魘輪迴入口檢定與執行（重置基礎養成、永久保留稱號／限定魔獸／生涯並自動備份存檔碼）=====
+export function canEnterReincarnation() {
+  ensureCareer();
+  if ((state.meta.loop || 0) >= 1) {
+    return Boolean(state.meta.clearedCh5ThisLoop);
+  }
+  const seenCh5 = Array.isArray(state.meta.seenStories) && state.meta.seenStories.includes('ch5_ending');
+  const hasEnding = Array.isArray(state.meta.unlockedEndings) && state.meta.unlockedEndings.length > 0;
+  const maxCh5Stage = Number(state.meta.unlockedStages?.[5]) || 1;
+  return Boolean(state.meta.clearedCh5ThisLoop || seenCh5 || hasEnding || maxCh5Stage >= 6);
+}
+
+export function performReincarnation() {
+  ensureCareer();
+  const backupCode = exportSaveCode();
+  const nextLoop = (state.meta.loop || 0) + 1;
+
+  // 重置基礎等級、天賦、章節進度與鎮魂幣
+  const resetLevels = {};
+  (state.meta.unlocked || []).forEach(id => { resetLevels[id] = 1; });
+
+  state.meta.loop = nextLoop;
+  state.meta.clearedCh5ThisLoop = false;
+  state.meta.lastLoopBackupCode = backupCode;
+  state.meta.souls = 45;
+  state.meta.monLevels = resetLevels;
+  state.meta.talents = { vitality: 0, ember_soul: 0, blood_lord: 0, reroll_eye: 0 };
+  state.meta.unlockedChapters = [1];
+  state.meta.unlockedCh2 = false;
+  state.meta.unlockedCh3 = false;
+  state.meta.unlockedCh4 = false;
+  state.meta.unlockedCh5 = false;
+  state.meta.unlockedStages = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
+
+  clearRunProgress();
+  state.chapter = 1;
+  state.stage = 1;
+  state.selectedStartStage = 1;
+  saveMeta();
+
+  return { loop: nextLoop, backupCode, cfg: getLoopConfig(nextLoop) };
 }

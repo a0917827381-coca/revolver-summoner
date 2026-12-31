@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="左輪召喚師" />
-  <link rel="manifest" href="manifest.json?v=21.0" />
+  <link rel="manifest" href="manifest.json?v=22.0" />
   <link rel="apple-touch-icon" href="assets/chibi/dragon.png" />
   <title>左輪召喚師：六膛鎮魂場</title>
-  <link rel="stylesheet" href="css/style.css?v=21.0" />
+  <link rel="stylesheet" href="css/style.css?v=22.0" />
   <script>
     (function () {
       var ua = navigator.userAgent || '';
@@ -177,6 +177,7 @@
         </div>
         <div class="hud-right-v8">
           <span class="pill stage-pill" id="hudStage">1/6</span>
+          <button type="button" class="pill loop-pill hidden" id="hudLoopPill" title="查看輪迴法則"></button>
           <button class="icon-btn sm home-icon-btn" id="btnHome" title="返回主大廳 Home"></button>
           <button class="icon-btn sm" id="btnFullscreen" title="全螢幕"></button>
           <button class="icon-btn sm" id="btnSound" title="音效"></button>
@@ -191,6 +192,7 @@
           <span class="hp-banner-val enemy" id="enemyHpTxt">115 / 115</span>
         </div>
       </div>
+      <div class="enemy-ember-bar hidden" id="enemyEmberBar"></div>
       <div class="hidden" id="avEnemy"></div>
       <div class="speech-bubble hidden" id="enemyBubble"></div>
       <span class="hidden" id="enemySub"></span>
@@ -392,6 +394,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=21.0"></script>
+  <script type="module" src="js/main.js?v=22.0"></script>
 </body>
 </html>

@@ -5,6 +5,9 @@ import {
   saveMeta,
   toggleEquipTitle,
   checkCollectionTitles,
+  isCh4AwakeningActive,
+  canEnterReincarnation,
+  performReincarnation,
   getMaxUnlockedStage,
   loadRunProgress,
   clearRunProgress,
@@ -15,14 +18,14 @@ import {
   resetAllSaves,
   hasSeenStory,
   resetSeenStories
-} from '../core/state.js?v=21.0';
-import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=21.0';
+} from '../core/state.js?v=22.0';
+import { MONSTERS, TIER_POOLS } from '../data/monsters.js?v=22.0';
 import {
   getChapter,
   listChapters,
   getAllStoryOrder,
   getAllStoryScenes
-} from '../data/chapters/index.js?v=21.0';
+} from '../data/chapters/index.js?v=22.0';
 import {
   TALENTS,
   MUTATIONS,
@@ -31,14 +34,43 @@ import {
   getMonsterUpgradeCost,
   getTalentCost,
   getMaxMutationSlots
-} from '../data/evolution.js?v=21.0';
-import { SFX } from '../core/audio.js?v=21.0';
-import { showStoryCard, hideOverlay, updateUI } from './hud.js?v=21.0';
-import { ICONS } from './icons.js?v=21.0';
-import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=21.0';
+} from '../data/evolution.js?v=22.0';
+import { SFX } from '../core/audio.js?v=22.0';
+import { showStoryCard, hideOverlay, updateUI, showLoopRulesModal } from './hud.js?v=22.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
+import { ICONS } from './icons.js?v=22.0';
+import { TITLES, TITLE_CATEGORIES, TITLE_MAP, getTitleSlotLimit, getEquippedTitleIds, getMonsterUnlockTitle } from '../data/titles.js?v=22.0';
 
 let activeTab = 'campaign';
-let activeTalentsSubTab = 'talents'; // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
+let activeTalentsSubTab = 'talents';
+
+const CAT_CREST_MAP = {
+  gamble: 'assets/icons/cats/gamble.jpg',
+  combat: 'assets/icons/cats/combat.jpg',
+  explore: 'assets/icons/cats/explore.jpg',
+  endgame: 'assets/icons/cats/endgame.jpg'
+};
+
+function getCustomSkillIcon(monId, idx) {
+  if (idx === 3) {
+    return monId === 'pale_arbiter' ? 'assets/icons/skills/aurora.jpg' : 'assets/icons/skills/awake.jpg';
+  }
+  if (idx === 2) {
+    if (monId === 'pale_arbiter') return 'assets/icons/skills/aurora.jpg';
+    if (monId === 'leviathan' || monId === 'permafrost_mech' || monId === 'frost_guard') return 'assets/icons/skills/frost.jpg';
+    if (monId === 'reaper' || monId === 'vampire' || monId === 'blood') return 'assets/icons/skills/blood.jpg';
+    return 'assets/icons/skills/ult.jpg';
+  }
+  if (monId === 'pale_arbiter') return 'assets/icons/skills/aurora.jpg';
+  if (['archer', 'ash_hound', 'eclipse_automaton'].includes(monId)) return 'assets/icons/skills/gun.jpg';
+  if (['frost_guard', 'ice_inquisitor', 'permafrost_mech', 'abyss_jelly', 'leviathan'].includes(monId)) return 'assets/icons/skills/frost.jpg';
+  if (['vampire', 'reaper', 'crimson_nun', 'blood'].includes(monId)) return 'assets/icons/skills/blood.jpg';
+  if (['golem', 'slime', 'titan', 'clockwork_knight', 'abyss_anchor'].includes(monId)) {
+    return idx === 0 ? 'assets/icons/skills/strike.jpg' : 'assets/icons/skills/shield.jpg';
+  }
+  return idx === 0 ? 'assets/icons/skills/strike.jpg' : 'assets/icons/skills/ult.jpg';
+}
+ // 'campaign' | 'monsters' | 'talents' | 'story' | 'save'
 let activeMonsterTier = 0; // 0: 先鋒, 1: 菁英, 2: 王牌
 let confirmResetArmed = false;
 let onStartRunCb = null;
@@ -127,7 +159,16 @@ export function renderSanctum() {
   }
 
   const activeNav = NAV_DEFS.find(n => n.key === activeTab) || NAV_DEFS[0];
-  if (titleEl) titleEl.textContent = activeNav.title;
+  if (titleEl) {
+    const lCfg = getLoopConfig(state.meta.loop || 0);
+    if (lCfg.loop >= 1) {
+      titleEl.innerHTML = `${activeNav.title} <button type="button" class="hdr-loop-chip" id="btnHdrLoop">↻ ${lCfg.roundNumLabel}</button>`;
+      const bLoop = document.getElementById('btnHdrLoop');
+      if (bLoop) bLoop.onclick = () => { SFX.click(); showLoopRulesModal(lCfg.loop); };
+    } else {
+      titleEl.textContent = activeNav.title;
+    }
+  }
 
   NAV_DEFS.forEach(n => {
     const btn = document.getElementById(n.id);
@@ -185,6 +226,77 @@ function getEquippedMutationsForMonster(monId) {
   return [];
 }
 
+
+function openReincarnationModal() {
+  const host = document.getElementById('sanctumOverlay') || document.body;
+  const prev = host.querySelector('.reinc-modal');
+  if (prev) prev.remove();
+
+  const nextLoop = (state.meta.loop || 0) + 1;
+  const nextCfg = getLoopConfig(nextLoop);
+  const modal = document.createElement('div');
+  modal.className = 'reinc-modal';
+  modal.innerHTML = `
+    <div class="rm-sheet">
+      <div class="rm-head">
+        <div class="rm-head-left">
+          <img class="tcm-crest" src="assets/icons/cats/endgame.jpg" alt="" />
+          <div>
+            <div class="rm-kicker">夢魘輪迴祭壇 · NG+${nextLoop}</div>
+            <div class="rm-title">踏入${nextCfg.roundNumLabel}：${nextCfg.name}</div>
+          </div>
+        </div>
+        <button type="button" class="tcm-close" aria-label="關閉">×</button>
+      </div>
+      <div class="rm-body">
+        <div class="rm-grid">
+          <div class="rm-col reset">
+            <div class="rm-col-h">歸零重置</div>
+            <ul>
+              <li>魔獸等級重歸 Lv.1</li>
+              <li>4 項基礎天賦歸零</li>
+              <li>章節重回第 1 章第 1 戰</li>
+              <li>鎮魂幣重置為 45 枚</li>
+            </ul>
+          </div>
+          <div class="rm-col keep">
+            <div class="rm-col-h">永久保留</div>
+            <ul>
+              <li>全部 18 枚稱號與能力</li>
+              <li>已解鎖魔獸（含稱號限定）</li>
+              <li>真結局與異變生涯圖鑑</li>
+              <li><b>稱號槽擴充至 ${nextCfg.titleSlots} 格</b></li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-rules-box">
+          <div class="rm-rb-title">本輪敵方進化與法則</div>
+          <ul>${nextCfg.rules.map(r => `<li>${r}</li>`).join('')}</ul>
+        </div>
+        <div class="rm-backup-note">🛡️ 安全保護：點擊確認後系統會先自動備份你輪迴前的 RS1 存檔碼（可於「存檔」頁隨時複製還原）。</div>
+        <div class="rm-actions">
+          <button type="button" class="rm-btn-cancel">先留在本輪</button>
+          <button type="button" class="rm-btn-go">↻ 確認開啟${nextCfg.roundNumLabel}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const close = () => { SFX.click(); modal.remove(); };
+  modal.querySelector('.tcm-close').onclick = close;
+  modal.querySelector('.rm-btn-cancel').onclick = close;
+  modal.onclick = (e) => { if (e.target === modal) close(); };
+  modal.querySelector('.rm-btn-go').onclick = () => {
+    SFX.finisher();
+    const res = performReincarnation();
+    modal.remove();
+    activeTab = 'campaign';
+    renderSanctum();
+    updateUI();
+    showLoopRulesModal(res.loop);
+  };
+  host.appendChild(modal);
+}
+
 function renderCampaignTab(container) {
   // v21.0 執槍者稱號名牌（單行極簡，點擊直達稱號頁）
   const eqIds = getEquippedTitleIds(state.meta);
@@ -212,6 +324,31 @@ function renderCampaignTab(container) {
     renderSanctum();
   };
   container.appendChild(nameplate);
+
+  // v22.0 夢魘輪迴祭壇入口（打通第五章後於出征頁顯眼解鎖）
+  if (canEnterReincarnation()) {
+    const nextLoop = (state.meta.loop || 0) + 1;
+    const nextCfg = getLoopConfig(nextLoop);
+    const reincCard = document.createElement('button');
+    reincCard.type = 'button';
+    reincCard.className = 'reinc-entry-card';
+    reincCard.innerHTML = `
+      <div class="rec-left">
+        <img class="rec-crest" src="assets/icons/cats/endgame.jpg" alt="" />
+        <div class="rec-info">
+          <div class="rec-kicker">NIGHTMARE REINCARNATION</div>
+          <div class="rec-title">↻ 開啟${nextCfg.roundNumLabel} · ${nextCfg.name}</div>
+          <div class="rec-sub">敵方進化 ${nextCfg.enemyScale}x ＋ 解鎖 ${nextCfg.titleSlots} 格稱號槽 · 保留稱號與限定魔獸</div>
+        </div>
+      </div>
+      <span class="rec-arrow">▸</span>
+    `;
+    reincCard.onclick = () => {
+      SFX.click();
+      openReincarnationModal();
+    };
+    container.appendChild(reincCard);
+  }
   const ch = getEffectiveChapter();
   const chCfg = getChapter(ch);
   const maxStage = getMaxUnlockedStage(ch);
@@ -703,18 +840,85 @@ function renderMonsterDetail(monId, tierIdx, justUpgraded = false) {
     `;
   }
 
-  // 極簡 3 段升星技能 ＋ 第四章 2★ 覺醒專屬被動
+  // v21.1 精品收藏圖示化技能列（點擊自訂哥德技能圖示才彈出詳細說明）
   if (skillsEl) {
     const skills = m.skills || [];
-    const awHtml = m.awakening
-      ? `<div class="md-aw-row"><span class="md-aw-badge">🌊 2★覺醒被動（解鎖第4章全章生效）</span><div class="md-sk-inline"><strong>【${m.awakening.name}】</strong> · ${m.awakening.desc.replace(/^第四章 2★ 覺醒：/, '')}</div></div>`
-      : '';
-    skillsEl.innerHTML = skills.map((sk, idx) => `
-      <div class="md-skill-row star-${idx + 1}">
-        <span class="md-sk-stars">${'★'.repeat(idx + 1)}</span>
-        <div class="md-sk-inline"><strong>${sk.name}</strong> · ${sk.desc}</div>
+    const awActive = isCh4AwakeningActive();
+    const skillItems = skills.map((sk, idx) => ({
+      key: `sk_${idx}`,
+      badge: '★'.repeat(idx + 1),
+      label: idx === 2 ? '3★ 大招' : `${idx + 1}★ 技能`,
+      name: sk.name.replace(/^[^\u4e00-\u9fffA-Za-z0-9【]+/, '').trim(),
+      desc: sk.desc,
+      statusTag: '',
+      icon: getCustomSkillIcon(monId, idx),
+      isAwake: false
+    }));
+    if (m.awakening) {
+      skillItems.push({
+        key: 'awake',
+        badge: '覺醒',
+        label: '2★ 覺醒被動',
+        name: m.awakening.name,
+        desc: m.awakening.desc.replace(/^第四章 2★ 覺醒：/, ''),
+        statusTag: awActive
+          ? '已啟用 · 戰鬥中達 2★ 即生效（全章通用）'
+          : '未解鎖 · 通關第三章後開啟，場上達 2★ 生效',
+        icon: getCustomSkillIcon(monId, 3),
+        isAwake: true,
+        awActive
+      });
+    }
+
+    skillsEl.innerHTML = `
+      <div class="md-skill-bar">
+        ${skillItems.map((it, idx) => `
+          <button type="button" class="md-sk-medallion ${it.isAwake ? (it.awActive ? 'is-awake active-aw' : 'is-awake locked-aw') : ''}" data-sk-idx="${idx}">
+            <div class="md-sk-frame">
+              <img src="${it.icon}" alt="${it.name}" decoding="async" />
+              <span class="md-sk-tag">${it.badge}</span>
+            </div>
+            <span class="md-sk-cap">${it.name.slice(0, 5)}</span>
+          </button>
+        `).join('')}
       </div>
-    `).join('') + awHtml;
+      <div class="md-sk-hint" id="mdSkillHint">點擊上方技能圖示查看詳細效果</div>
+      <div class="md-sk-popover hidden" id="mdSkillPopover"></div>
+    `;
+
+    const popEl = skillsEl.querySelector('#mdSkillPopover');
+    const hintEl = skillsEl.querySelector('#mdSkillHint');
+    let openIdx = -1;
+    skillsEl.querySelectorAll('.md-sk-medallion').forEach(btn => {
+      btn.onclick = () => {
+        SFX.click();
+        const idx = Number(btn.dataset.skIdx);
+        if (openIdx === idx) {
+          openIdx = -1;
+          btn.classList.remove('selected');
+          popEl.classList.add('hidden');
+          hintEl.classList.remove('hidden');
+          return;
+        }
+        openIdx = idx;
+        skillsEl.querySelectorAll('.md-sk-medallion').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        const it = skillItems[idx];
+        popEl.innerHTML = `
+          <div class="md-sp-head">
+            <img class="md-sp-ico" src="${it.icon}" alt="" />
+            <div class="md-sp-meta">
+              <div class="md-sp-label">${it.label}</div>
+              <div class="md-sp-name">${it.name}</div>
+            </div>
+          </div>
+          ${it.statusTag ? `<div class="md-sp-status ${it.awActive ? 'on' : 'off'}">${it.statusTag}</div>` : ''}
+          <div class="md-sp-desc">${it.desc}</div>
+        `;
+        hintEl.classList.add('hidden');
+        popEl.classList.remove('hidden');
+      };
+    });
   }
 
   if (actionsEl) {
@@ -800,8 +1004,8 @@ function renderTalentsTab(container) {
   const subBar = document.createElement('div');
   subBar.className = 'talents-subbar';
   subBar.innerHTML = `
-    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'talents' ? 'active' : ''}" data-sub="talents">🔮 基礎天賦</button>
-    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'titles' ? 'active' : ''}" data-sub="titles">🏅 稱號勳章 (${unlockedCount}/18)</button>
+    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'talents' ? 'active' : ''}" data-sub="talents">基礎天賦</button>
+    <button type="button" class="tsb-btn ${activeTalentsSubTab === 'titles' ? 'active' : ''}" data-sub="titles">稱號勳章 (${unlockedCount}/18)</button>
   `;
   subBar.querySelectorAll('.tsb-btn').forEach(b => {
     b.onclick = () => {
@@ -872,6 +1076,108 @@ function renderTalentsTab(container) {
 
 
 
+function openTitleCategoryModal(catId) {
+  const cat = TITLE_CATEGORIES.find(c => c.id === catId);
+  if (!cat) return;
+  const host = document.getElementById('sanctumOverlay') || document.body;
+  const prev = host.querySelector('.title-cat-modal');
+  if (prev) prev.remove();
+
+  const modal = document.createElement('div');
+  modal.className = 'title-cat-modal';
+
+  const renderModalBody = () => {
+    const eqIds = getEquippedTitleIds(state.meta);
+    const unlockedSet = new Set(state.meta.unlockedTitles || []);
+    const list = TITLES.filter(t => t.cat === catId);
+    const doneCount = list.filter(t => unlockedSet.has(t.id)).length;
+    const crest = CAT_CREST_MAP[catId] || CAT_CREST_MAP.gamble;
+
+    modal.innerHTML = `
+      <div class="tcm-sheet">
+        <div class="tcm-head">
+          <div class="tcm-head-left">
+            <img class="tcm-crest" src="${crest}" alt="${cat.label}" />
+            <div>
+              <div class="tcm-title">${cat.label}</div>
+              <div class="tcm-sub">已解鎖 ${doneCount} / ${list.length} 枚稱號</div>
+            </div>
+          </div>
+          <button type="button" class="tcm-close" aria-label="關閉">×</button>
+        </div>
+        <div class="tcm-list"></div>
+      </div>
+    `;
+    modal.querySelector('.tcm-close').onclick = () => {
+      SFX.click();
+      modal.remove();
+      renderSanctum();
+    };
+    modal.onclick = (e) => {
+      if (e.target === modal) {
+        SFX.click();
+        modal.remove();
+        renderSanctum();
+      }
+    };
+
+    const listEl = modal.querySelector('.tcm-list');
+    list.forEach(t => {
+      const unlocked = unlockedSet.has(t.id);
+      const equipped = eqIds.includes(t.id);
+      const prog = t.progress ? t.progress(state.meta, state) : { cur: unlocked ? 1 : 0, max: 1, text: '' };
+      const pct = unlocked ? 100 : Math.min(100, Math.round((prog.cur / Math.max(1, prog.max)) * 100));
+
+      const card = document.createElement('div');
+      card.className = `title-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}`;
+      card.innerHTML = `
+        <div class="tlc-top">
+          <div class="tlc-name-wrap">
+            <span class="tlc-name">${t.name}</span>
+          </div>
+          <div class="tlc-act"></div>
+        </div>
+        <div class="tlc-passive">${t.passive}</div>
+        <div class="tlc-cond">${t.cond} · 獎勵 +${t.rewardSouls} 鎮魂幣</div>
+        ${t.unlockMonsterLabel ? `<div class="tlc-mon-unlock">解鎖限定魔獸：${t.unlockMonsterLabel}</div>` : ''}
+        ${!unlocked ? `
+          <div class="tlc-prog-row">
+            <div class="tlc-prog-bar"><div class="tlc-prog-fill" style="width:${pct}%"></div></div>
+            <span class="tlc-prog-txt">${prog.text}</span>
+          </div>
+        ` : ''}
+      `;
+      const actEl = card.querySelector('.tlc-act');
+      if (unlocked) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sc-btn tlc-eq-btn ${equipped ? 'maxed' : 'gold'}`;
+        btn.textContent = equipped ? '已裝備' : '裝備';
+        btn.onclick = () => {
+          SFX.click();
+          const res = toggleEquipTitle(t.id);
+          if (!res.ok && res.reason === 'full') {
+            btn.textContent = `槽滿(${res.limit})`;
+            setTimeout(() => { btn.textContent = '裝備'; }, 900);
+            return;
+          }
+          renderModalBody();
+        };
+        actEl.appendChild(btn);
+      } else {
+        const tag = document.createElement('span');
+        tag.className = 'tlc-lock-pill';
+        tag.textContent = '未解鎖';
+        actEl.appendChild(tag);
+      }
+      listEl.appendChild(card);
+    });
+  };
+
+  renderModalBody();
+  host.appendChild(modal);
+}
+
 function renderTitlesSubTab(container) {
   const slotLimit = getTitleSlotLimit(state.meta);
   const eqIds = getEquippedTitleIds(state.meta);
@@ -888,9 +1194,10 @@ function renderTitlesSubTab(container) {
     const eqId = !locked ? eqIds[i] : null;
     const def = eqId ? TITLE_MAP[eqId] : null;
     if (locked) {
-      slotsHtml += `<div class="title-slot locked"><span class="ts-lock">🔒</span><span class="ts-lbl">${slotHints[i]}</span></div>`;
+      slotsHtml += `<div class="title-slot locked"><span class="ts-lbl">${slotHints[i]}</span></div>`;
     } else if (def) {
-      slotsHtml += `<button type="button" class="title-slot filled" data-unequip="${def.id}" title="點擊卸下"><span class="ts-ico">${def.icon}</span><span class="ts-name">${def.name}</span></button>`;
+      const crest = CAT_CREST_MAP[def.cat] || CAT_CREST_MAP.gamble;
+      slotsHtml += `<button type="button" class="title-slot filled" data-unequip="${def.id}" title="點擊卸下"><img class="ts-crest" src="${crest}" alt="" /><span class="ts-name">${def.name}</span></button>`;
     } else {
       slotsHtml += `<div class="title-slot empty"><span class="ts-ico">＋</span><span class="ts-lbl">空槽位</span></div>`;
     }
@@ -919,67 +1226,40 @@ function renderTitlesSubTab(container) {
   `;
   container.appendChild(codexStrip);
 
-  // 3. 四大類 18 枚稱號清單
+  // 3. 2x2 哥德徽章分類卡片（點擊彈出該類型稱號視窗，零冗長捲動）
+  const catGrid = document.createElement('div');
+  catGrid.className = 'title-cat-grid';
+  const catDescs = {
+    gamble: '空彈、射敵與改膛技巧',
+    combat: '彈反、破盾與極限反殺',
+    explore: '禁忌異變與魔獸收藏',
+    endgame: '雙真結局與夢魘輪迴'
+  };
   TITLE_CATEGORIES.forEach(cat => {
     const list = TITLES.filter(t => t.cat === cat.id);
-    const sec = document.createElement('div');
-    sec.className = 'title-cat-sec';
-    const doneInCat = list.filter(t => unlockedSet.has(t.id)).length;
-    sec.innerHTML = `<div class="tcs-head">${cat.label} <span>${doneInCat}/${list.length}</span></div>`;
+    const done = list.filter(t => unlockedSet.has(t.id)).length;
+    const pct = Math.round((done / Math.max(1, list.length)) * 100);
+    const crest = CAT_CREST_MAP[cat.id] || CAT_CREST_MAP.gamble;
 
-    list.forEach(t => {
-      const unlocked = unlockedSet.has(t.id);
-      const equipped = eqIds.includes(t.id);
-      const prog = t.progress ? t.progress(state.meta, state) : { cur: unlocked ? 1 : 0, max: 1, text: '' };
-      const pct = unlocked ? 100 : Math.min(100, Math.round((prog.cur / Math.max(1, prog.max)) * 100));
-
-      const card = document.createElement('div');
-      card.className = `title-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}`;
-      card.innerHTML = `
-        <div class="tlc-top">
-          <div class="tlc-name-wrap">
-            <span class="tlc-ico">${unlocked ? t.icon : '🔒'}</span>
-            <span class="tlc-name">${t.name}</span>
-          </div>
-          <div class="tlc-act"></div>
-        </div>
-        <div class="tlc-passive">⚡ ${t.passive}</div>
-        <div class="tlc-cond">${t.cond} · 獎勵 +${t.rewardSouls} 幣</div>
-        ${t.unlockMonsterLabel ? `<div class="tlc-mon-unlock">🔓 解鎖 ${t.unlockMonsterLabel}</div>` : ''}
-        ${!unlocked ? `
-          <div class="tlc-prog-row">
-            <div class="tlc-prog-bar"><div class="tlc-prog-fill" style="width:${pct}%"></div></div>
-            <span class="tlc-prog-txt">${prog.text}</span>
-          </div>
-        ` : ''}
-      `;
-      const actEl = card.querySelector('.tlc-act');
-      if (unlocked) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `sc-btn tlc-eq-btn ${equipped ? 'maxed' : 'gold'}`;
-        btn.textContent = equipped ? '已裝備' : '裝備';
-        btn.onclick = () => {
-          SFX.click();
-          const res = toggleEquipTitle(t.id);
-          if (!res.ok && res.reason === 'full') {
-            btn.textContent = `槽滿(${res.limit})`;
-            setTimeout(() => { btn.textContent = '裝備'; }, 900);
-            return;
-          }
-          renderSanctum();
-        };
-        actEl.appendChild(btn);
-      } else {
-        const tag = document.createElement('span');
-        tag.className = 'tlc-lock-pill';
-        tag.textContent = '未解鎖';
-        actEl.appendChild(tag);
-      }
-      sec.appendChild(card);
-    });
-    container.appendChild(sec);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `title-cat-card ${done === list.length ? 'is-complete' : ''}`;
+    btn.innerHTML = `
+      <div class="tcc-crest-wrap">
+        <img class="tcc-crest" src="${crest}" alt="${cat.label}" decoding="async" />
+        <span class="tcc-count">${done}/${list.length}</span>
+      </div>
+      <div class="tcc-name">${cat.label}</div>
+      <div class="tcc-desc">${catDescs[cat.id] || ''}</div>
+      <div class="tcc-bar"><div class="tcc-fill" style="width:${pct}%"></div></div>
+    `;
+    btn.onclick = () => {
+      SFX.click();
+      openTitleCategoryModal(cat.id);
+    };
+    catGrid.appendChild(btn);
   });
+  container.appendChild(catGrid);
 }
 
 function renderStoryTab(container) {
@@ -1052,6 +1332,27 @@ function renderStoryTab(container) {
 }
 
 function renderSaveTab(container) {
+  const curLoop = state.meta.loop || 0;
+  const loopCfg = getLoopConfig(curLoop);
+  const loopBox = document.createElement('div');
+  loopBox.className = 'save-loop-card';
+  loopBox.innerHTML = `
+    <div class="slc-top">
+      <span>目前進度：<b>${loopCfg.roundNumLabel} · ${loopCfg.name}</b></span>
+      <span>稱號槽 ${loopCfg.titleSlots} 格</span>
+    </div>
+    ${state.meta.lastLoopBackupCode ? '<button type="button" class="sc-btn gold slc-copy-btn">📋 複製輪迴前自動備份存檔碼</button>' : ''}
+  `;
+  const copyBk = loopBox.querySelector('.slc-copy-btn');
+  if (copyBk) {
+    copyBk.onclick = () => {
+      SFX.click();
+      navigator.clipboard?.writeText(state.meta.lastLoopBackupCode).catch(() => {});
+      copyBk.textContent = '✅ 已複製輪迴前備份存檔碼！';
+      setTimeout(() => { copyBk.textContent = '📋 複製輪迴前自動備份存檔碼'; }, 2000);
+    };
+  }
+  container.appendChild(loopBox);
   const savedRun = loadRunProgress();
   const statusCard = document.createElement('div');
   statusCard.className = 'save-panel-card';

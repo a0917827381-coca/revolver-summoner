@@ -1,9 +1,9 @@
 // 第五章真結局：2.5D 互動電影劇院（雙結局專屬 CG ＋ Ken Burns 運鏡 ＋ 輕量 Canvas 粒子 ＋ 互動最後一槍）
 // 嚴格按需載入：平常不預載結局 CG，僅於觸發第五章真結局或圖鑑重播時載入；零 backdrop-filter、零 shadowBlur。
 
-import { state, recordEndingUnlocked } from '../core/state.js?v=21.0';
-import { MONSTERS, starStr } from '../data/monsters.js?v=21.0';
-import { SFX } from '../core/audio.js?v=21.0';
+import { state, recordEndingUnlocked } from '../core/state.js?v=22.0';
+import { MONSTERS, starStr } from '../data/monsters.js?v=22.0';
+import { SFX } from '../core/audio.js?v=22.0';
 
 const ENDING_BRANCHES = {
   A: {
@@ -556,9 +556,11 @@ export function showEndingCinema(scene, onContinue, opts = {}) {
       `;
     }).join('');
 
+    const loopNum = (state.meta?.loop || 0) + 1;
+    const loopPrefix = loopNum > 1 ? `第 ${loopNum} 周目通關 · ` : '';
     const statsLine = isReplay
-      ? '鎮魂殿堂 · 劇情回顧模式'
-      : `本輪勝場 ${state.stats?.wins || 6} · 累計空彈 ${state.stats?.blanks || 0} · 實彈 ${state.stats?.bangs || 0}`;
+      ? `鎮魂殿堂 · 劇情回顧模式${loopNum > 1 ? `（目前第 ${loopNum} 周目）` : ''}`
+      : `${loopPrefix}本輪勝場 ${state.stats?.wins || 6} · 累計空彈 ${state.stats?.blanks || 0} · 實彈 ${state.stats?.bangs || 0}`;
 
     centerSlot.innerHTML = `
       <div class="ec-epilogue-card ${activeBranch.themeClass}">

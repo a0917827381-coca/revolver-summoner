@@ -4,15 +4,16 @@
 // - 同輪連開 3 / 4 / 5 槍空彈：階梯式大翻盤獎勵，觸發時才跳極簡狀態橫幅
 // - 剩 2 膛（1 空 1 實，50% 生死局）撐過空彈：雙方公平直接把最後 1 發實彈射向對手！
 
-import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=21.0';
-import { hasEquippedTitle } from '../data/titles.js?v=21.0';
-import { MONSTERS, starMult } from '../data/monsters.js?v=21.0';
-import { getChapter } from '../data/chapters/index.js?v=21.0';
-import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=21.0';
-import { SFX } from './audio.js?v=21.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=21.0';
-import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=21.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=21.0';
+import { state, spawnBurst, spawnShock, spawnBeam, spawnShieldBurst, spawnFloat, spawnGroundCrack, spawnSummonRitual, triggerSummonerAnim, isSoulLinkUnlocked, isBlindEjectUnlocked, isCh4AwakeningActive, isOldGodUnlocked, setFirstBlankPity, ensureCareer, saveMeta, unlockTitle } from './state.js?v=22.0';
+import { hasEquippedTitle } from '../data/titles.js?v=22.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
+import { MONSTERS, starMult } from '../data/monsters.js?v=22.0';
+import { getChapter } from '../data/chapters/index.js?v=22.0';
+import { EVOLVED_TITLES, getMonsterLevelMult } from '../data/evolution.js?v=22.0';
+import { SFX } from './audio.js?v=22.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=22.0';
+import { setLog, showStatusBanner, showEnemyBubble, hideEnemyBubble, updateUI } from '../ui/hud.js?v=22.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=22.0';
 
 let onBeginBattleCb = null;
 let onCheckStageEndCb = null;
@@ -480,7 +481,12 @@ export function spawnMonster(side, monId, star = 1, extraScale = 1, bonusShield 
   const gamblerBonus = (side === 'mine' && mutations.includes('gambler_pact') && state.usedAllInThisRound) ? 1.35 : 1;
   const chNum = state.chapter || 1;
   const enemyChTable = { 1: 1.0, 2: 1.15, 3: 1.30, 4: 1.48, 5: 1.70 + Math.max(0, (state.stage || 1) - 1) * 0.05 };
-  const enemyChMult = side === 'enemy' ? (enemyChTable[chNum] || 1.75) : 1;
+  const loopCfg = getLoopConfig(state.meta.loop || 0);
+  const enemyChMult = side === 'enemy' ? ((enemyChTable[chNum] || 1.75) * (loopCfg.enemyScale || 1)) : 1;
+  if (side === 'enemy' && loopCfg.enemyRandomMut && star >= 2 && (!mutations || mutations.length === 0)) {
+    const pool = ['thorns', 'aegis', 'blood_chalice'];
+    mutations = [pool[Math.floor(Math.random() * pool.length)]];
+  }
   const m = starMult(star) * extraScale * metaLvMult * bloodContractMult * gamblerBonus * enemyChMult;
   const list = side === 'mine' ? state.myUnits : state.enemyUnits;
   let hp = Math.round(def.hp * m);
@@ -1328,6 +1334,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
     } else {
       const tierIdx = Math.min(2, state.enemyShotsThisTurn);
       state.enemyShotsThisTurn += 1;
+      if (getLoopConfig(state.meta.loop || 0).enemyEmbers) {
+        state.enemyEmbers = Math.min(3, (state.enemyEmbers || 0) + 1);
+        spawnFloat(viewport.W / 2, viewport.H * 0.24, `🔥 敵方灰燼 ${state.enemyEmbers}/3`, '#fb923c', 13);
+      }
       const monId = state.stageSpec.roster[tierIdx];
       const res = spawnMonster('enemy', monId, 1, state.stageSpec.scale || 1, 10);
       setLog(`🔱 對手擊發潮汐彈，召出【${res.unit.name}】！`);
@@ -1460,6 +1470,10 @@ function resolveTriggerPull(shooter, bullet, isBurstShot, liveProbBefore, remBef
       const tierIdx = Math.min(2, state.enemyShotsThisTurn);
       const isFirstBlank = state.enemyShotsThisTurn === 0;
       state.enemyShotsThisTurn += 1;
+      if (getLoopConfig(state.meta.loop || 0).enemyEmbers) {
+        state.enemyEmbers = Math.min(3, (state.enemyEmbers || 0) + 1);
+        spawnFloat(viewport.W / 2, viewport.H * 0.24, `🔥 敵方灰燼 ${state.enemyEmbers}/3`, '#fb923c', 13);
+      }
 
       if (affix === 'abyss_echo' && isFirstBlank) {
         state.enemyHp = Math.min(state.enemyMaxHp, state.enemyHp + 8);
@@ -1654,6 +1668,17 @@ export function runAiRoulette() {
     }
   }
 
+  const aiLoopCfg = getLoopConfig(state.meta.loop || 0);
+  if (aiLoopCfg.enemyEject && (state.enemyEmbers || 0) >= 2 && liveProb >= 0.5 && state.chambers[state.chamberIdx] === 'live') {
+    state.enemyEmbers = Math.max(0, (state.enemyEmbers || 0) - 2);
+    state.chambers[state.chamberIdx] = 'blank';
+    SFX.hammerCock();
+    SFX.cast();
+    triggerSummonerAnim('enemy', 'cast', 0.9);
+    spawnFloat(viewport.W / 2, viewport.H * 0.28, '⚠️ 對手發動深淵改膛！退出 1 顆實彈', '#f97316', 15);
+    showStatusBanner('⚠️ 敵方深淵改膛！', '對手消耗 2 灰燼將膛內 1 顆實彈退為空彈！', 'amber', 3200);
+    updateUI();
+  }
   if (state.enemyShotsThisTurn === 0) {
     pullSelfTrigger('enemy');
     return;

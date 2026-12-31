@@ -1,15 +1,16 @@
-import { hasEquippedTitle } from './data/titles.js?v=21.0';
+import { hasEquippedTitle } from './data/titles.js?v=22.0';
+import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=22.0';
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=21.0';
-import { getChapter } from './data/chapters/index.js?v=21.0';
-import { drawRandomCommands } from './data/commands.js?v=21.0';
-import { getBossBanter } from './data/bossDialogue.js?v=21.0';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=21.0';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=21.0';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=21.0';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=21.0';
-import { ICONS } from './ui/icons.js?v=21.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=22.0';
+import { getChapter } from './data/chapters/index.js?v=22.0';
+import { drawRandomCommands } from './data/commands.js?v=22.0';
+import { getBossBanter } from './data/bossDialogue.js?v=22.0';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=22.0';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=22.0';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=22.0';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=22.0';
+import { ICONS } from './ui/icons.js?v=22.0';
 import {
   el,
   setLog,
@@ -20,7 +21,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=21.0';
+} from './ui/hud.js?v=22.0';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -36,9 +37,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=21.0';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=21.0';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=21.0';
+} from './core/roulette.js?v=22.0';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=22.0';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=22.0';
 
 let animId = null;
 let lastTs = 0;
@@ -65,9 +66,11 @@ function startStage() {
   const chCfg = getChapter(state.chapter);
   const stageList = chCfg.stages;
   const affixList = chCfg.affixes;
+  const loopCfg = getLoopConfig(state.meta.loop || 0);
   const isEndless = state.stage > stageList.length;
   const idx = isEndless ? ((state.stage - 1) % stageList.length) : (state.stage - 1);
-  const scale = isEndless ? Math.pow(1.25, state.stage - stageList.length) : 1;
+  const baseScale = isEndless ? Math.pow(1.25, state.stage - stageList.length) : 1;
+  const scale = Number((baseScale * (loopCfg.enemyScale || 1)).toFixed(3));
   const base = stageList[idx];
 
   state.stageSpec = {
@@ -102,6 +105,8 @@ function startStage() {
   state.stageFirstBlankTriggered = false;
   state.stageFirstEjectHealDone = false;
   state.stageUndyingUsed = false;
+  state.enemyEmbers = 0;
+  state.enemyBlockCharges = 0;
   state.stageMonsterDeaths = 0;
   const dualBonus = hasEquippedTitle(state.meta, 'dual_ending') ? 1 : 0;
   state.embers = Math.min(3, Math.max(state.embers, (state.meta.talents.ember_soul || 0) + dualBonus));
@@ -145,6 +150,20 @@ function startStage() {
     spawnMonster('enemy', vanguardId, vanguardStar, state.stageSpec.scale || 1, 12);
     setLog(`⚔️ 最高席威壓：敵方先鋒 ${vanguardStar}★ 護衛已列陣迎戰！`);
     updateUI();
+  } else if (loopCfg.enemyOpeningGuard && (state.stage === 3 || state.stage === 6) && state.stageSpec?.roster?.length) {
+    const vanguardId = state.stageSpec.roster[0];
+    const vanguardStar = state.stage === 6 ? 2 : 1;
+    spawnMonster('enemy', vanguardId, vanguardStar, state.stageSpec.scale || 1, 10);
+    setLog(`↻ ${loopCfg.roundNumLabel}威壓：敵方先鋒 ${vanguardStar}★ 護衛已開場列陣！`);
+    updateUI();
+  }
+  if (loopCfg.loop >= 1 && state.stage === 6) {
+    const bossLine = getLoopBossIntroLine(state.chapter, loopCfg.loop);
+    if (bossLine) {
+      setTimeout(() => {
+        if (state.phase === 'ROULETTE') showEnemyBubble(bossLine, 3600);
+      }, 420);
+    }
   }
   if (state.nextStagePenalty === 'enemy_ghost') {
     state.nextStagePenalty = null;
@@ -224,6 +243,22 @@ function initGame(skipPrologue = false, startStageNum = 1) {
         state.roster[1].mutations.push(supplyMuts[1]);
       }
     }
+  }
+
+  const curLoop = state.meta.loop || 0;
+  if (!skipPrologue && curLoop >= 1 && state.chapter === 1 && clampedStage === 1 && (state.meta.seenLoopPrologueFor || 0) < curLoop) {
+    state.meta.seenLoopPrologueFor = curLoop;
+    saveMeta();
+    const loopScene = getLoopPrologueScene(curLoop, state.meta.unlockedEndings || []);
+    state.stageSpec = chCfg.stages[0];
+    state.enemyMaxHp = Math.round(state.stageSpec.hp * (getLoopConfig(curLoop).enemyScale || 1));
+    state.enemyHp = state.enemyMaxHp;
+    state.phase = 'PROLOGUE';
+    updateUI();
+    showStoryCard(loopScene, () => {
+      startStage();
+    });
+    return;
   }
 
   const proScene = chCfg.story.scenes[proKey];

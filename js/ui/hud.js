@@ -1,19 +1,22 @@
 // HUD 更新、怪獸實圖＋異變微章、深淵培育祭壇（3 選 1 異變／升星＋免費重骰）、鎮魂幣結算
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=21.0';
-import { renderTutorialHint } from '../core/tutorial.js?v=21.0';
-import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=21.0';
-import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=21.0';
-import { SFX } from '../core/audio.js?v=21.0';
-import { ICONS } from './icons.js?v=21.0';
-import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=21.0';
-import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=21.0';
-import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=21.0';
-import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=21.0';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isOldGodUnlocked, saveMeta, recordCareerMutation, setTitleToastHandler } from '../core/state.js?v=22.0';
+import { renderTutorialHint } from '../core/tutorial.js?v=22.0';
+import { MONSTERS, starMult, starStr } from '../data/monsters.js?v=22.0';
+import { MUTATIONS, EVOLVED_TITLES, getMonsterLevelMult, getMutationsForChapter, getMaxMutationSlots } from '../data/evolution.js?v=22.0';
+import { SFX } from '../core/audio.js?v=22.0';
+import { ICONS } from './icons.js?v=22.0';
+import { getChapter, getNextChapter, listChapters } from '../data/chapters/index.js?v=22.0';
+import { showEndingCinema, closeEndingCinema } from './endingCinema.js?v=22.0';
+import { shouldOfferForbidden, drawForbiddenMutation } from '../data/forbidden.js?v=22.0';
+import { hasEquippedTitle, getEquippedTitleIds, TITLE_MAP } from '../data/titles.js?v=22.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
 
 export const el = {
   hudBrand: document.getElementById('hudBrand'),
   hudStage: document.getElementById('hudStage'),
+  hudLoopPill: document.getElementById('hudLoopPill'),
+  enemyEmberBar: document.getElementById('enemyEmberBar'),
   hudRound: document.getElementById('hudRound'),
   btnHome: document.getElementById('btnHome'),
   btnHomeSound: document.getElementById('btnHomeSound'),
@@ -1032,6 +1035,22 @@ export function updateUI() {
     });
   }
   el.hudStage.textContent = state.stage <= 6 ? `${state.stage}/6` : `無盡${state.stage}`;
+  const loopCfg = getLoopConfig(state.meta.loop || 0);
+  if (el.hudLoopPill) {
+    if (loopCfg.loop >= 1) {
+      el.hudLoopPill.textContent = loopCfg.shortBadge;
+      el.hudLoopPill.classList.remove('hidden');
+      if (!el.hudLoopPill.dataset.bound) {
+        el.hudLoopPill.dataset.bound = '1';
+        el.hudLoopPill.onclick = () => {
+          SFX.click();
+          showLoopRulesModal(state.meta.loop || 0);
+        };
+      }
+    } else {
+      el.hudLoopPill.classList.add('hidden');
+    }
+  }
   el.hudRound.textContent = `回合 ${state.roundNum}`;
   // 鎮魂幣改於主大廳 Home 顯示，戰鬥 HUD 右上角保持乾淨 Home 圖示
 
@@ -1052,6 +1071,22 @@ export function updateUI() {
   el.enemyHpTxt.textContent = `${Math.ceil(state.enemyHp)} / ${state.enemyMaxHp}`;
   el.enemyHpFill.style.width = `${enemyPct}%`;
   if (el.enemyHpTrail) el.enemyHpTrail.style.width = `${enemyPct}%`;
+  if (el.enemyEmberBar) {
+    if (loopCfg.enemyEmbers) {
+      el.enemyEmberBar.classList.remove('hidden');
+      const ee = Math.max(0, Math.min(3, state.enemyEmbers || 0));
+      const blk = Math.max(0, state.enemyBlockCharges || 0);
+      const key = `${ee}_${blk}`;
+      if (el.enemyEmberBar.dataset.key !== key) {
+        el.enemyEmberBar.dataset.key = key;
+        const dots = [0, 1, 2].map(i => `<span class="ee-dot ${i < ee ? 'lit' : ''}"></span>`).join('');
+        const blkBadge = blk > 0 ? `<span class="ee-blk">🛡️ 格擋×${blk}</span>` : '';
+        el.enemyEmberBar.innerHTML = `<span class="ee-lbl">敵方灰燼</span><span class="ee-dots">${dots}</span>${blkBadge}`;
+      }
+    } else {
+      el.enemyEmberBar.classList.add('hidden');
+    }
+  }
   el.playerHpTxt.textContent = `${Math.ceil(state.playerHp)} / ${state.playerMaxHp}`;
   el.playerHpFill.style.width = `${playerPct}%`;
   if (el.playerHpTrail) el.playerHpTrail.style.width = `${playerPct}%`;
@@ -1469,7 +1504,7 @@ export function showChapterClearScreen({
   const baseClear = chCfg.clearScreen;
   const cfg = {
     ...baseClear,
-    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=21.0`,
+    bg: baseClear.bg.includes('?') ? baseClear.bg : `${baseClear.bg}?v=22.0`,
     unlockTitle: (chapter >= 3 && nextCh) ? `新章節解鎖：${nextCh.label}《${nextCh.shortName}》` : baseClear.unlockTitle,
     unlockDesc: (chapter >= 3 && nextCh) ? `已解鎖${nextCh.label}《${nextCh.shortName}》 · ${nextCh.perk}` : baseClear.unlockDesc
   };
@@ -1609,3 +1644,39 @@ function flushTitleToast() {
 }
 
 setTitleToastHandler(showTitleUnlockToast);
+
+
+// ===== v22.0 輪迴法則速查彈窗（殿堂頂部與戰鬥 HUD 皆可點擊查看）=====
+export function showLoopRulesModal(loop = 0) {
+  const cfg = getLoopConfig(loop);
+  const host = document.getElementById('overlay')?.parentElement || document.body;
+  const prev = host.querySelector('.loop-rules-modal');
+  if (prev) prev.remove();
+
+  const modal = document.createElement('div');
+  modal.className = 'loop-rules-modal';
+  modal.innerHTML = `
+    <div class="lrm-sheet">
+      <div class="lrm-head">
+        <div>
+          <div class="lrm-kicker">NIGHTMARE REINCARNATION</div>
+          <div class="lrm-title">↻ ${cfg.roundNumLabel} · ${cfg.name}</div>
+        </div>
+        <button type="button" class="tcm-close" aria-label="關閉">×</button>
+      </div>
+      <div class="lrm-body">
+        <div class="lrm-stat-row">
+          <span>敵方倍率 <b>${cfg.enemyScale}x</b></span>
+          <span>稱號槽 <b>${cfg.titleSlots} 格</b></span>
+          <span>鎮魂幣 <b>+${Math.round((cfg.soulBonusMult - 1) * 100)}%</b></span>
+        </div>
+        <ul class="lrm-list">
+          ${(cfg.rules.length > 0 ? cfg.rules : ['目前為一周目初臨鎮魂場，打通第五章第 6 戰後即可於殿堂開啟夢魘輪迴。']).map(r => `<li>${r}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+  modal.querySelector('.tcm-close').onclick = () => { SFX.click(); modal.remove(); };
+  modal.onclick = (e) => { if (e.target === modal) { SFX.click(); modal.remove(); } };
+  host.appendChild(modal);
+}

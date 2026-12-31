@@ -1,17 +1,18 @@
 // 怪獸四拍戰鬥演出：支援集火目標、6 招古神禁術、6 種古神異變器官（反傷/全隊盾/雙擊/斬殺追擊/怨魂爆破/賭徒血契）與魂幣結算
 
-import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=21.0';
-import { hasEquippedTitle } from '../data/titles.js?v=21.0';
-import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=21.0';
-import { getChapter, getNextChapter } from '../data/chapters/index.js?v=21.0';
-import { SFX } from './audio.js?v=21.0';
-import { viewport, layoutUnits } from '../ui/canvas.js?v=21.0';
-import { getMonsterPartImages } from '../ui/skeleton.js?v=21.0';
-import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=21.0';
-import { getBossBanter } from '../data/bossDialogue.js?v=21.0';
-import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=21.0';
-import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=21.0';
-import { markTutStepDone } from './tutorial.js?v=21.0';
+import { state, isSnipeUnlocked, isCh4AwakeningActive, unlockChapter, unlockNextStage, getMaxUnlockedStage, clearRunProgress, spawnUltimateFx, spawnBurst, spawnShock, spawnSlash, spawnProjectile, spawnBeam, spawnAfterimage, spawnShieldBurst, spawnGroundCrack, spawnFloat, triggerSummonerAnim, saveBestStage, setFirstBlankPity, grantRunSouls, hasSeenStory, markStorySeen, ensureCareer, saveMeta, unlockTitle, recordCareerEvent } from './state.js?v=22.0';
+import { hasEquippedTitle } from '../data/titles.js?v=22.0';
+import { getLoopConfig } from '../data/reincarnation.js?v=22.0';
+import { MONSTERS, getMonsterSkill, starMult } from '../data/monsters.js?v=22.0';
+import { getChapter, getNextChapter } from '../data/chapters/index.js?v=22.0';
+import { SFX } from './audio.js?v=22.0';
+import { viewport, layoutUnits } from '../ui/canvas.js?v=22.0';
+import { getMonsterPartImages } from '../ui/skeleton.js?v=22.0';
+import { setLog, updateUI, showStatusBanner, showStoryCard, showChapterClearScreen, showNarrativeEvent, showRosterUpgrade, showGameOver, showEnemyBubble } from '../ui/hud.js?v=22.0';
+import { getBossBanter } from '../data/bossDialogue.js?v=22.0';
+import { shouldTriggerEvent, drawNarrativeEvent } from '../data/events.js?v=22.0';
+import { startRouletteRound, spawnMonster, upgradeUnitStar } from './roulette.js?v=22.0';
+import { markTutStepDone } from './tutorial.js?v=22.0';
 
 const RANGED_STYLES = {
   archer: 'arrow',
@@ -381,6 +382,26 @@ export function executeSnipeShot(snipe) {
 }
 
 export function beginBattle() {
+  // v22.0 輪迴敵方法則：偶數回合護盾、敵方灰燼格擋架勢、NG+3 敵方精準狙擊
+  const bLoopCfg = getLoopConfig(state.meta.loop || 0);
+  state.enemyBlockCharges = 0;
+  if (bLoopCfg.evenRoundShield && (state.roundNum || 1) % 2 === 0) {
+    state.enemyUnits.forEach(eu => { if (eu.hp > 0) eu.shield = (eu.shield || 0) + 16; });
+    spawnFloat(viewport.W / 2, viewport.H * 0.28, '↻ 輪迴律令 · 敵方全體 +16 盾', '#f59e0b', 15);
+  }
+  if (bLoopCfg.enemyBlock && (state.enemyEmbers || 0) >= 1) {
+    state.enemyEmbers = Math.max(0, state.enemyEmbers - 1);
+    state.enemyBlockCharges = 1;
+    spawnShock(viewport.W / 2, viewport.H * 0.24, '#38bdf8', 110);
+    spawnFloat(viewport.W / 2, viewport.H * 0.30, '🛡️ 對手消耗灰燼・開啟格擋架勢（全場技不可格擋）', '#7dd3fc', 14);
+  }
+  if (bLoopCfg.enemySnipe && (state.enemyEmbers || 0) >= 2) {
+    state.enemyEmbers = Math.max(0, state.enemyEmbers - 2);
+    state.playerHp = Math.max(1, state.playerHp - 20);
+    SFX.snipeFire();
+    triggerSummonerAnim('mine', 'hit', 1.1);
+    spawnFloat(viewport.W / 2, viewport.H * 0.72, '🎯 敵方終焉狙擊 -20 HP！', '#f43f5e', 17);
+  }
   // v21.0 開戰稱號與禁忌異變觸發
   if (hasEquippedTitle(state.meta, 'beast_lord')) {
     let anyShielded = false;
@@ -1436,6 +1457,17 @@ function resolveMonsterStrike(u, anim) {
       }
       if (target.mutations?.includes('mirror_echo')) {
         effectiveDmg = Math.round(effectiveDmg * 1.20);
+      }
+      if (isMine && (state.enemyBlockCharges || 0) > 0) {
+        const isAoeStrike = Boolean(anim.isAoe || u.isAoe);
+        if (!isAoeStrike) {
+          state.enemyBlockCharges = Math.max(0, state.enemyBlockCharges - 1);
+          effectiveDmg = Math.max(1, Math.round(effectiveDmg * 0.50));
+          spawnShieldBurst(target.homeX, target.homeY, false);
+          spawnFloat(target.homeX, target.homeY - 76, '🛡️ 對手格擋！減傷 50%', '#7dd3fc', 15);
+        } else {
+          spawnFloat(target.homeX, target.homeY - 76, '💥 全場攻勢穿透敵方格擋！', '#fde047', 14);
+        }
       }
       const hadShieldBefore = (target.shield || 0) > 0;
       if (!isMine && state.chapter >= 5 && star >= 2 && hadShieldBefore) {
