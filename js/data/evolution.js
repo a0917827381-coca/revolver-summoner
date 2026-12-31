@@ -1,4 +1,4 @@
-import { FORBIDDEN_MUTATIONS } from './forbidden.js?v=24.3';
+import { FORBIDDEN_MUTATIONS } from './forbidden.js?v=24.4';
 // 養成系統核心資料：9 種古神異變器官（含第 2 章專屬 3 種）、3★ 古神化稱號與第 3 格解鎖、4 條召喚師血脈天賦、怪獸解鎖與永久升級表
 
 export const MUTATIONS = {

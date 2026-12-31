@@ -1,16 +1,16 @@
-import { hasEquippedTitle } from './data/titles.js?v=24.3';
-import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.3';
+import { hasEquippedTitle } from './data/titles.js?v=24.4';
+import { getLoopConfig, getLoopPrologueScene, getLoopBossIntroLine } from './data/reincarnation.js?v=24.4';
 // 主程式入口：克蘇魯儀式圖檔預載、鎮魂培育室、祭壇異變、點擊布陣／集火、開戰前古神禁術與主迴圈
 
-import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.3';
-import { getChapter } from './data/chapters/index.js?v=24.3';
-import { drawRandomCommands } from './data/commands.js?v=24.3';
-import { getBossBanter } from './data/bossDialogue.js?v=24.3';
-import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.3';
-import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.3';
-import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.3';
-import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.3';
-import { ICONS } from './ui/icons.js?v=24.3';
+import { state, isSnipeUnlocked, isSoulLinkUnlocked, isSoulLinkReady, isBlindEjectUnlocked, isChapterUnlocked, getHighestUnlockedChapter, spawnFloat, loadBestStage, saveMeta, getMaxUnlockedStage, saveRunProgress, loadRunProgress, clearRunProgress, hasSeenStory, markStorySeen } from './core/state.js?v=24.4';
+import { getChapter } from './data/chapters/index.js?v=24.4';
+import { drawRandomCommands } from './data/commands.js?v=24.4';
+import { getBossBanter } from './data/bossDialogue.js?v=24.4';
+import { SFX, toggleSound, unlockAudio } from './core/audio.js?v=24.4';
+import { initCanvas, drawCanvas, handleCanvasTap, setCanvasQteHandlers, viewport } from './ui/canvas.js?v=24.4';
+import { preloadAllMonsterAssets } from './ui/skeleton.js?v=24.4';
+import { openSanctum, closeSanctum } from './ui/sanctum.js?v=24.4';
+import { ICONS } from './ui/icons.js?v=24.4';
 import {
   el,
   setLog,
@@ -21,7 +21,7 @@ import {
   showCommandPicker,
   closeCommandPicker,
   updateUI
-} from './ui/hud.js?v=24.3';
+} from './ui/hud.js?v=24.4';
 import {
   setBattleStarter,
   setStageEndChecker,
@@ -37,9 +37,9 @@ import {
   canBlindEject,
   blindEjectTrigger,
   summonOldGodTrigger
-} from './core/roulette.js?v=24.3';
-import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, triggerFinisherShatter, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.3';
-import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.3';
+} from './core/roulette.js?v=24.4';
+import { setBattleCallbacks, beginBattle, stepBattle, checkStageEnd, finalizeStageEnd, triggerFinisherShatter, resolveSnipeTarget, executeSnipeShot, triggerBattleBlock } from './core/battle.js?v=24.4';
+import { skipChapterTutorial, resetAllTutorials, markTutStepDone } from './core/tutorial.js?v=24.4';
 
 let animId = null;
 let lastTs = 0;

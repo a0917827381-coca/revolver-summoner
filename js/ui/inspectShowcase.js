@@ -1,8 +1,8 @@
 // v23.1 召喚獸全螢幕 3★ 滿星奧義無限輪播鑑賞舞台
 // 支援正統 DragonBones 5.5 多關節骨骼動畫（於 dragonbonesManifest.js 登錄即自動切換）與原版高畫質立繪＋手繪刀光特效
 
-import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=24.3';
-import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=24.3';
+import { hasDragonBonesRig, preloadDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=24.4';
+import { hasSpriteSheet, preloadSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, getSpriteAnimDuration, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=24.4';
 
 const SLASH_IDS = new Set(['golem', 'wolf', 'clockwork_knight', 'abyss_anchor', 'reaper', 'titan', 'ash_hound']);
 const BEAM_IDS = new Set(['archer', 'fallen_seraph', 'eclipse_automaton', 'pale_arbiter', 'crimson_nun']);
@@ -236,7 +236,10 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
 
   function frame(now) {
     if (stopped) return;
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    try {
+    // 修正 rAF 回傳時間戳可能早於 performance.now() 導致 elapsed < 0 進而除以 T_CHARGE(0) 產生 -Infinity 崩潰
+    if (now < startTs) startTs = now;
+    const dt = Math.max(0, Math.min(0.05, (now - lastTs) / 1000));
     lastTs = now;
     const ssReady = useSS && isSpriteSheetReady(mon.id);
     if (ssReady && !ssStarted) {
@@ -244,18 +247,19 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
       startTs = now;
       firedUltInCycle = -1;
     }
-    const elapsed = (now - startTs) / 1000;
-    const cycleIdx = Math.floor(elapsed / CYCLE);
-    const t = elapsed % CYCLE;
+    const elapsed = Math.max(0, (now - startTs) / 1000);
+    const safeCycle = Math.max(0.1, CYCLE);
+    const cycleIdx = Math.floor(elapsed / safeCycle);
+    const t = elapsed % safeCycle;
 
     ctx.clearRect(0, 0, W, H);
 
     let phase = 'pause';
     let p = 0;
-    if (t < T_CHARGE) {
+    if (T_CHARGE > 0 && t < T_CHARGE) {
       phase = 'charge';
       p = t / T_CHARGE;
-    } else if (t < T_CHARGE + T_CAST) {
+    } else if (T_CAST > 0 && t < T_CHARGE + T_CAST) {
       phase = 'cast';
       p = (t - T_CHARGE) / T_CAST;
       if (firedUltInCycle !== cycleIdx) {
@@ -263,12 +267,12 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
         spawnBurstSparks(22);
         if (onUltTrigger) onUltTrigger();
       }
-    } else if (t < T_CHARGE + T_CAST + T_SETTLE) {
+    } else if (T_SETTLE > 0 && t < T_CHARGE + T_CAST + T_SETTLE) {
       phase = 'settle';
       p = (t - T_CHARGE - T_CAST) / T_SETTLE;
     } else {
       phase = 'pause';
-      p = (t - T_CHARGE - T_CAST - T_SETTLE) / T_PAUSE;
+      p = (t - T_CHARGE - T_CAST - T_SETTLE) / Math.max(0.05, T_PAUSE);
     }
 
     let shakeX = 0;
@@ -390,7 +394,10 @@ export function startInspectShowcase(canvas, mon, opts = {}) {
     }
 
     ctx.restore();
-    rafId = requestAnimationFrame(frame);
+    } catch (err) {
+      console.error('[InspectShowcase] frame error:', err);
+    }
+    if (!stopped) rafId = requestAnimationFrame(frame);
   }
 
   rafId = requestAnimationFrame(frame);

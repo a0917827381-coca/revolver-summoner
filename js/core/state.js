@@ -1,5 +1,5 @@
-import { getLoopConfig } from '../data/reincarnation.js?v=24.3';
-import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=24.3';
+import { getLoopConfig } from '../data/reincarnation.js?v=24.4';
+import { TITLE_MAP, getTitleSlotLimit } from '../data/titles.js?v=24.4';
 
 // 全域狀態管理 + 局外永久養成存檔（鎮魂幣、解鎖怪獸、永久等級、自選梯隊、召喚師血脈、劇情已讀紀錄）
 
