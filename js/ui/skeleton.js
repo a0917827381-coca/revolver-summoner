@@ -1,9 +1,10 @@
-import { hasRig, isRigReady, evalRigPose, drawRiggedMonster } from './rigEngine.js?v=23.0';
+import { hasSpriteSheet, isSpriteSheetReady, getSpriteSheetSpec, drawSpriteSheetFrame } from './spriteSheetEngine.js?v=23.2';
+import { hasDragonBonesRig, isDragonBonesReady, drawDragonBonesMonster } from './dragonBonesRuntime.js?v=23.2';
 // v9.1 二頭身暗黑奇幻立繪動畫引擎（放大 1.45× 比例＋多面體水晶冰棺冰封特效）
 // 支援高精細單張透明底二頭身立繪、雙腳著地投影、呼吸擠壓、蓄力法陣、衝刺躍動、受擊閃白與 ★2/★3 覺醒光環
 
-import { MONSTERS } from '../data/monsters.js?v=23.0';
-import { listChapters } from '../data/chapters/index.js?v=23.0';
+import { MONSTERS } from '../data/monsters.js?v=23.2';
+import { listChapters } from '../data/chapters/index.js?v=23.2';
 
 const imageCache = new Map();
 
@@ -309,12 +310,36 @@ export function drawSkeletalMonster(ctx, u, animState = 'idle', viewportH = 540,
 
   const faceDir = u.side === 'enemy' ? -1 : 1;
 
-  // v23.0 真 2D 多關節階層骨骼渲染（已完成拆件綁骨的角色自動啟用）
-  if (!u.frozen && hasRig(u.monId) && isRigReady(u.monId)) {
-    const rigState = u.hitFlash > 0.12 ? 'hit' : (animState === 'strike' ? 'strike' : (animState === 'windup' ? 'windup' : 'idle'));
-    const rigP = rigState === 'hit' ? Math.min(1, u.hitFlash) : p;
-    const pose = evalRigPose(u.monId, rigState, rigP, t);
-    drawRiggedMonster(ctx, u.monId, u.x, u.y - baseH * 0.04, baseH * 1.02, pose, {
+  // v23.2 高幀率透明精靈圖動畫渲染（實戰戰場＋鑑賞舞台共用，已製作精靈圖的角色優先啟用）
+  if (hasSpriteSheet(u.monId) && isSpriteSheetReady(u.monId)) {
+    const spec = getSpriteSheetSpec(u.monId);
+    const ssSize = baseH * (spec?.battleScale || 1.5);
+    const ssAnim = u.frozen ? 'idle' : (animState === 'strike' ? (star >= 3 ? 'ult' : 'strike') : (animState === 'windup' ? 'windup' : 'idle'));
+    const useProg = !u.frozen && (animState === 'strike' || animState === 'windup');
+    const timeOrP = u.frozen ? 0 : (useProg ? p : now + (u.wobble || 0) * 0.35);
+    const recoilDx = u.hitFlash > 0 ? Math.sin(u.hitFlash * 46) * u.hitFlash * 6 : 0;
+    const recoilDy = u.hitFlash > 0 ? (u.side === 'mine' ? 1 : -1) * u.hitFlash * 10 : 0;
+    drawSpriteSheetFrame(ctx, u.monId, u.x + recoilDx, footY + recoilDy, ssSize, ssAnim, timeOrP, {
+      useProgress: useProg,
+      alignFoot: true,
+      flipX: u.side === 'enemy',
+      tint: u.frozen ? 'frozen' : 'none',
+      flashAmt: u.hitFlash || 0
+    });
+    if (u.frozen) {
+      ctx.save();
+      ctx.translate(u.x, footY);
+      drawFrozenCrystalCage(ctx, baseH * 0.9, baseH, now);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // v23.1 正統 DragonBones 5.5 多關節 2D 骨骼渲染（於 dragonbonesManifest.js 登錄後自動啟用）
+  if (!u.frozen && hasDragonBonesRig(u.monId) && isDragonBonesReady(u.monId)) {
+    const dbState = u.hitFlash > 0.12 ? 'hit' : (animState === 'strike' ? (star >= 3 ? 'ult' : 'strike') : (animState === 'windup' ? 'windup' : 'idle'));
+    drawDragonBonesMonster(ctx, u.monId, u.x, u.y, baseH, dbState, now, {
       flipX: u.side === 'enemy',
       flashAmt: u.hitFlash || 0
     });
